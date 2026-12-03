@@ -1,47 +1,19 @@
 // this file is @generated
-use serde::{Deserialize, Serialize};
-
 use super::price_id::PriceId;
 
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct UpdateAddOnRequest {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub description: Option<Option<String>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub max_instances_per_subscription: Option<Option<i32>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub name: Option<Option<String>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub price_id: Option<Option<PriceId>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub self_serviceable: Option<Option<bool>>,
 
     /// Properties this version of the SDK does not know, sent back as received.
-    #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -130,5 +102,55 @@ impl UpdateAddOnRequest {
     pub fn clear_self_serviceable(mut self) -> Self {
         self.self_serviceable = Some(None);
         self
+    }
+}
+
+impl crate::models::codec::Decode for UpdateAddOnRequest {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.nullable("description")?;
+        let field_1 = fields.nullable("max_instances_per_subscription")?;
+        let field_2 = fields.nullable("name")?;
+        let field_3 = fields.nullable("price_id")?;
+        let field_4 = fields.nullable("self_serviceable")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            description: field_0,
+            max_instances_per_subscription: field_1,
+            name: field_2,
+            price_id: field_3,
+            self_serviceable: field_4,
+            extra: rest,
+        })
+    }
+}
+
+impl crate::models::codec::Encode for UpdateAddOnRequest {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        crate::models::codec::put_some(out, "description", &self.description)?;
+        crate::models::codec::put_some(
+            out,
+            "max_instances_per_subscription",
+            &self.max_instances_per_subscription,
+        )?;
+        crate::models::codec::put_some(out, "name", &self.name)?;
+        crate::models::codec::put_some(out, "price_id", &self.price_id)?;
+        crate::models::codec::put_some(out, "self_serviceable", &self.self_serviceable)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for UpdateAddOnRequest {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for UpdateAddOnRequest {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
     }
 }

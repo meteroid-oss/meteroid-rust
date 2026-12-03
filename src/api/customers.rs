@@ -16,7 +16,7 @@ pub struct CustomersListOptions {
     pub per_page: Option<i32>,
     /// The `search` query parameter.
     pub search: Option<String>,
-    /// The `archived` query parameter.
+    /// Flattened into the list's query, a value reads as text: parsed from it.
     pub archived: Option<bool>,
 }
 
@@ -104,6 +104,61 @@ impl CustomersListOptions {
     }
 }
 
+/// Query and header parameters of [`Customers::list_entitlements`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CustomersListEntitlementsOptions {
+    /// At most one resource, as `resources[<key>]=<value>`
+    pub resources: Option<std::collections::HashMap<String, String>>,
+    /// The `ETag` of a previous answer
+    pub if_none_match: Option<String>,
+}
+
+impl CustomersListEntitlementsOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            resources: None,
+            if_none_match: None,
+        }
+    }
+
+    /// Sets the `resources` query parameter.
+    #[must_use]
+    pub fn resources(
+        mut self,
+        resources: impl Into<std::collections::HashMap<String, String>>,
+    ) -> Self {
+        self.resources = Some(resources.into());
+        self
+    }
+
+    /// Sets the `resources` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_resources(
+        mut self,
+        resources: Option<std::collections::HashMap<String, String>>,
+    ) -> Self {
+        self.resources = resources;
+        self
+    }
+
+    /// Sets the `If-None-Match` header parameter.
+    #[must_use]
+    pub fn if_none_match(mut self, if_none_match: impl Into<String>) -> Self {
+        self.if_none_match = Some(if_none_match.into());
+        self
+    }
+
+    /// Sets the `If-None-Match` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_if_none_match(mut self, if_none_match: Option<String>) -> Self {
+        self.if_none_match = if_none_match;
+        self
+    }
+}
+
 /// The customers API, from the client's
 /// [`customers`](crate::api::Meteroid::customers).
 #[derive(Clone)]
@@ -167,7 +222,7 @@ impl Customers {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<CustomersListOptions>>,
@@ -194,7 +249,7 @@ impl Customers {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 429, 500, 503, other statuses).
     pub fn create(
         &self,
         customer_create_request: crate::models::CustomerCreateRequest,
@@ -213,7 +268,7 @@ impl Customers {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn retrieve(&self, id_or_alias: &str) -> crate::api::Call<crate::models::Customer> {
         crate::request::Request::new(http::Method::GET, "/api/v1/customers/{id_or_alias}")
             .with_path_param("id_or_alias", id_or_alias)
@@ -227,7 +282,7 @@ impl Customers {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn replace(
         &self,
         id_or_alias: &str,
@@ -248,7 +303,7 @@ impl Customers {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn archive(&self, id_or_alias: &str) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::DELETE, "/api/v1/customers/{id_or_alias}")
             .with_path_param("id_or_alias", id_or_alias)
@@ -264,7 +319,7 @@ impl Customers {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn update(
         &self,
         id_or_alias: &str,
@@ -279,20 +334,33 @@ impl Customers {
 
     /// List customer entitlements
     ///
+    /// Every feature with a row in force, with its levels: the customer, and the resource named by
+    /// `resources`, each with its value, usage and policy. The `ETag` header changes with the values, not the usage: send it
+    /// back as `If-None-Match` to get a 304 while nothing changed. A level whose usage cannot be read
+    /// has no `used`, and the warning `usage_unavailable`.
+    ///
     /// `GET /api/v1/customers/{id_or_alias}/entitlements`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
     pub fn list_entitlements(
         &self,
         id_or_alias: &str,
-    ) -> crate::api::Call<crate::models::EffectiveEntitlementListResponse> {
+        options: impl Into<Option<CustomersListEntitlementsOptions>>,
+    ) -> crate::api::Call<crate::models::EntitlementSnapshot> {
+        let CustomersListEntitlementsOptions {
+            resources,
+            if_none_match,
+        } = options.into().unwrap_or_default();
+
         crate::request::Request::new(
             http::Method::GET,
             "/api/v1/customers/{id_or_alias}/entitlements",
         )
         .with_path_param("id_or_alias", id_or_alias)
+        .with_structured_query_param("resources", resources, true, true)
+        .with_optional_header_param("If-None-Match", if_none_match)
         .with_options(&self.options)
         .json(&self.cfg)
     }
@@ -307,7 +375,7 @@ impl Customers {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn create_portal_token(
         &self,
         id_or_alias: &str,
@@ -329,7 +397,7 @@ impl Customers {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn unarchive(&self, id_or_alias: &str) -> crate::api::Call<()> {
         crate::request::Request::new(
             http::Method::POST,

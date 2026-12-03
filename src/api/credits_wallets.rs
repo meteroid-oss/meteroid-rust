@@ -130,7 +130,7 @@ impl CreditsWalletsCheckOptions {
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct CreditsWalletsUpdateOptions {
-    /// The `Idempotency-Key` header parameter.
+    /// Required; reuse it only to retry the same request
     pub idempotency_key: String,
 }
 
@@ -187,7 +187,7 @@ impl CreditsWallets {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn list(
         &self,
         id_or_alias: &str,
@@ -204,6 +204,8 @@ impl CreditsWallets {
 
     /// Check wallet access
     ///
+    /// Plan feature.
+    ///
     /// Whether the customer's prepaid credit in a currency or credit unit still covers them, net of
     /// usage not invoiced yet. Denies only when the wallet blocks usage once its credit is used up;
     /// otherwise access stays allowed and `exhausted` signals the empty balance on its own. With
@@ -217,7 +219,7 @@ impl CreditsWallets {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, other statuses).
     pub fn check(
         &self,
         id_or_alias: &str,
@@ -254,7 +256,7 @@ impl CreditsWallets {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503, other statuses).
     pub fn update(
         &self,
         id_or_alias: &str,

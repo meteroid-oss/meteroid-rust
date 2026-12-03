@@ -167,7 +167,7 @@ impl Coupons {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<CouponsListOptions>>,
@@ -194,7 +194,7 @@ impl Coupons {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, other statuses).
     pub fn create(
         &self,
         create_coupon_request: crate::models::CreateCouponRequest,
@@ -211,7 +211,7 @@ impl Coupons {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve(
         &self,
         coupon_id: impl Into<crate::models::CouponId>,
@@ -231,7 +231,7 @@ impl Coupons {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
     pub fn update(
         &self,
         coupon_id: impl Into<crate::models::CouponId>,
@@ -253,7 +253,7 @@ impl Coupons {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn archive(&self, coupon_id: impl Into<crate::models::CouponId>) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::POST, "/api/v1/coupons/{coupon_id}/archive")
             .with_path_param(
@@ -270,7 +270,7 @@ impl Coupons {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn disable(&self, coupon_id: impl Into<crate::models::CouponId>) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::POST, "/api/v1/coupons/{coupon_id}/disable")
             .with_path_param(
@@ -287,7 +287,7 @@ impl Coupons {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn enable(&self, coupon_id: impl Into<crate::models::CouponId>) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::POST, "/api/v1/coupons/{coupon_id}/enable")
             .with_path_param(
@@ -304,7 +304,7 @@ impl Coupons {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn unarchive(&self, coupon_id: impl Into<crate::models::CouponId>) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::POST, "/api/v1/coupons/{coupon_id}/unarchive")
             .with_path_param(

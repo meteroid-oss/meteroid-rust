@@ -38,6 +38,8 @@ impl Oauth {
 
     /// Introspect token
     ///
+    /// Plan feature.
+    ///
     /// Token introspection endpoint (RFC 7662). Requires client credentials
     /// via HTTP Basic auth.
     ///
@@ -45,7 +47,7 @@ impl Oauth {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`OAuthErrorResponse`](crate::models::OAuthErrorResponse) (401) or [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`OAuthErrorResponse`](crate::models::OAuthErrorResponse) (401) or [`RestErrorResponse`](crate::models::RestErrorResponse) (429, other statuses).
     pub fn introspect(
         &self,
         introspection_request: crate::models::IntrospectionRequest,
@@ -59,6 +61,8 @@ impl Oauth {
 
     /// Revoke token
     ///
+    /// Plan feature.
+    ///
     /// Token revocation endpoint (RFC 7009). Always returns 200 per spec.
     /// Requires client credentials via HTTP Basic auth.
     ///
@@ -66,7 +70,7 @@ impl Oauth {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`OAuthErrorResponse`](crate::models::OAuthErrorResponse) (401) or [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`OAuthErrorResponse`](crate::models::OAuthErrorResponse) (401) or [`RestErrorResponse`](crate::models::RestErrorResponse) (429, other statuses).
     pub fn revoke(
         &self,
         revocation_request: crate::models::RevocationRequest,
@@ -80,6 +84,8 @@ impl Oauth {
 
     /// Exchange tokens
     ///
+    /// Plan feature.
+    ///
     /// OAuth 2.0 token endpoint. Supports two grant types:
     /// - `authorization_code`: Exchange an authorization code for tokens
     /// - `refresh_token`: Refresh an access token
@@ -90,7 +96,7 @@ impl Oauth {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`OAuthErrorResponse`](crate::models::OAuthErrorResponse) (400, 401) or [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`OAuthErrorResponse`](crate::models::OAuthErrorResponse) (400, 401) or [`RestErrorResponse`](crate::models::RestErrorResponse) (429, other statuses).
     pub fn token(
         &self,
         token_request: crate::models::TokenRequest,

@@ -1,14 +1,8 @@
 // this file is @generated
-use serde::{Deserialize, Serialize};
 
-/// Restricts the customer's usage events a subscription bills to those whose `property` equals
-/// `value` (for example `api_key` = `key-A`). Among the customer's subscriptions pricing the same
-/// metric, one with a usage filter bills the events matching it (an event two filters match goes
-/// to the older subscription); one without bills the events matching no other subscription's
-/// filter. Two subscriptions without a usage filter both bill every such event. Events matching
-/// no filter while every subscription pricing their metric has one are billed by none and
-/// reported as unattributed usage.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+/// Deprecated: usage filters are replaced by resources. A subscription for a resource
+/// (`resource_id`) bills the events of the metrics attributed to its type that carry its key.
+#[derive(Clone, Debug, PartialEq)]
 pub struct UsageFilter {
     /// Event property name, e.g. `api_key`.
     pub property: String,
@@ -17,7 +11,6 @@ pub struct UsageFilter {
     pub value: String,
 
     /// Properties this version of the SDK does not know, sent back as received.
-    #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -30,5 +23,42 @@ impl UsageFilter {
             value: value.into(),
             extra: serde_json::Map::new(),
         }
+    }
+}
+
+impl crate::models::codec::Decode for UsageFilter {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.required("property")?;
+        let field_1 = fields.required("value")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            property: field_0,
+            value: field_1,
+            extra: rest,
+        })
+    }
+}
+
+impl crate::models::codec::Encode for UsageFilter {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        out.put("property", &self.property)?;
+        out.put("value", &self.value)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for UsageFilter {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for UsageFilter {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
     }
 }

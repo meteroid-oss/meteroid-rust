@@ -31,6 +31,24 @@ impl CouponDiscount {
     }
 }
 
+impl From<PercentageDiscount> for CouponDiscount {
+    fn from(value: PercentageDiscount) -> Self {
+        Self::Percentage(value)
+    }
+}
+
+impl From<FixedDiscount> for CouponDiscount {
+    fn from(value: FixedDiscount) -> Self {
+        Self::Fixed(value)
+    }
+}
+
+impl From<CreditDiscount> for CouponDiscount {
+    fn from(value: CreditDiscount) -> Self {
+        Self::Credit(value)
+    }
+}
+
 impl Serialize for CouponDiscount {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

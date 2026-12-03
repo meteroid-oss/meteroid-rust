@@ -1,13 +1,11 @@
 // this file is @generated
-use serde::{Deserialize, Serialize};
-
 use super::{
     credit_note_id::CreditNoteId, credit_note_status::CreditNoteStatus, customer_id::CustomerId,
     invoice_id::InvoiceId, invoice_line_item::InvoiceLineItem,
     tax_breakdown_item::TaxBreakdownItem,
 };
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct CreditNoteEventData {
     pub created_at: chrono::DateTime<chrono::Utc>,
@@ -15,7 +13,6 @@ pub struct CreditNoteEventData {
     pub credit_note_id: CreditNoteId,
 
     /// Absent while the credit note is a draft — the number is assigned at finalization.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub credit_note_number: Option<String>,
 
     pub credited_amount_cents: i64,
@@ -30,16 +27,13 @@ pub struct CreditNoteEventData {
     pub invoice_id: InvoiceId,
 
     /// Number of the invoice being credited.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub invoice_number: Option<String>,
 
     /// Credited line items (negated amounts).
     pub line_items: Vec<InvoiceLineItem>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub memo: Option<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 
     pub refunded_amount_cents: i64,
@@ -56,7 +50,6 @@ pub struct CreditNoteEventData {
     pub total: i64,
 
     /// Properties this version of the SDK does not know, sent back as received.
-    #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -73,7 +66,7 @@ impl CreditNoteEventData {
         invoice_id: impl Into<InvoiceId>,
         line_items: Vec<InvoiceLineItem>,
         refunded_amount_cents: i64,
-        status: CreditNoteStatus,
+        status: impl Into<CreditNoteStatus>,
         subtotal: i64,
         tax_amount: i64,
         tax_breakdown: Vec<TaxBreakdownItem>,
@@ -93,12 +86,97 @@ impl CreditNoteEventData {
             memo: None,
             reason: None,
             refunded_amount_cents,
-            status,
+            status: status.into(),
             subtotal,
             tax_amount,
             tax_breakdown,
             total,
             extra: serde_json::Map::new(),
         }
+    }
+}
+
+impl crate::models::codec::Decode for CreditNoteEventData {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.required("created_at")?;
+        let field_1 = fields.required("credit_note_id")?;
+        let field_2 = fields.optional("credit_note_number")?;
+        let field_3 = fields.required("credited_amount_cents")?;
+        let field_4 = fields.required("currency")?;
+        let field_5 = fields.required("custom_properties")?;
+        let field_6 = fields.required("customer_id")?;
+        let field_7 = fields.required("invoice_id")?;
+        let field_8 = fields.optional("invoice_number")?;
+        let field_9 = fields.required("line_items")?;
+        let field_10 = fields.optional("memo")?;
+        let field_11 = fields.optional("reason")?;
+        let field_12 = fields.required("refunded_amount_cents")?;
+        let field_13 = fields.required("status")?;
+        let field_14 = fields.required("subtotal")?;
+        let field_15 = fields.required("tax_amount")?;
+        let field_16 = fields.required("tax_breakdown")?;
+        let field_17 = fields.required("total")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            created_at: field_0,
+            credit_note_id: field_1,
+            credit_note_number: field_2,
+            credited_amount_cents: field_3,
+            currency: field_4,
+            custom_properties: field_5,
+            customer_id: field_6,
+            invoice_id: field_7,
+            invoice_number: field_8,
+            line_items: field_9,
+            memo: field_10,
+            reason: field_11,
+            refunded_amount_cents: field_12,
+            status: field_13,
+            subtotal: field_14,
+            tax_amount: field_15,
+            tax_breakdown: field_16,
+            total: field_17,
+            extra: rest,
+        })
+    }
+}
+
+impl crate::models::codec::Encode for CreditNoteEventData {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        out.put("created_at", &self.created_at)?;
+        out.put("credit_note_id", &self.credit_note_id)?;
+        crate::models::codec::put_some(out, "credit_note_number", &self.credit_note_number)?;
+        out.put("credited_amount_cents", &self.credited_amount_cents)?;
+        out.put("currency", &self.currency)?;
+        out.put("custom_properties", &self.custom_properties)?;
+        out.put("customer_id", &self.customer_id)?;
+        out.put("invoice_id", &self.invoice_id)?;
+        crate::models::codec::put_some(out, "invoice_number", &self.invoice_number)?;
+        out.put("line_items", &self.line_items)?;
+        crate::models::codec::put_some(out, "memo", &self.memo)?;
+        crate::models::codec::put_some(out, "reason", &self.reason)?;
+        out.put("refunded_amount_cents", &self.refunded_amount_cents)?;
+        out.put("status", &self.status)?;
+        out.put("subtotal", &self.subtotal)?;
+        out.put("tax_amount", &self.tax_amount)?;
+        out.put("tax_breakdown", &self.tax_breakdown)?;
+        out.put("total", &self.total)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for CreditNoteEventData {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for CreditNoteEventData {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
     }
 }

@@ -6,10 +6,12 @@ resource. A `Call<T>` resolves to `Result<T>` when awaited, and to the status an
 with `.with_response()`; `with_options(RequestOptions)` on a resource sets the headers, timeout,
 retries or idempotency key of its calls. A paginated list returns a `PageCall<Body, Item>`:
 awaited, a `Page` that dereferences to the body (`page.field`) and lists `page.items()`, with
-`next_page()`; `.items()` streams every item across pages and `.pages()` every page. Models are
+`next_page()`; `.items()` streams every item across pages and `.pages()` every page. A file download returns a `BinaryResponse`, its body unread:
+`.bytes().await` reads it whole, `.chunk().await` (or the `Stream`) gives its chunks and, as an
+`AsyncRead`, `tokio::io::copy` streams it to a file. Models are
 in [`src/models`](src/models), and the options structs next to their resource.
 
-[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Budgets](#budgets) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
+[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
 
 ## Add ons
 
@@ -43,17 +45,6 @@ in [`src/models`](src/models), and the options structs next to their resource.
 | `client.batch_jobs().retrieve(batch_job_id: &str) -> Call<BatchJobDetailResponse>` | `GET /api/v1/batch-jobs/{batch_job_id}` | [`BatchJobDetailResponse`](src/models/batch_job_detail_response.rs) |
 | `client.batch_jobs().list_failures(batch_job_id: &str, options: impl Into<Option<BatchJobsListFailuresOptions>>) -> PageCall<BatchJobFailuresResponse, BatchJobItemFailureResponse>` | `GET /api/v1/batch-jobs/{batch_job_id}/failures` | [`BatchJobFailuresResponse`](src/models/batch_job_failures_response.rs) page of [`BatchJobItemFailureResponse`](src/models/batch_job_item_failure_response.rs) |
 
-## Budgets
-
-[`client.budgets()`](src/api/budgets.rs)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.budgets().list(id_or_alias: &str, options: impl Into<Option<BudgetsListOptions>>) -> PageCall<BudgetListResponse, Budget>` | `GET /api/v1/customers/{id_or_alias}/budgets` | [`BudgetListResponse`](src/models/budget_list_response.rs) page of [`Budget`](src/models/budget.rs) |
-| `client.budgets().create(id_or_alias: &str, create_budget_request: CreateBudgetRequest, options: BudgetsCreateOptions) -> Call<Budget>` | `POST /api/v1/customers/{id_or_alias}/budgets` | [`Budget`](src/models/budget.rs) |
-| `client.budgets().update(id_or_alias: &str, budget_id: &str, patch_budget_request: PatchBudgetRequest, options: BudgetsUpdateOptions) -> Call<Budget>` | `PATCH /api/v1/customers/{id_or_alias}/budgets/{budget_id}` | [`Budget`](src/models/budget.rs) |
-| `client.budgets().archive(id_or_alias: &str, budget_id: &str, options: BudgetsArchiveOptions) -> Call<Budget>` | `POST /api/v1/customers/{id_or_alias}/budgets/{budget_id}/archive` | [`Budget`](src/models/budget.rs) |
-
 ## Checkout sessions
 
 [`client.checkout_sessions()`](src/api/checkout_sessions.rs)
@@ -71,7 +62,7 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.checks().check_entitlement(id_or_alias: &str, feature_id_or_code: &str, options: impl Into<Option<ChecksCheckEntitlementOptions>>) -> Call<EntitlementCheck>` | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](src/models/entitlement_check.rs) |
+| `client.checks().check_entitlement(id_or_alias: &str, feature_id_or_code: &str, options: impl Into<Option<ChecksCheckEntitlementOptions>>) -> Call<EntitlementCheck>` (beta) | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](src/models/entitlement_check.rs) |
 
 ## Connect
 
@@ -109,8 +100,8 @@ in [`src/models`](src/models), and the options structs next to their resource.
 | `client.credit_notes().list(options: impl Into<Option<CreditNotesListOptions>>) -> PageCall<CreditNoteListResponse, CreditNote>` | `GET /api/v1/credit-notes` | [`CreditNoteListResponse`](src/models/credit_note_list_response.rs) page of [`CreditNote`](src/models/credit_note.rs) |
 | `client.credit_notes().retrieve(credit_note_id: &str) -> Call<CreditNote>` | `GET /api/v1/credit-notes/{credit_note_id}` | [`CreditNote`](src/models/credit_note.rs) |
 | `client.credit_notes().update_custom_properties(credit_note_id: &str, credit_note_custom_properties_request: CreditNoteCustomPropertiesRequest) -> Call<CreditNote>` | `PATCH /api/v1/credit-notes/{credit_note_id}/custom-properties` | [`CreditNote`](src/models/credit_note.rs) |
-| `client.credit_notes().download(credit_note_id: &str) -> Call<Bytes>` | `GET /api/v1/credit-notes/{credit_note_id}/download` | bytes |
-| `client.credit_notes().download_xml(credit_note_id: &str) -> Call<Bytes>` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | bytes |
+| `client.credit_notes().download(credit_note_id: &str) -> Call<BinaryResponse>` | `GET /api/v1/credit-notes/{credit_note_id}/download` | bytes, streamed |
+| `client.credit_notes().download_xml(credit_note_id: &str) -> Call<BinaryResponse>` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | bytes, streamed |
 
 ## Credit units
 
@@ -185,7 +176,7 @@ in [`src/models`](src/models), and the options structs next to their resource.
 | `client.customers().replace(id_or_alias: &str, customer_update_request: CustomerUpdateRequest) -> Call<Customer>` | `PUT /api/v1/customers/{id_or_alias}` | [`Customer`](src/models/customer.rs) |
 | `client.customers().archive(id_or_alias: &str) -> Call<()>` | `DELETE /api/v1/customers/{id_or_alias}` | nothing |
 | `client.customers().update(id_or_alias: &str, customer_patch_request: CustomerPatchRequest) -> Call<Customer>` | `PATCH /api/v1/customers/{id_or_alias}` | [`Customer`](src/models/customer.rs) |
-| `client.customers().list_entitlements(id_or_alias: &str) -> Call<EffectiveEntitlementListResponse>` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EffectiveEntitlementListResponse`](src/models/effective_entitlement_list_response.rs) |
+| `client.customers().list_entitlements(id_or_alias: &str, options: impl Into<Option<CustomersListEntitlementsOptions>>) -> Call<EntitlementSnapshot>` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EntitlementSnapshot`](src/models/entitlement_snapshot.rs) |
 | `client.customers().create_portal_token(id_or_alias: &str, customer_portal_token_request: CustomerPortalTokenRequest) -> Call<CustomerPortalTokenResponse>` | `POST /api/v1/customers/{id_or_alias}/portal-token` | [`CustomerPortalTokenResponse`](src/models/customer_portal_token_response.rs) |
 | `client.customers().unarchive(id_or_alias: &str) -> Call<()>` | `POST /api/v1/customers/{id_or_alias}/unarchive` | nothing |
 
@@ -231,11 +222,11 @@ in [`src/models`](src/models), and the options structs next to their resource.
 | `client.invoices().list(options: impl Into<Option<InvoicesListOptions>>) -> PageCall<InvoiceListResponse, Invoice>` | `GET /api/v1/invoices` | [`InvoiceListResponse`](src/models/invoice_list_response.rs) page of [`Invoice`](src/models/invoice.rs) |
 | `client.invoices().retrieve(invoice_id: &str) -> Call<Invoice>` | `GET /api/v1/invoices/{invoice_id}` | [`Invoice`](src/models/invoice.rs) |
 | `client.invoices().update_custom_properties(invoice_id: &str, invoice_custom_properties_request: InvoiceCustomPropertiesRequest) -> Call<Invoice>` | `PATCH /api/v1/invoices/{invoice_id}/custom-properties` | [`Invoice`](src/models/invoice.rs) |
-| `client.invoices().download(invoice_id: &str) -> Call<Bytes>` | `GET /api/v1/invoices/{invoice_id}/download` | bytes |
+| `client.invoices().download(invoice_id: &str) -> Call<BinaryResponse>` | `GET /api/v1/invoices/{invoice_id}/download` | bytes, streamed |
 | `client.invoices().mark_paid(invoice_id: &str, record_invoice_payment_request: RecordInvoicePaymentRequest, options: InvoicesMarkPaidOptions) -> Call<Transaction>` | `POST /api/v1/invoices/{invoice_id}/mark-paid` | [`Transaction`](src/models/transaction.rs) |
 | `client.invoices().mark_uncollectible(invoice_id: &str, options: InvoicesMarkUncollectibleOptions) -> Call<()>` | `POST /api/v1/invoices/{invoice_id}/mark-uncollectible` | nothing |
 | `client.invoices().refresh(invoice_id: &str) -> Call<Invoice>` | `POST /api/v1/invoices/{invoice_id}/refresh` | [`Invoice`](src/models/invoice.rs) |
-| `client.invoices().download_xml(invoice_id: &str) -> Call<Bytes>` | `GET /api/v1/invoices/{invoice_id}/xml` | bytes |
+| `client.invoices().download_xml(invoice_id: &str) -> Call<BinaryResponse>` | `GET /api/v1/invoices/{invoice_id}/xml` | bytes, streamed |
 
 ### Invoices payments
 
@@ -399,8 +390,8 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usage_costs().customer().list_costs(customer_id: &str, options: UsageCostsCustomerListCostsOptions) -> Call<UsageCostListResponse>` | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](src/models/usage_cost_list_response.rs) |
-| `client.usage_costs().customer().list_events(customer_id: &str, options: UsageCostsCustomerListEventsOptions) -> Call<UsageEventListResponse>` | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](src/models/usage_event_list_response.rs) |
+| `client.usage_costs().customer().list_costs(customer_id: &str, options: UsageCostsCustomerListCostsOptions) -> Call<UsageCostListResponse>` (beta) | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](src/models/usage_cost_list_response.rs) |
+| `client.usage_costs().customer().list_events(customer_id: &str, options: UsageCostsCustomerListEventsOptions) -> PageCall<UsageEventListResponse, UsageEvent>` (beta) | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](src/models/usage_event_list_response.rs) page of [`UsageEvent`](src/models/usage_event.rs) |
 
 ### Usage costs subscription
 
@@ -408,8 +399,8 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usage_costs().subscription().list_costs(subscription_id: &str, options: UsageCostsSubscriptionListCostsOptions) -> Call<UsageCostListResponse>` | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](src/models/usage_cost_list_response.rs) |
-| `client.usage_costs().subscription().list_events(subscription_id: &str, options: UsageCostsSubscriptionListEventsOptions) -> Call<UsageEventListResponse>` | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](src/models/usage_event_list_response.rs) |
+| `client.usage_costs().subscription().list_costs(subscription_id: &str, options: UsageCostsSubscriptionListCostsOptions) -> Call<UsageCostListResponse>` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](src/models/usage_cost_list_response.rs) |
+| `client.usage_costs().subscription().list_events(subscription_id: &str, options: UsageCostsSubscriptionListEventsOptions) -> PageCall<UsageEventListResponse, UsageEvent>` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](src/models/usage_event_list_response.rs) page of [`UsageEvent`](src/models/usage_event.rs) |
 
 ## Webhook endpoints
 

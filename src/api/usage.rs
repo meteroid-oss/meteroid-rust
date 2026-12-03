@@ -162,7 +162,7 @@ impl Usage {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn retrieve_subscription(
         &self,
         subscription_id: impl Into<crate::models::SubscriptionId>,
@@ -197,7 +197,7 @@ impl Usage {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
     pub fn retrieve_summary(
         &self,
         options: UsageRetrieveSummaryOptions,

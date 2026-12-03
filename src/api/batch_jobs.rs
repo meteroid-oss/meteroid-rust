@@ -214,7 +214,7 @@ impl BatchJobs {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<BatchJobsListOptions>>,
@@ -244,7 +244,7 @@ impl BatchJobs {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn retrieve(
         &self,
         batch_job_id: impl Into<crate::models::BatchJobId>,
@@ -295,7 +295,7 @@ impl BatchJobs {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn list_failures(
         &self,
         batch_job_id: impl Into<crate::models::BatchJobId>,

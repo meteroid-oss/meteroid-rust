@@ -38,13 +38,15 @@ impl Connect {
 
     /// List connected accounts
     ///
+    /// Plan feature.
+    ///
     /// List all connected accounts for this platform.
     ///
     /// `GET /api/v1/connected-accounts`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 429, other statuses).
     pub fn list_connected_accounts(
         &self,
     ) -> crate::api::Call<crate::models::ConnectedAccountsResponse> {
@@ -55,6 +57,8 @@ impl Connect {
 
     /// Create connected account
     ///
+    /// Plan feature.
+    ///
     /// Create a new pending connected account (Express flow). Returns the
     /// account and an onboarding link for the user to complete setup.
     ///
@@ -62,7 +66,7 @@ impl Connect {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 409, 429, other statuses).
     pub fn create_connected_account(
         &self,
         create_connected_account_request: crate::models::CreateConnectedAccountRequest,
@@ -75,13 +79,15 @@ impl Connect {
 
     /// Get connected account
     ///
+    /// Plan feature.
+    ///
     /// Retrieve a connected account by ID.
     ///
     /// `GET /api/v1/connected-accounts/{id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 404, 429, other statuses).
     pub fn retrieve_connected_account(
         &self,
         id: impl Into<crate::models::ConnectedAccountId>,
@@ -94,13 +100,15 @@ impl Connect {
 
     /// Disconnect account
     ///
+    /// Plan feature.
+    ///
     /// Revoke a connected account. All associated tokens are invalidated.
     ///
     /// `DELETE /api/v1/connected-accounts/{id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 404, 429, other statuses).
     pub fn disconnect_account(
         &self,
         id: impl Into<crate::models::ConnectedAccountId>,
@@ -113,6 +121,8 @@ impl Connect {
 
     /// Create onboarding link
     ///
+    /// Plan feature.
+    ///
     /// Generate a new onboarding link for a connected account. Any existing
     /// unused link is invalidated. The link expires after a configured duration.
     ///
@@ -120,7 +130,7 @@ impl Connect {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 404, 429, other statuses).
     pub fn create_onboarding_link(
         &self,
         id: impl Into<crate::models::ConnectedAccountId>,

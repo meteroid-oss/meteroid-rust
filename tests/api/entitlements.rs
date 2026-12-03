@@ -6,7 +6,7 @@ async fn retrieve() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"created_at":"2023-12-31T23:59:59.999-05:30","feature_id":"feature_id_0","id":"entitlement_id_79","updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"BOOLEAN","enabled":true}}"#,
+        r#"{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"SET","feature_id":"feature_id_47","id":"entitlement_id_90","level":"TYPE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":true}}"#,
     );
     client
         .entitlements()
@@ -38,7 +38,7 @@ async fn update() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"created_at":"2023-12-31T23:59:59.999-05:30","feature_id":"feature_id_0","id":"entitlement_id_79","updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"BOOLEAN","enabled":true}}"#,
+        r#"{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"SET","feature_id":"feature_id_47","id":"entitlement_id_90","level":"TYPE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":true}}"#,
     );
     client
         .entitlements()

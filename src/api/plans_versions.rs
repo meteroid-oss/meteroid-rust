@@ -91,7 +91,7 @@ impl PlansVersions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429, other statuses).
     pub fn update_minimum(
         &self,
         plan_version_id: impl Into<crate::models::PlanVersionId>,
@@ -116,7 +116,7 @@ impl PlansVersions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn delete_minimum(
         &self,
         plan_version_id: impl Into<crate::models::PlanVersionId>,
@@ -157,7 +157,7 @@ impl PlansVersions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn list(
         &self,
         plan_id: impl Into<crate::models::PlanId>,

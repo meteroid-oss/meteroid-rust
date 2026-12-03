@@ -47,6 +47,8 @@ base64 = { version = "0.22", optional = true }
 
 # Async runtime
 tokio = { version = "1", features = ["time", "sync"] }
+erased-serde = "0.4"
+tracing = { version = "0.1", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt", "macros"] }
@@ -58,6 +60,7 @@ http2 = ["hyper-util/http2", "hyper-rustls?/http2"]
 rustls-tls = ["dep:hyper-rustls", "dep:rustls"]
 native-tls = ["dep:hyper-tls"]
 webhooks = ["dep:hmac", "dep:sha2", "dep:base64"]
+tracing = ["dep:tracing"]
 
 [package.metadata.docs.rs]
 all-features = true

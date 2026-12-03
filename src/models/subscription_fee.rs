@@ -39,6 +39,48 @@ impl SubscriptionFee {
     }
 }
 
+impl From<RateFee> for SubscriptionFee {
+    fn from(value: RateFee) -> Self {
+        Self::Rate(value)
+    }
+}
+
+impl From<OneTimeFee> for SubscriptionFee {
+    fn from(value: OneTimeFee) -> Self {
+        Self::OneTime(value)
+    }
+}
+
+impl From<RecurringFee> for SubscriptionFee {
+    fn from(value: RecurringFee) -> Self {
+        Self::Recurring(value)
+    }
+}
+
+impl From<CapacityFee> for SubscriptionFee {
+    fn from(value: CapacityFee) -> Self {
+        Self::Capacity(value)
+    }
+}
+
+impl From<SlotFee> for SubscriptionFee {
+    fn from(value: SlotFee) -> Self {
+        Self::Slot(value)
+    }
+}
+
+impl From<UsageFee> for SubscriptionFee {
+    fn from(value: UsageFee) -> Self {
+        Self::Usage(value)
+    }
+}
+
+impl From<CreditFee> for SubscriptionFee {
+    fn from(value: CreditFee) -> Self {
+        Self::Credit(value)
+    }
+}
+
 impl Serialize for SubscriptionFee {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

@@ -9,7 +9,7 @@ use crate::{error::Result, models::*, Configuration};
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct InvoicesPaymentsCreateOptions {
-    /// The `Idempotency-Key` header parameter.
+    /// Required; reuse it only to retry the same request
     pub idempotency_key: String,
 }
 
@@ -28,7 +28,7 @@ impl InvoicesPaymentsCreateOptions {
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct InvoicesPaymentsReverseOptions {
-    /// The `Idempotency-Key` header parameter.
+    /// Required; reuse it only to retry the same request
     pub idempotency_key: String,
 }
 
@@ -83,7 +83,7 @@ impl InvoicesPayments {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503, other statuses).
     pub fn create(
         &self,
         invoice_id: impl Into<crate::models::InvoiceId>,
@@ -111,7 +111,7 @@ impl InvoicesPayments {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503, other statuses).
     pub fn reverse(
         &self,
         invoice_id: impl Into<crate::models::InvoiceId>,

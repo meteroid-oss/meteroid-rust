@@ -167,7 +167,7 @@ impl Metrics {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<MetricsListOptions>>,
@@ -194,7 +194,7 @@ impl Metrics {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 429, other statuses).
     pub fn create(
         &self,
         create_metric_request: crate::models::CreateMetricRequest,
@@ -211,7 +211,7 @@ impl Metrics {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve(
         &self,
         metric_id: impl Into<crate::models::BillableMetricId>,
@@ -233,7 +233,7 @@ impl Metrics {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, other statuses).
     pub fn update(
         &self,
         metric_id: impl Into<crate::models::BillableMetricId>,
@@ -255,7 +255,7 @@ impl Metrics {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn archive(
         &self,
         metric_id: impl Into<crate::models::BillableMetricId>,
@@ -275,7 +275,7 @@ impl Metrics {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn unarchive(
         &self,
         metric_id: impl Into<crate::models::BillableMetricId>,

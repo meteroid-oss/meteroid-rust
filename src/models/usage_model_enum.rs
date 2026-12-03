@@ -11,6 +11,10 @@ pub enum UsageModelEnum {
     Volume,
     Package,
     Matrix,
+    RateCard,
+    DimensionRates,
+    Percentage,
+    Dynamic,
     /// A value this version of the SDK does not know yet.
     Unknown(String),
 }
@@ -25,6 +29,10 @@ impl UsageModelEnum {
             Self::Volume => "VOLUME",
             Self::Package => "PACKAGE",
             Self::Matrix => "MATRIX",
+            Self::RateCard => "RATE_CARD",
+            Self::DimensionRates => "DIMENSION_RATES",
+            Self::Percentage => "PERCENTAGE",
+            Self::Dynamic => "DYNAMIC",
             Self::Unknown(value) => value,
         }
     }
@@ -38,8 +46,26 @@ impl From<&str> for UsageModelEnum {
             "VOLUME" => Self::Volume,
             "PACKAGE" => Self::Package,
             "MATRIX" => Self::Matrix,
+            "RATE_CARD" => Self::RateCard,
+            "DIMENSION_RATES" => Self::DimensionRates,
+            "PERCENTAGE" => Self::Percentage,
+            "DYNAMIC" => Self::Dynamic,
             other => Self::Unknown(other.to_owned()),
         }
+    }
+}
+
+impl From<String> for UsageModelEnum {
+    fn from(value: String) -> Self {
+        Self::from(value.as_str())
+    }
+}
+
+impl std::str::FromStr for UsageModelEnum {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
     }
 }
 

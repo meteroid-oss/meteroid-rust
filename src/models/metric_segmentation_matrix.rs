@@ -31,6 +31,24 @@ impl MetricSegmentationMatrix {
     }
 }
 
+impl From<MetricDimension> for MetricSegmentationMatrix {
+    fn from(value: MetricDimension) -> Self {
+        Self::Single(value)
+    }
+}
+
+impl From<DoubleSegmentationMatrix> for MetricSegmentationMatrix {
+    fn from(value: DoubleSegmentationMatrix) -> Self {
+        Self::Double(value)
+    }
+}
+
+impl From<LinkedSegmentationMatrix> for MetricSegmentationMatrix {
+    fn from(value: LinkedSegmentationMatrix) -> Self {
+        Self::Linked(value)
+    }
+}
+
 impl Serialize for MetricSegmentationMatrix {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

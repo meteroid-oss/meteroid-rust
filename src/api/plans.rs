@@ -212,7 +212,7 @@ impl Plans {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn list_plan_version_entitlements(
         &self,
         plan_version_id: impl Into<crate::models::PlanVersionId>,
@@ -237,7 +237,7 @@ impl Plans {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 409, 429, other statuses).
     pub fn create_plan_version_entitlement(
         &self,
         plan_version_id: impl Into<crate::models::PlanVersionId>,
@@ -291,7 +291,7 @@ impl Plans {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<PlansListOptions>>,
@@ -321,7 +321,7 @@ impl Plans {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 422, 429, other statuses).
     pub fn create(
         &self,
         create_plan_request: crate::models::CreatePlanRequest,
@@ -341,7 +341,7 @@ impl Plans {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve(
         &self,
         plan_id: impl Into<crate::models::PlanId>,
@@ -368,7 +368,7 @@ impl Plans {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 422, 429, other statuses).
     pub fn replace(
         &self,
         plan_id: impl Into<crate::models::PlanId>,
@@ -383,14 +383,14 @@ impl Plans {
 
     /// Update plan metadata
     ///
-    /// Partially update plan-level fields (name, description, self_service_rank).
+    /// Partially update plan-level fields (name, description, self_service_rank, sold for).
     /// Does not modify version-level configuration or components.
     ///
     /// `PATCH /api/v1/plans/{plan_id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
     pub fn update(
         &self,
         plan_id: impl Into<crate::models::PlanId>,
@@ -409,7 +409,7 @@ impl Plans {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn archive(&self, plan_id: impl Into<crate::models::PlanId>) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::POST, "/api/v1/plans/{plan_id}/archive")
             .with_path_param("plan_id", Into::<crate::models::PlanId>::into(plan_id))
@@ -425,7 +425,7 @@ impl Plans {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 409, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 409, 429, other statuses).
     pub fn publish(
         &self,
         plan_id: impl Into<crate::models::PlanId>,
@@ -442,7 +442,7 @@ impl Plans {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn unarchive(&self, plan_id: impl Into<crate::models::PlanId>) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::POST, "/api/v1/plans/{plan_id}/unarchive")
             .with_path_param("plan_id", Into::<crate::models::PlanId>::into(plan_id))

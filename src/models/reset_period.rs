@@ -36,6 +36,36 @@ impl ResetPeriod {
     }
 }
 
+impl From<BillingCycleResetPeriod> for ResetPeriod {
+    fn from(value: BillingCycleResetPeriod) -> Self {
+        Self::BillingCycle(value)
+    }
+}
+
+impl From<CalendarResetPeriod> for ResetPeriod {
+    fn from(value: CalendarResetPeriod) -> Self {
+        Self::Calendar(value)
+    }
+}
+
+impl From<FixedWindowResetPeriod> for ResetPeriod {
+    fn from(value: FixedWindowResetPeriod) -> Self {
+        Self::FixedWindow(value)
+    }
+}
+
+impl From<SlidingWindowResetPeriod> for ResetPeriod {
+    fn from(value: SlidingWindowResetPeriod) -> Self {
+        Self::SlidingWindow(value)
+    }
+}
+
+impl From<NeverResetPeriod> for ResetPeriod {
+    fn from(value: NeverResetPeriod) -> Self {
+        Self::Never(value)
+    }
+}
+
 impl Serialize for ResetPeriod {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

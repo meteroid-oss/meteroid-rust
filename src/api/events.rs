@@ -49,7 +49,7 @@ impl Events {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
     pub fn ingest(
         &self,
         ingest_events_request: crate::models::IngestEventsRequest,
@@ -61,6 +61,8 @@ impl Events {
     }
 
     /// Amend an event
+    ///
+    /// Plan feature.
     ///
     /// Replaces the timestamp and the properties of an ingested event. The code and the customer
     /// cannot change: void the event and send a new one instead. The change is applied asynchronously,
@@ -78,7 +80,7 @@ impl Events {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503, other statuses).
     pub fn amend(
         &self,
         event_id: &str,
@@ -92,6 +94,8 @@ impl Events {
     }
 
     /// Void an event
+    ///
+    /// Plan feature.
     ///
     /// Cancels an ingested event: it no longer counts in usage. The change is applied asynchronously,
     /// in order with the event's other copies.
@@ -107,7 +111,7 @@ impl Events {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503, other statuses).
     pub fn void(
         &self,
         event_id: &str,

@@ -42,7 +42,7 @@ impl AddOnsEntitlements {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn list(
         &self,
         addon_id: impl Into<crate::models::AddOnId>,
@@ -61,7 +61,7 @@ impl AddOnsEntitlements {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
     pub fn create(
         &self,
         addon_id: impl Into<crate::models::AddOnId>,

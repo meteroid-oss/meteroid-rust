@@ -1,170 +1,70 @@
 // this file is @generated
-use serde::{Deserialize, Serialize};
-
 use super::{
     address::Address, currency::Currency, custom_tax_rate::CustomTaxRate,
-    customer_type::CustomerType, invoicing_entity_id::InvoicingEntityId,
-    shipping_address::ShippingAddress,
+    customer_type::CustomerType, electronic_address::ElectronicAddress,
+    invoicing_entity_id::InvoicingEntityId, shipping_address::ShippingAddress,
 };
 
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct CustomerPatchRequest {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub alias: Option<Option<String>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub billing_address: Option<Option<Address>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub billing_email: Option<Option<String>>,
 
     /// BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German
     /// public bodies). Required by XRechnung.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub buyer_reference: Option<Option<String>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub currency: Option<Option<Currency>>,
 
     /// Partial update of custom property values (merge; send a key with `null` to remove it).
     /// Omit to leave unchanged.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub custom_properties: Option<serde_json::Value>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub custom_taxes: Option<Option<Vec<CustomTaxRate>>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub customer_type: Option<Option<CustomerType>>,
 
+    /// BT-49 — where the buyer receives e-invoices. Omit to leave it unchanged; an empty
+    /// `scheme` and `value` clear it.
+    pub electronic_address: Option<Option<ElectronicAddress>>,
+
     /// Free-text legal exemption mention surfaced on exempt invoices.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub exemption_reason: Option<Option<String>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub first_name: Option<Option<String>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub invoicing_emails: Option<Option<Vec<String>>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub invoicing_entity_id: Option<Option<InvoicingEntityId>>,
 
     /// Deprecated: use `preferred_locales`. Applied only when `preferred_locales` is absent.
     #[deprecated]
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub invoicing_language: Option<Option<String>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub is_tax_exempt: Option<Option<bool>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub last_name: Option<Option<String>>,
 
     /// BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB).
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub legal_number: Option<Option<String>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub name: Option<Option<String>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub phone: Option<Option<String>>,
 
     /// Preferred document languages, most-preferred first (BCP-47 tags, e.g.
     /// `["fr-FR", "en"]`); overrides the invoicing entity default. Omit to leave
     /// unchanged, send `[]` to reset to that default.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub preferred_locales: Option<Option<Vec<String>>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub shipping_address: Option<Option<ShippingAddress>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub vat_number: Option<Option<String>>,
 
     /// Properties this version of the SDK does not know, sent back as received.
-    #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -182,6 +82,7 @@ impl CustomerPatchRequest {
             custom_properties: None,
             custom_taxes: None,
             customer_type: None,
+            electronic_address: None,
             exemption_reason: None,
             first_name: None,
             invoicing_emails: None,
@@ -301,6 +202,20 @@ impl CustomerPatchRequest {
     #[must_use]
     pub fn clear_customer_type(mut self) -> Self {
         self.customer_type = Some(None);
+        self
+    }
+
+    /// Sets `electronic_address`.
+    #[must_use]
+    pub fn electronic_address(mut self, electronic_address: impl Into<ElectronicAddress>) -> Self {
+        self.electronic_address = Some(Some(electronic_address.into()));
+        self
+    }
+
+    /// Sends `electronic_address` as `null`, clearing it.
+    #[must_use]
+    pub fn clear_electronic_address(mut self) -> Self {
+        self.electronic_address = Some(None);
         self
     }
 
@@ -491,5 +406,104 @@ impl CustomerPatchRequest {
     pub fn clear_vat_number(mut self) -> Self {
         self.vat_number = Some(None);
         self
+    }
+}
+
+#[allow(deprecated)]
+impl crate::models::codec::Decode for CustomerPatchRequest {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.nullable("alias")?;
+        let field_1 = fields.nullable("billing_address")?;
+        let field_2 = fields.nullable("billing_email")?;
+        let field_3 = fields.nullable("buyer_reference")?;
+        let field_4 = fields.nullable("currency")?;
+        let field_5 = fields.optional("custom_properties")?;
+        let field_6 = fields.nullable("custom_taxes")?;
+        let field_7 = fields.nullable("customer_type")?;
+        let field_8 = fields.nullable("electronic_address")?;
+        let field_9 = fields.nullable("exemption_reason")?;
+        let field_10 = fields.nullable("first_name")?;
+        let field_11 = fields.nullable("invoicing_emails")?;
+        let field_12 = fields.nullable("invoicing_entity_id")?;
+        let field_13 = fields.nullable("invoicing_language")?;
+        let field_14 = fields.nullable("is_tax_exempt")?;
+        let field_15 = fields.nullable("last_name")?;
+        let field_16 = fields.nullable("legal_number")?;
+        let field_17 = fields.nullable("name")?;
+        let field_18 = fields.nullable("phone")?;
+        let field_19 = fields.nullable("preferred_locales")?;
+        let field_20 = fields.nullable("shipping_address")?;
+        let field_21 = fields.nullable("vat_number")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            alias: field_0,
+            billing_address: field_1,
+            billing_email: field_2,
+            buyer_reference: field_3,
+            currency: field_4,
+            custom_properties: field_5,
+            custom_taxes: field_6,
+            customer_type: field_7,
+            electronic_address: field_8,
+            exemption_reason: field_9,
+            first_name: field_10,
+            invoicing_emails: field_11,
+            invoicing_entity_id: field_12,
+            invoicing_language: field_13,
+            is_tax_exempt: field_14,
+            last_name: field_15,
+            legal_number: field_16,
+            name: field_17,
+            phone: field_18,
+            preferred_locales: field_19,
+            shipping_address: field_20,
+            vat_number: field_21,
+            extra: rest,
+        })
+    }
+}
+
+#[allow(deprecated)]
+impl crate::models::codec::Encode for CustomerPatchRequest {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        crate::models::codec::put_some(out, "alias", &self.alias)?;
+        crate::models::codec::put_some(out, "billing_address", &self.billing_address)?;
+        crate::models::codec::put_some(out, "billing_email", &self.billing_email)?;
+        crate::models::codec::put_some(out, "buyer_reference", &self.buyer_reference)?;
+        crate::models::codec::put_some(out, "currency", &self.currency)?;
+        crate::models::codec::put_some(out, "custom_properties", &self.custom_properties)?;
+        crate::models::codec::put_some(out, "custom_taxes", &self.custom_taxes)?;
+        crate::models::codec::put_some(out, "customer_type", &self.customer_type)?;
+        crate::models::codec::put_some(out, "electronic_address", &self.electronic_address)?;
+        crate::models::codec::put_some(out, "exemption_reason", &self.exemption_reason)?;
+        crate::models::codec::put_some(out, "first_name", &self.first_name)?;
+        crate::models::codec::put_some(out, "invoicing_emails", &self.invoicing_emails)?;
+        crate::models::codec::put_some(out, "invoicing_entity_id", &self.invoicing_entity_id)?;
+        crate::models::codec::put_some(out, "invoicing_language", &self.invoicing_language)?;
+        crate::models::codec::put_some(out, "is_tax_exempt", &self.is_tax_exempt)?;
+        crate::models::codec::put_some(out, "last_name", &self.last_name)?;
+        crate::models::codec::put_some(out, "legal_number", &self.legal_number)?;
+        crate::models::codec::put_some(out, "name", &self.name)?;
+        crate::models::codec::put_some(out, "phone", &self.phone)?;
+        crate::models::codec::put_some(out, "preferred_locales", &self.preferred_locales)?;
+        crate::models::codec::put_some(out, "shipping_address", &self.shipping_address)?;
+        crate::models::codec::put_some(out, "vat_number", &self.vat_number)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for CustomerPatchRequest {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for CustomerPatchRequest {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
     }
 }

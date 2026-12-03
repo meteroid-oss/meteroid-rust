@@ -1,60 +1,27 @@
 // this file is @generated
-use serde::{Deserialize, Serialize};
-
 use super::webhook_header_input::WebhookHeaderInput;
 
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct UpdateWebhookEndpointRequest {
     /// Omit to leave unchanged; send `null` or an empty string to clear.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub description: Option<Option<String>>,
 
     /// Re-enabling an endpoint also resets its consecutive failure count.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub disabled: Option<Option<bool>>,
 
-    /// Replaces the subscription list. An empty array subscribes to every event type except Beta
-    /// ones, which are sent only to endpoints that list them.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
+    /// Replaces the subscription list. An empty array subscribes to every event type of the endpoint's API version (API v1's on v1 payloads, every type on
+    /// API v2's) except Beta ones, which are sent only to endpoints that list them.
     pub event_types: Option<Option<Vec<String>>>,
 
     /// Replaces the custom header list. An empty array removes every header.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub headers: Option<Option<Vec<WebhookHeaderInput>>>,
 
     /// Omit to leave unchanged; send `null` to remove the rate limit.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub rate_limit_per_sec: Option<Option<i32>>,
 
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::models::codec::nullable"
-    )]
     pub url: Option<Option<String>>,
 
     /// Properties this version of the SDK does not know, sent back as received.
-    #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -155,5 +122,54 @@ impl UpdateWebhookEndpointRequest {
     pub fn clear_url(mut self) -> Self {
         self.url = Some(None);
         self
+    }
+}
+
+impl crate::models::codec::Decode for UpdateWebhookEndpointRequest {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.nullable("description")?;
+        let field_1 = fields.nullable("disabled")?;
+        let field_2 = fields.nullable("event_types")?;
+        let field_3 = fields.nullable("headers")?;
+        let field_4 = fields.nullable("rate_limit_per_sec")?;
+        let field_5 = fields.nullable("url")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            description: field_0,
+            disabled: field_1,
+            event_types: field_2,
+            headers: field_3,
+            rate_limit_per_sec: field_4,
+            url: field_5,
+            extra: rest,
+        })
+    }
+}
+
+impl crate::models::codec::Encode for UpdateWebhookEndpointRequest {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        crate::models::codec::put_some(out, "description", &self.description)?;
+        crate::models::codec::put_some(out, "disabled", &self.disabled)?;
+        crate::models::codec::put_some(out, "event_types", &self.event_types)?;
+        crate::models::codec::put_some(out, "headers", &self.headers)?;
+        crate::models::codec::put_some(out, "rate_limit_per_sec", &self.rate_limit_per_sec)?;
+        crate::models::codec::put_some(out, "url", &self.url)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for UpdateWebhookEndpointRequest {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for UpdateWebhookEndpointRequest {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
     }
 }

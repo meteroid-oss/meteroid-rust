@@ -3,11 +3,14 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// An event type, as a payload's `type` names it: the resource and what happened to it
+/// (`invoice.paid`).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum EventType {
     MetricCreated,
     CustomerCreated,
+    CustomerUpdated,
     SubscriptionCreated,
     SubscriptionUpdated,
     SubscriptionCancelled,
@@ -22,6 +25,11 @@ pub enum EventType {
     InvoiceAccountingPdfGenerated,
     QuoteAccepted,
     QuoteConverted,
+    QuoteSent,
+    QuoteDeclined,
+    QuoteCancelled,
+    QuoteExpired,
+    QuoteConversionFailed,
     CreditNoteCreated,
     CreditNoteFinalized,
     CreditNoteVoided,
@@ -45,6 +53,7 @@ pub enum EventType {
     PaymentReversed,
     PaymentReinstated,
     PaymentFailed,
+    PaymentSucceeded,
     WalletFunded,
     WalletDebited,
     WalletBalanceLow,
@@ -57,6 +66,29 @@ pub enum EventType {
     WalletRecovered,
     WalletAutoTopUpCapReached,
     CreditGrantExpired,
+    CreditGrantUpdated,
+    SpendLimitThresholdReached,
+    SpendLimitReached,
+    SpendLimitCleared,
+    CheckoutSessionPaymentKeptAsCredit,
+    RetentionSessionCompleted,
+    RetentionContactRequested,
+    SqlScheduledRunCompleted,
+    AlertTriggered,
+    SubscriptionRenewalUpcoming,
+    SubscriptionTrialEndingSoon,
+    WorkflowRunStarted,
+    WorkflowRunSucceeded,
+    WorkflowRunFailed,
+    CustomerSignalRaised,
+    CustomerSignalEscalated,
+    CustomerSignalResolved,
+    SubscriptionTrialEnded,
+    OfferApplied,
+    OfferGrantEnded,
+    SubscriptionPriceChangeScheduled,
+    SubscriptionPriceChangeApplied,
+    SubscriptionPriceChangeWithdrawn,
     /// A value this version of the SDK does not know yet.
     Unknown(String),
 }
@@ -68,6 +100,7 @@ impl EventType {
         match self {
             Self::MetricCreated => "metric.created",
             Self::CustomerCreated => "customer.created",
+            Self::CustomerUpdated => "customer.updated",
             Self::SubscriptionCreated => "subscription.created",
             Self::SubscriptionUpdated => "subscription.updated",
             Self::SubscriptionCancelled => "subscription.cancelled",
@@ -82,6 +115,11 @@ impl EventType {
             Self::InvoiceAccountingPdfGenerated => "invoice.accounting_pdf_generated",
             Self::QuoteAccepted => "quote.accepted",
             Self::QuoteConverted => "quote.converted",
+            Self::QuoteSent => "quote.sent",
+            Self::QuoteDeclined => "quote.declined",
+            Self::QuoteCancelled => "quote.cancelled",
+            Self::QuoteExpired => "quote.expired",
+            Self::QuoteConversionFailed => "quote.conversion_failed",
             Self::CreditNoteCreated => "credit_note.created",
             Self::CreditNoteFinalized => "credit_note.finalized",
             Self::CreditNoteVoided => "credit_note.voided",
@@ -105,6 +143,7 @@ impl EventType {
             Self::PaymentReversed => "payment.reversed",
             Self::PaymentReinstated => "payment.reinstated",
             Self::PaymentFailed => "payment.failed",
+            Self::PaymentSucceeded => "payment.succeeded",
             Self::WalletFunded => "wallet.funded",
             Self::WalletDebited => "wallet.debited",
             Self::WalletBalanceLow => "wallet.balance_low",
@@ -117,6 +156,29 @@ impl EventType {
             Self::WalletRecovered => "wallet.recovered",
             Self::WalletAutoTopUpCapReached => "wallet.auto_top_up_cap_reached",
             Self::CreditGrantExpired => "credit_grant.expired",
+            Self::CreditGrantUpdated => "credit_grant.updated",
+            Self::SpendLimitThresholdReached => "spend_limit.threshold_reached",
+            Self::SpendLimitReached => "spend_limit.reached",
+            Self::SpendLimitCleared => "spend_limit.cleared",
+            Self::CheckoutSessionPaymentKeptAsCredit => "checkout_session.payment_kept_as_credit",
+            Self::RetentionSessionCompleted => "retention.session_completed",
+            Self::RetentionContactRequested => "retention.contact_requested",
+            Self::SqlScheduledRunCompleted => "sql.scheduled_run.completed",
+            Self::AlertTriggered => "alert.triggered",
+            Self::SubscriptionRenewalUpcoming => "subscription.renewal_upcoming",
+            Self::SubscriptionTrialEndingSoon => "subscription.trial_ending_soon",
+            Self::WorkflowRunStarted => "workflow_run.started",
+            Self::WorkflowRunSucceeded => "workflow_run.succeeded",
+            Self::WorkflowRunFailed => "workflow_run.failed",
+            Self::CustomerSignalRaised => "customer_signal.raised",
+            Self::CustomerSignalEscalated => "customer_signal.escalated",
+            Self::CustomerSignalResolved => "customer_signal.resolved",
+            Self::SubscriptionTrialEnded => "subscription.trial_ended",
+            Self::OfferApplied => "offer.applied",
+            Self::OfferGrantEnded => "offer.grant_ended",
+            Self::SubscriptionPriceChangeScheduled => "subscription.price_change.scheduled",
+            Self::SubscriptionPriceChangeApplied => "subscription.price_change.applied",
+            Self::SubscriptionPriceChangeWithdrawn => "subscription.price_change.withdrawn",
             Self::Unknown(value) => value,
         }
     }
@@ -127,6 +189,7 @@ impl From<&str> for EventType {
         match value {
             "metric.created" => Self::MetricCreated,
             "customer.created" => Self::CustomerCreated,
+            "customer.updated" => Self::CustomerUpdated,
             "subscription.created" => Self::SubscriptionCreated,
             "subscription.updated" => Self::SubscriptionUpdated,
             "subscription.cancelled" => Self::SubscriptionCancelled,
@@ -141,6 +204,11 @@ impl From<&str> for EventType {
             "invoice.accounting_pdf_generated" => Self::InvoiceAccountingPdfGenerated,
             "quote.accepted" => Self::QuoteAccepted,
             "quote.converted" => Self::QuoteConverted,
+            "quote.sent" => Self::QuoteSent,
+            "quote.declined" => Self::QuoteDeclined,
+            "quote.cancelled" => Self::QuoteCancelled,
+            "quote.expired" => Self::QuoteExpired,
+            "quote.conversion_failed" => Self::QuoteConversionFailed,
             "credit_note.created" => Self::CreditNoteCreated,
             "credit_note.finalized" => Self::CreditNoteFinalized,
             "credit_note.voided" => Self::CreditNoteVoided,
@@ -164,6 +232,7 @@ impl From<&str> for EventType {
             "payment.reversed" => Self::PaymentReversed,
             "payment.reinstated" => Self::PaymentReinstated,
             "payment.failed" => Self::PaymentFailed,
+            "payment.succeeded" => Self::PaymentSucceeded,
             "wallet.funded" => Self::WalletFunded,
             "wallet.debited" => Self::WalletDebited,
             "wallet.balance_low" => Self::WalletBalanceLow,
@@ -176,8 +245,45 @@ impl From<&str> for EventType {
             "wallet.recovered" => Self::WalletRecovered,
             "wallet.auto_top_up_cap_reached" => Self::WalletAutoTopUpCapReached,
             "credit_grant.expired" => Self::CreditGrantExpired,
+            "credit_grant.updated" => Self::CreditGrantUpdated,
+            "spend_limit.threshold_reached" => Self::SpendLimitThresholdReached,
+            "spend_limit.reached" => Self::SpendLimitReached,
+            "spend_limit.cleared" => Self::SpendLimitCleared,
+            "checkout_session.payment_kept_as_credit" => Self::CheckoutSessionPaymentKeptAsCredit,
+            "retention.session_completed" => Self::RetentionSessionCompleted,
+            "retention.contact_requested" => Self::RetentionContactRequested,
+            "sql.scheduled_run.completed" => Self::SqlScheduledRunCompleted,
+            "alert.triggered" => Self::AlertTriggered,
+            "subscription.renewal_upcoming" => Self::SubscriptionRenewalUpcoming,
+            "subscription.trial_ending_soon" => Self::SubscriptionTrialEndingSoon,
+            "workflow_run.started" => Self::WorkflowRunStarted,
+            "workflow_run.succeeded" => Self::WorkflowRunSucceeded,
+            "workflow_run.failed" => Self::WorkflowRunFailed,
+            "customer_signal.raised" => Self::CustomerSignalRaised,
+            "customer_signal.escalated" => Self::CustomerSignalEscalated,
+            "customer_signal.resolved" => Self::CustomerSignalResolved,
+            "subscription.trial_ended" => Self::SubscriptionTrialEnded,
+            "offer.applied" => Self::OfferApplied,
+            "offer.grant_ended" => Self::OfferGrantEnded,
+            "subscription.price_change.scheduled" => Self::SubscriptionPriceChangeScheduled,
+            "subscription.price_change.applied" => Self::SubscriptionPriceChangeApplied,
+            "subscription.price_change.withdrawn" => Self::SubscriptionPriceChangeWithdrawn,
             other => Self::Unknown(other.to_owned()),
         }
+    }
+}
+
+impl From<String> for EventType {
+    fn from(value: String) -> Self {
+        Self::from(value.as_str())
+    }
+}
+
+impl std::str::FromStr for EventType {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
     }
 }
 

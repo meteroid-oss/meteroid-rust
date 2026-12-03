@@ -4,7 +4,6 @@
 mod add_ons;
 mod add_ons_entitlements;
 mod batch_jobs;
-mod budgets;
 mod checkout_sessions;
 mod checks;
 mod connect;

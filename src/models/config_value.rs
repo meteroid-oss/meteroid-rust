@@ -36,6 +36,30 @@ impl ConfigValue {
     }
 }
 
+impl From<NumberConfigValue> for ConfigValue {
+    fn from(value: NumberConfigValue) -> Self {
+        Self::Number(value)
+    }
+}
+
+impl From<BooleanConfigValue> for ConfigValue {
+    fn from(value: BooleanConfigValue) -> Self {
+        Self::Boolean(value)
+    }
+}
+
+impl From<TextConfigValue> for ConfigValue {
+    fn from(value: TextConfigValue) -> Self {
+        Self::Text(value)
+    }
+}
+
+impl From<JsonConfigValue> for ConfigValue {
+    fn from(value: JsonConfigValue) -> Self {
+        Self::Json(value)
+    }
+}
+
 impl Serialize for ConfigValue {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

@@ -22,7 +22,7 @@ async fn create() {
     client
         .add_ons()
         .create(decode::<meteroid_rs::models::CreateAddOnRequest>(
-            r#"{"name":"sample","price_id":"price_id_44","product_id":"product_id_47"}"#,
+            r#"{"name":"sample","price_id":"price_id_47","product_id":"product_id_90"}"#,
         ))
         .await
         .unwrap();

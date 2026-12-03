@@ -38,6 +38,42 @@ impl Pricing {
     }
 }
 
+impl From<RatePricing> for Pricing {
+    fn from(value: RatePricing) -> Self {
+        Self::Rate(value)
+    }
+}
+
+impl From<SlotPricing> for Pricing {
+    fn from(value: SlotPricing) -> Self {
+        Self::Slot(value)
+    }
+}
+
+impl From<CapacityPricing> for Pricing {
+    fn from(value: CapacityPricing) -> Self {
+        Self::Capacity(value)
+    }
+}
+
+impl From<UsagePricing> for Pricing {
+    fn from(value: UsagePricing) -> Self {
+        Self::Usage(value)
+    }
+}
+
+impl From<ExtraRecurringPricing> for Pricing {
+    fn from(value: ExtraRecurringPricing) -> Self {
+        Self::ExtraRecurring(value)
+    }
+}
+
+impl From<OneTimePricing> for Pricing {
+    fn from(value: OneTimePricing) -> Self {
+        Self::OneTime(value)
+    }
+}
+
 impl Serialize for Pricing {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

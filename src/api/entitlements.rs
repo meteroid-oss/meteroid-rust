@@ -42,7 +42,7 @@ impl Entitlements {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve(
         &self,
         entitlement_id: impl Into<crate::models::EntitlementId>,
@@ -58,11 +58,13 @@ impl Entitlements {
 
     /// Delete an entitlement
     ///
+    /// Revokes the row; its history stays readable.
+    ///
     /// `DELETE /api/v1/entitlements/{entitlement_id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 409, 429, other statuses).
     pub fn delete(
         &self,
         entitlement_id: impl Into<crate::models::EntitlementId>,
@@ -81,13 +83,14 @@ impl Entitlements {
 
     /// Update an entitlement
     ///
-    /// The new value must match the feature's declared type.
+    /// Revokes the row and writes a successor under the same id, carrying the changes; the history
+    /// keeps both. The new value must match the feature's kind.
     ///
     /// `PATCH /api/v1/entitlements/{entitlement_id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 409, 429, other statuses).
     pub fn update(
         &self,
         entitlement_id: impl Into<crate::models::EntitlementId>,

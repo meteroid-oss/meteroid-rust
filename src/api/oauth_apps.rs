@@ -38,13 +38,15 @@ impl OauthApps {
 
     /// List OAuth apps
     ///
+    /// Plan feature.
+    ///
     /// List all OAuth applications registered for this platform.
     ///
     /// `GET /api/v1/oauth-apps`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 429, other statuses).
     pub fn list(&self) -> crate::api::Call<crate::models::OAuthAppsResponse> {
         crate::request::Request::new(http::Method::GET, "/api/v1/oauth-apps")
             .with_options(&self.options)
@@ -53,6 +55,8 @@ impl OauthApps {
 
     /// Create OAuth app
     ///
+    /// Plan feature.
+    ///
     /// Register a new OAuth application. Returns the app with its client secret
     /// (only shown once).
     ///
@@ -60,7 +64,7 @@ impl OauthApps {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 409, 429, other statuses).
     pub fn create(
         &self,
         create_o_auth_app_request: crate::models::CreateOAuthAppRequest,
@@ -73,13 +77,15 @@ impl OauthApps {
 
     /// Get OAuth app
     ///
+    /// Plan feature.
+    ///
     /// Retrieve an OAuth application by ID.
     ///
     /// `GET /api/v1/oauth-apps/{id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 404, 429, other statuses).
     pub fn retrieve(
         &self,
         id: impl Into<crate::models::OAuthAppId>,
@@ -92,13 +98,15 @@ impl OauthApps {
 
     /// Delete OAuth app
     ///
+    /// Plan feature.
+    ///
     /// Delete an OAuth application and revoke all associated tokens.
     ///
     /// `DELETE /api/v1/oauth-apps/{id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 404, 429, other statuses).
     pub fn delete(&self, id: impl Into<crate::models::OAuthAppId>) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::DELETE, "/api/v1/oauth-apps/{id}")
             .with_path_param("id", Into::<crate::models::OAuthAppId>::into(id))
@@ -108,6 +116,8 @@ impl OauthApps {
 
     /// Rotate client secret
     ///
+    /// Plan feature.
+    ///
     /// Generate a new client secret for an OAuth app. The old secret is
     /// immediately invalidated.
     ///
@@ -115,7 +125,7 @@ impl OauthApps {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 404, 429, other statuses).
     pub fn rotate(
         &self,
         id: impl Into<crate::models::OAuthAppId>,

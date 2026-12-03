@@ -43,6 +43,20 @@ impl From<&str> for SubscriptionFeeBillingPeriodEnum {
     }
 }
 
+impl From<String> for SubscriptionFeeBillingPeriodEnum {
+    fn from(value: String) -> Self {
+        Self::from(value.as_str())
+    }
+}
+
+impl std::str::FromStr for SubscriptionFeeBillingPeriodEnum {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
+    }
+}
+
 impl fmt::Display for SubscriptionFeeBillingPeriodEnum {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())

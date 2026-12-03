@@ -173,7 +173,7 @@ impl Products {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<ProductsListOptions>>,
@@ -200,7 +200,7 @@ impl Products {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, other statuses).
     pub fn create(
         &self,
         create_product_request: crate::models::CreateProductRequest,
@@ -217,7 +217,7 @@ impl Products {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve(
         &self,
         product_id: impl Into<crate::models::ProductId>,
@@ -233,13 +233,14 @@ impl Products {
 
     /// Update a product
     ///
-    /// Partially update product fields. The fee_type is immutable and cannot be changed.
+    /// Partially update product fields. A `fee_structure` is ignored: the charges using the product
+    /// own how it is billed.
     ///
     /// `PATCH /api/v1/products/{product_id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
     pub fn update(
         &self,
         product_id: impl Into<crate::models::ProductId>,
@@ -261,7 +262,7 @@ impl Products {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn archive(&self, product_id: impl Into<crate::models::ProductId>) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::POST, "/api/v1/products/{product_id}/archive")
             .with_path_param(
@@ -278,7 +279,7 @@ impl Products {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn unarchive(
         &self,
         product_id: impl Into<crate::models::ProductId>,

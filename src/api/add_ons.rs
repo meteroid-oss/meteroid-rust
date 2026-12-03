@@ -192,7 +192,7 @@ impl AddOns {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<AddOnsListOptions>>,
@@ -219,7 +219,7 @@ impl AddOns {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, other statuses).
     pub fn create(
         &self,
         create_add_on_request: crate::models::CreateAddOnRequest,
@@ -236,7 +236,7 @@ impl AddOns {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve(
         &self,
         addon_id: impl Into<crate::models::AddOnId>,
@@ -253,7 +253,7 @@ impl AddOns {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
     pub fn update(
         &self,
         addon_id: impl Into<crate::models::AddOnId>,
@@ -272,7 +272,7 @@ impl AddOns {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn archive(&self, addon_id: impl Into<crate::models::AddOnId>) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::POST, "/api/v1/addons/{addon_id}/archive")
             .with_path_param("addon_id", Into::<crate::models::AddOnId>::into(addon_id))
@@ -286,7 +286,7 @@ impl AddOns {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn unarchive(&self, addon_id: impl Into<crate::models::AddOnId>) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::POST, "/api/v1/addons/{addon_id}/unarchive")
             .with_path_param("addon_id", Into::<crate::models::AddOnId>::into(addon_id))

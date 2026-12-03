@@ -14,6 +14,14 @@ pub enum ErrorCode {
     TokenExpired,
     TooManyRequests,
     InternalServerError,
+    ResourceRequired,
+    NotSubscribed,
+    ResourceTypeArchived,
+    ResourceLimitReached,
+    ResourceHierarchyUnsupported,
+    IdempotencyKeyReused,
+    StaleSet,
+    ResourceKeyClash,
     /// A value this version of the SDK does not know yet.
     Unknown(String),
 }
@@ -31,6 +39,14 @@ impl ErrorCode {
             Self::TokenExpired => "TOKEN_EXPIRED",
             Self::TooManyRequests => "TOO_MANY_REQUESTS",
             Self::InternalServerError => "INTERNAL_SERVER_ERROR",
+            Self::ResourceRequired => "RESOURCE_REQUIRED",
+            Self::NotSubscribed => "NOT_SUBSCRIBED",
+            Self::ResourceTypeArchived => "RESOURCE_TYPE_ARCHIVED",
+            Self::ResourceLimitReached => "RESOURCE_LIMIT_REACHED",
+            Self::ResourceHierarchyUnsupported => "RESOURCE_HIERARCHY_UNSUPPORTED",
+            Self::IdempotencyKeyReused => "IDEMPOTENCY_KEY_REUSED",
+            Self::StaleSet => "STALE_SET",
+            Self::ResourceKeyClash => "RESOURCE_KEY_CLASH",
             Self::Unknown(value) => value,
         }
     }
@@ -47,8 +63,30 @@ impl From<&str> for ErrorCode {
             "TOKEN_EXPIRED" => Self::TokenExpired,
             "TOO_MANY_REQUESTS" => Self::TooManyRequests,
             "INTERNAL_SERVER_ERROR" => Self::InternalServerError,
+            "RESOURCE_REQUIRED" => Self::ResourceRequired,
+            "NOT_SUBSCRIBED" => Self::NotSubscribed,
+            "RESOURCE_TYPE_ARCHIVED" => Self::ResourceTypeArchived,
+            "RESOURCE_LIMIT_REACHED" => Self::ResourceLimitReached,
+            "RESOURCE_HIERARCHY_UNSUPPORTED" => Self::ResourceHierarchyUnsupported,
+            "IDEMPOTENCY_KEY_REUSED" => Self::IdempotencyKeyReused,
+            "STALE_SET" => Self::StaleSet,
+            "RESOURCE_KEY_CLASH" => Self::ResourceKeyClash,
             other => Self::Unknown(other.to_owned()),
         }
+    }
+}
+
+impl From<String> for ErrorCode {
+    fn from(value: String) -> Self {
+        Self::from(value.as_str())
+    }
+}
+
+impl std::str::FromStr for ErrorCode {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
     }
 }
 
