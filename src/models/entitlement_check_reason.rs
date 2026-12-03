@@ -13,6 +13,10 @@ pub enum EntitlementCheckReason {
     BudgetExceeded,
     InsufficientBalance,
     TooManyGroups,
+    ResourceRequired,
+    NotSubscribed,
+    MetricNotFound,
+    UsageUnavailable,
     /// A value this version of the SDK does not know yet.
     Unknown(String),
 }
@@ -29,6 +33,10 @@ impl EntitlementCheckReason {
             Self::BudgetExceeded => "BUDGET_EXCEEDED",
             Self::InsufficientBalance => "INSUFFICIENT_BALANCE",
             Self::TooManyGroups => "TOO_MANY_GROUPS",
+            Self::ResourceRequired => "RESOURCE_REQUIRED",
+            Self::NotSubscribed => "NOT_SUBSCRIBED",
+            Self::MetricNotFound => "METRIC_NOT_FOUND",
+            Self::UsageUnavailable => "USAGE_UNAVAILABLE",
             Self::Unknown(value) => value,
         }
     }
@@ -44,8 +52,26 @@ impl From<&str> for EntitlementCheckReason {
             "BUDGET_EXCEEDED" => Self::BudgetExceeded,
             "INSUFFICIENT_BALANCE" => Self::InsufficientBalance,
             "TOO_MANY_GROUPS" => Self::TooManyGroups,
+            "RESOURCE_REQUIRED" => Self::ResourceRequired,
+            "NOT_SUBSCRIBED" => Self::NotSubscribed,
+            "METRIC_NOT_FOUND" => Self::MetricNotFound,
+            "USAGE_UNAVAILABLE" => Self::UsageUnavailable,
             other => Self::Unknown(other.to_owned()),
         }
+    }
+}
+
+impl From<String> for EntitlementCheckReason {
+    fn from(value: String) -> Self {
+        Self::from(value.as_str())
+    }
+}
+
+impl std::str::FromStr for EntitlementCheckReason {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
     }
 }
 

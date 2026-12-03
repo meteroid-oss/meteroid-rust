@@ -1,6 +1,4 @@
 // this file is @generated
-use serde::{Deserialize, Serialize};
-
 use super::{
     billable_metric_id::BillableMetricId,
     billing_metric_aggregate_enum::BillingMetricAggregateEnum,
@@ -8,10 +6,9 @@ use super::{
     product_id::ProductId, unit_conversion_rounding_enum::UnitConversionRoundingEnum,
 };
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct MetricEventData {
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub aggregation_key: Option<String>,
 
     pub aggregation_type: BillingMetricAggregateEnum,
@@ -20,7 +17,6 @@ pub struct MetricEventData {
 
     pub created_at: chrono::DateTime<chrono::Utc>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 
     pub metric_id: BillableMetricId,
@@ -29,34 +25,25 @@ pub struct MetricEventData {
 
     pub product_family_id: ProductFamilyId,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub product_id: Option<ProductId>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub segmentation_matrix: Option<MetricSegmentationMatrix>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub unit_conversion_factor: Option<i32>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub unit_conversion_rounding: Option<UnitConversionRoundingEnum>,
 
     /// What several units of the metric are called, e.g. `tokens`.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub unit_plural: Option<String>,
 
     /// What one unit of the metric is called, e.g. `token`.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub unit_singular: Option<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub usage_breakdown_key: Option<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub usage_group_key: Option<String>,
 
     /// Properties this version of the SDK does not know, sent back as received.
-    #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -64,7 +51,7 @@ impl MetricEventData {
     /// Creates a value from its required fields.
     #[must_use]
     pub fn new(
-        aggregation_type: BillingMetricAggregateEnum,
+        aggregation_type: impl Into<BillingMetricAggregateEnum>,
         code: impl Into<String>,
         created_at: chrono::DateTime<chrono::Utc>,
         metric_id: impl Into<BillableMetricId>,
@@ -73,7 +60,7 @@ impl MetricEventData {
     ) -> Self {
         Self {
             aggregation_key: None,
-            aggregation_type,
+            aggregation_type: aggregation_type.into(),
             code: code.into(),
             created_at,
             description: None,
@@ -90,5 +77,92 @@ impl MetricEventData {
             usage_group_key: None,
             extra: serde_json::Map::new(),
         }
+    }
+}
+
+impl crate::models::codec::Decode for MetricEventData {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.optional("aggregation_key")?;
+        let field_1 = fields.required("aggregation_type")?;
+        let field_2 = fields.required("code")?;
+        let field_3 = fields.required("created_at")?;
+        let field_4 = fields.optional("description")?;
+        let field_5 = fields.required("metric_id")?;
+        let field_6 = fields.required("name")?;
+        let field_7 = fields.required("product_family_id")?;
+        let field_8 = fields.optional("product_id")?;
+        let field_9 = fields.optional("segmentation_matrix")?;
+        let field_10 = fields.optional("unit_conversion_factor")?;
+        let field_11 = fields.optional("unit_conversion_rounding")?;
+        let field_12 = fields.optional("unit_plural")?;
+        let field_13 = fields.optional("unit_singular")?;
+        let field_14 = fields.optional("usage_breakdown_key")?;
+        let field_15 = fields.optional("usage_group_key")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            aggregation_key: field_0,
+            aggregation_type: field_1,
+            code: field_2,
+            created_at: field_3,
+            description: field_4,
+            metric_id: field_5,
+            name: field_6,
+            product_family_id: field_7,
+            product_id: field_8,
+            segmentation_matrix: field_9,
+            unit_conversion_factor: field_10,
+            unit_conversion_rounding: field_11,
+            unit_plural: field_12,
+            unit_singular: field_13,
+            usage_breakdown_key: field_14,
+            usage_group_key: field_15,
+            extra: rest,
+        })
+    }
+}
+
+impl crate::models::codec::Encode for MetricEventData {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        crate::models::codec::put_some(out, "aggregation_key", &self.aggregation_key)?;
+        out.put("aggregation_type", &self.aggregation_type)?;
+        out.put("code", &self.code)?;
+        out.put("created_at", &self.created_at)?;
+        crate::models::codec::put_some(out, "description", &self.description)?;
+        out.put("metric_id", &self.metric_id)?;
+        out.put("name", &self.name)?;
+        out.put("product_family_id", &self.product_family_id)?;
+        crate::models::codec::put_some(out, "product_id", &self.product_id)?;
+        crate::models::codec::put_some(out, "segmentation_matrix", &self.segmentation_matrix)?;
+        crate::models::codec::put_some(
+            out,
+            "unit_conversion_factor",
+            &self.unit_conversion_factor,
+        )?;
+        crate::models::codec::put_some(
+            out,
+            "unit_conversion_rounding",
+            &self.unit_conversion_rounding,
+        )?;
+        crate::models::codec::put_some(out, "unit_plural", &self.unit_plural)?;
+        crate::models::codec::put_some(out, "unit_singular", &self.unit_singular)?;
+        crate::models::codec::put_some(out, "usage_breakdown_key", &self.usage_breakdown_key)?;
+        crate::models::codec::put_some(out, "usage_group_key", &self.usage_group_key)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for MetricEventData {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for MetricEventData {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
     }
 }

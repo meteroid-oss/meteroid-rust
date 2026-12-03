@@ -1,5 +1,5 @@
 // this file is @generated
-
+/// A country, as its ISO 3166-1 alpha-2 code.
 #[derive(
     Clone,
     Debug,

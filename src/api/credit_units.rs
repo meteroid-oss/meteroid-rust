@@ -83,7 +83,7 @@ impl CreditUnits {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<CreditUnitsListOptions>>,
@@ -106,7 +106,7 @@ impl CreditUnits {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 429, 500, 503, other statuses).
     pub fn create(
         &self,
         credit_unit_create_request: crate::models::CreditUnitCreateRequest,
@@ -125,7 +125,7 @@ impl CreditUnits {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn retrieve(&self, id: &str) -> crate::api::Call<crate::models::CreditUnit> {
         crate::request::Request::new(http::Method::GET, "/api/v1/credit-units/{id}")
             .with_path_param("id", id)
@@ -143,7 +143,7 @@ impl CreditUnits {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 409, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 409, 429, 500, 503, other statuses).
     pub fn update(
         &self,
         id: &str,

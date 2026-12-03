@@ -98,12 +98,6 @@ impl Meteroid {
         super::BatchJobs::new(self.cfg.clone())
     }
 
-    /// The budgets API.
-    #[must_use]
-    pub fn budgets(&self) -> super::Budgets {
-        super::Budgets::new(self.cfg.clone())
-    }
-
     /// The checkout sessions API.
     #[must_use]
     pub fn checkout_sessions(&self) -> super::CheckoutSessions {
@@ -312,7 +306,8 @@ impl MeteroidBuilder {
 
     /// How many times a failed request is retried: on connection errors, timeouts, and
     /// 408, 429 and 5xx responses. Only idempotent requests are retried, or those
-    /// with an `Idempotency-Key`.
+    /// with an `Idempotency-Key`,
+    /// except on a 429, which every request retries.
     /// `Retry-After` is honored up to a minute, otherwise delays grow from 500ms to 8s with jitter.
     ///
     /// Default: 2.
@@ -383,7 +378,7 @@ impl MeteroidBuilder {
             user_agent: Some(format!("meteroid-rust/{CRATE_VERSION}")),
             client: self
                 .http_client
-                .unwrap_or_else(|| super::http_client(crate::make_connector())),
+                .unwrap_or_else(crate::connector::default_client),
             timeout: self.timeout,
             base_path,
             bearer_access_token: self.token,

@@ -6,7 +6,7 @@ async fn list() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"data":[{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_25","plan_ids":["plan_id_47"],"redemption_count":-2147483648,"reusable":false}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}"#,
+        r#"{"data":[{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_47","plan_ids":["plan_id_67"],"redemption_count":-2147483648,"reusable":false}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}"#,
     );
     client.coupons().list(None).await.unwrap();
     assert_eq!(*requests.lock().unwrap(), ["GET /api/v1/coupons"]);
@@ -17,7 +17,7 @@ async fn create() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_40","plan_ids":["plan_id_99"],"redemption_count":-123456789,"reusable":false}"#,
+        r#"{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}"#,
     );
     client
         .coupons()
@@ -34,7 +34,7 @@ async fn retrieve() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_40","plan_ids":["plan_id_99"],"redemption_count":-123456789,"reusable":false}"#,
+        r#"{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}"#,
     );
     client.coupons().retrieve("coupon_id").await.unwrap();
     assert_eq!(*requests.lock().unwrap(), ["GET /api/v1/coupons/coupon_id"]);
@@ -45,7 +45,7 @@ async fn update() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_40","plan_ids":["plan_id_99"],"redemption_count":-123456789,"reusable":false}"#,
+        r#"{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}"#,
     );
     client
         .coupons()

@@ -26,6 +26,18 @@ impl ProductRef {
     }
 }
 
+impl From<ExistingProductRef> for ProductRef {
+    fn from(value: ExistingProductRef) -> Self {
+        Self::Existing(value)
+    }
+}
+
+impl From<NewProductRef> for ProductRef {
+    fn from(value: NewProductRef) -> Self {
+        Self::New(value)
+    }
+}
+
 impl Serialize for ProductRef {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

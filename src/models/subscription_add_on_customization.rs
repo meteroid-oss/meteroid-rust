@@ -11,7 +11,7 @@ use crate::models::codec;
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum SubscriptionAddOnCustomization {
-    PriceOverride(SubscriptionAddOnPriceOverride),
+    PriceOverride(Box<SubscriptionAddOnPriceOverride>),
     Parameterization(SubscriptionAddOnParameterization),
     /// A variant this version of the SDK does not know yet, as received.
     Unknown(serde_json::Value),
@@ -26,6 +26,18 @@ impl SubscriptionAddOnCustomization {
             Self::Parameterization(_) => Some("PARAMETERIZATION"),
             Self::Unknown(value) => value.get("type")?.as_str(),
         }
+    }
+}
+
+impl From<SubscriptionAddOnPriceOverride> for SubscriptionAddOnCustomization {
+    fn from(value: SubscriptionAddOnPriceOverride) -> Self {
+        Self::PriceOverride(Box::new(value))
+    }
+}
+
+impl From<SubscriptionAddOnParameterization> for SubscriptionAddOnCustomization {
+    fn from(value: SubscriptionAddOnParameterization) -> Self {
+        Self::Parameterization(value)
     }
 }
 

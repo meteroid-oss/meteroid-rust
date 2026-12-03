@@ -1,30 +1,21 @@
 // this file is @generated
-use serde::{Deserialize, Serialize};
-
 use super::country_code::CountryCode;
 
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Address {
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub city: Option<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub country: Option<CountryCode>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub line1: Option<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub line2: Option<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub state: Option<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub zip_code: Option<String>,
 
     /// Properties this version of the SDK does not know, sent back as received.
-    #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -83,5 +74,54 @@ impl Address {
     pub fn zip_code(mut self, zip_code: impl Into<String>) -> Self {
         self.zip_code = Some(zip_code.into());
         self
+    }
+}
+
+impl crate::models::codec::Decode for Address {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.optional("city")?;
+        let field_1 = fields.optional("country")?;
+        let field_2 = fields.optional("line1")?;
+        let field_3 = fields.optional("line2")?;
+        let field_4 = fields.optional("state")?;
+        let field_5 = fields.optional("zip_code")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            city: field_0,
+            country: field_1,
+            line1: field_2,
+            line2: field_3,
+            state: field_4,
+            zip_code: field_5,
+            extra: rest,
+        })
+    }
+}
+
+impl crate::models::codec::Encode for Address {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        crate::models::codec::put_some(out, "city", &self.city)?;
+        crate::models::codec::put_some(out, "country", &self.country)?;
+        crate::models::codec::put_some(out, "line1", &self.line1)?;
+        crate::models::codec::put_some(out, "line2", &self.line2)?;
+        crate::models::codec::put_some(out, "state", &self.state)?;
+        crate::models::codec::put_some(out, "zip_code", &self.zip_code)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for Address {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Address {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
     }
 }

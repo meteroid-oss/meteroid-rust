@@ -186,7 +186,7 @@ impl Subscriptions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<SubscriptionsListOptions>>,
@@ -216,7 +216,7 @@ impl Subscriptions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, 500, 503, other statuses).
     pub fn create(
         &self,
         subscription_create_request: crate::models::SubscriptionCreateRequest,
@@ -235,7 +235,7 @@ impl Subscriptions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn retrieve(
         &self,
         subscription_id: impl Into<crate::models::SubscriptionId>,
@@ -255,7 +255,7 @@ impl Subscriptions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn update(
         &self,
         subscription_id: impl Into<crate::models::SubscriptionId>,
@@ -282,7 +282,7 @@ impl Subscriptions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn cancel(
         &self,
         subscription_id: impl Into<crate::models::SubscriptionId>,
@@ -307,7 +307,7 @@ impl Subscriptions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn list_entitlements(
         &self,
         subscription_id: impl Into<crate::models::SubscriptionId>,
@@ -333,7 +333,7 @@ impl Subscriptions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn retrieve_summary(
         &self,
         subscription_id: impl Into<crate::models::SubscriptionId>,

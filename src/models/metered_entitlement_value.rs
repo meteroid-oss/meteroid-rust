@@ -1,48 +1,42 @@
 // this file is @generated
-use serde::{Deserialize, Serialize};
-
 use super::{entitlement_overage_behavior::EntitlementOverageBehavior, reset_period::ResetPeriod};
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+/// A limit: no `limit` is unlimited, `enabled: false` is off. Resets, behavior at the limit and
+/// thresholds are the feature's `policy` or a Set to row's `policy_override`. The deprecated terms
+/// are read on writes: a Set to row takes them as its override, others refuse them unless equal.
+#[derive(Clone, Debug, PartialEq)]
 pub struct MeteredEntitlementValue {
-    /// Per-entitlement kill switch. `false` means disabled.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
 
-    /// `BLOCK` only: usage allowed beyond the limit before it is refused, in percent of the
-    /// limit (1 to 1000).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Deprecated: the policy's `grace_pct`.
+    #[deprecated]
     pub grace_pct: Option<i32>,
 
-    /// Event property the limit applies to separately, one limit per value (e.g. `user_id`).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Deprecated: no longer supported, a limit applies per resource instead (`level`). Only
+    /// `null` is accepted.
+    #[deprecated]
     pub group_by: Option<String>,
 
-    /// Cap on usage. Null means unlimited.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<rust_decimal::Decimal>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Deprecated: the policy's `at_limit` (`ALLOW` is `ALLOW_AND_BILL`, `BLOCK` is `DENY`).
     pub overage_behavior: Option<EntitlementOverageBehavior>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Deprecated: the policy's `resets` and `period`. Write-only, like the terms below: one
+    /// omitted keeps the policy in effect; `null` sets the others to their default.
     pub reset_period: Option<ResetPeriod>,
 
-    /// Percents of the limit (1 to 100, at most 10) at which an alert is sent, once per period:
-    /// `entitlement.usage_threshold_reached`, or `entitlement.limit_reached` at 100. Requires a
-    /// limit and a window that is not sliding.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Deprecated: the policy's `thresholds`.
+    #[deprecated]
     pub thresholds: Option<Vec<i32>>,
 
     pub r#type: String,
 
-    /// Deprecated: use `thresholds`. A single alert threshold, read only when `thresholds` is
-    /// omitted; returned as the lowest of `thresholds`.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Deprecated: a single threshold, read only when `thresholds` is omitted or empty.
+    #[deprecated]
     pub warning_threshold_pct: Option<i32>,
 
     /// Properties this version of the SDK does not know, sent back as received.
-    #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -50,6 +44,7 @@ impl MeteredEntitlementValue {
     /// Creates a value with every field unset.
     #[must_use]
     pub fn new() -> Self {
+        #[allow(deprecated)]
         Self {
             enabled: None,
             grace_pct: None,
@@ -73,6 +68,8 @@ impl MeteredEntitlementValue {
 
     /// Sets `grace_pct`.
     #[must_use]
+    #[deprecated]
+    #[allow(deprecated)]
     pub fn grace_pct(mut self, grace_pct: impl Into<i32>) -> Self {
         self.grace_pct = Some(grace_pct.into());
         self
@@ -80,6 +77,8 @@ impl MeteredEntitlementValue {
 
     /// Sets `group_by`.
     #[must_use]
+    #[deprecated]
+    #[allow(deprecated)]
     pub fn group_by(mut self, group_by: impl Into<String>) -> Self {
         self.group_by = Some(group_by.into());
         self
@@ -111,6 +110,8 @@ impl MeteredEntitlementValue {
 
     /// Sets `thresholds`.
     #[must_use]
+    #[deprecated]
+    #[allow(deprecated)]
     pub fn thresholds(mut self, thresholds: impl Into<Vec<i32>>) -> Self {
         self.thresholds = Some(thresholds.into());
         self
@@ -118,15 +119,78 @@ impl MeteredEntitlementValue {
 
     /// Sets `warning_threshold_pct`.
     #[must_use]
+    #[deprecated]
+    #[allow(deprecated)]
     pub fn warning_threshold_pct(mut self, warning_threshold_pct: impl Into<i32>) -> Self {
         self.warning_threshold_pct = Some(warning_threshold_pct.into());
         self
     }
 }
 
+#[allow(deprecated)]
+impl crate::models::codec::Decode for MeteredEntitlementValue {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.optional("enabled")?;
+        let field_1 = fields.optional("grace_pct")?;
+        let field_2 = fields.optional("group_by")?;
+        let field_3 = fields.optional("limit")?;
+        let field_4 = fields.optional("overage_behavior")?;
+        let field_5 = fields.optional("reset_period")?;
+        let field_6 = fields.optional("thresholds")?;
+        let field_7 = fields.required("type")?;
+        let field_8 = fields.optional("warning_threshold_pct")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            enabled: field_0,
+            grace_pct: field_1,
+            group_by: field_2,
+            limit: field_3,
+            overage_behavior: field_4,
+            reset_period: field_5,
+            thresholds: field_6,
+            r#type: field_7,
+            warning_threshold_pct: field_8,
+            extra: rest,
+        })
+    }
+}
+
+#[allow(deprecated)]
+impl crate::models::codec::Encode for MeteredEntitlementValue {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        crate::models::codec::put_some(out, "enabled", &self.enabled)?;
+        crate::models::codec::put_some(out, "grace_pct", &self.grace_pct)?;
+        crate::models::codec::put_some(out, "group_by", &self.group_by)?;
+        crate::models::codec::put_some(out, "limit", &self.limit)?;
+        crate::models::codec::put_some(out, "overage_behavior", &self.overage_behavior)?;
+        crate::models::codec::put_some(out, "reset_period", &self.reset_period)?;
+        crate::models::codec::put_some(out, "thresholds", &self.thresholds)?;
+        out.put("type", &self.r#type)?;
+        crate::models::codec::put_some(out, "warning_threshold_pct", &self.warning_threshold_pct)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for MeteredEntitlementValue {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for MeteredEntitlementValue {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
+    }
+}
+
 /// Sets `type` to `METERED`.
 impl Default for MeteredEntitlementValue {
     fn default() -> Self {
+        #[allow(deprecated)]
         Self {
             enabled: Default::default(),
             grace_pct: Default::default(),

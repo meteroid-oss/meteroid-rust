@@ -144,7 +144,7 @@ impl InvoicesListOptions {
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct InvoicesMarkPaidOptions {
-    /// The `Idempotency-Key` header parameter.
+    /// Required; reuse it only to retry the same request
     pub idempotency_key: String,
 }
 
@@ -163,7 +163,7 @@ impl InvoicesMarkPaidOptions {
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct InvoicesMarkUncollectibleOptions {
-    /// The `Idempotency-Key` header parameter.
+    /// Required; reuse it only to retry the same request
     pub idempotency_key: String,
 }
 
@@ -250,7 +250,7 @@ impl Invoices {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<InvoicesListOptions>>,
@@ -279,7 +279,7 @@ impl Invoices {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn retrieve(
         &self,
         invoice_id: impl Into<crate::models::InvoiceId>,
@@ -304,7 +304,7 @@ impl Invoices {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn update_custom_properties(
         &self,
         invoice_id: impl Into<crate::models::InvoiceId>,
@@ -331,11 +331,11 @@ impl Invoices {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn download(
         &self,
         invoice_id: impl Into<crate::models::InvoiceId>,
-    ) -> crate::api::Call<bytes::Bytes> {
+    ) -> crate::api::Call<crate::api::BinaryResponse> {
         crate::request::Request::new(http::Method::GET, "/api/v1/invoices/{invoice_id}/download")
             .with_path_param(
                 "invoice_id",
@@ -354,7 +354,7 @@ impl Invoices {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503, other statuses).
     pub fn mark_paid(
         &self,
         invoice_id: impl Into<crate::models::InvoiceId>,
@@ -385,7 +385,7 @@ impl Invoices {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503, other statuses).
     pub fn mark_uncollectible(
         &self,
         invoice_id: impl Into<crate::models::InvoiceId>,
@@ -417,7 +417,7 @@ impl Invoices {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn refresh(
         &self,
         invoice_id: impl Into<crate::models::InvoiceId>,
@@ -440,11 +440,11 @@ impl Invoices {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn download_xml(
         &self,
         invoice_id: impl Into<crate::models::InvoiceId>,
-    ) -> crate::api::Call<bytes::Bytes> {
+    ) -> crate::api::Call<crate::api::BinaryResponse> {
         crate::request::Request::new(http::Method::GET, "/api/v1/invoices/{invoice_id}/xml")
             .with_path_param(
                 "invoice_id",

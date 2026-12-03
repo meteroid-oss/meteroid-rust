@@ -151,6 +151,8 @@ impl UsageCostsCustomer {
 
     /// List a customer's usage costs over time
     ///
+    /// Beta: this operation may change in a minor release.
+    ///
     /// A customer's usage of one billable metric and what it costs, per hour, day or month, optionally
     /// split by an event property, summed across the subscriptions that bill it. Buckets are cut at UTC
     /// boundaries and only cover the customer's billing periods. Per-unit and matrix pricing give exact
@@ -164,7 +166,7 @@ impl UsageCostsCustomer {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429, 500, 503, other statuses).
     pub fn list_costs(
         &self,
         customer_id: &str,
@@ -192,21 +194,7 @@ impl UsageCostsCustomer {
         .json(&self.cfg)
     }
 
-    /// List a customer's usage events with their cost
-    ///
-    /// A customer's events for one billable metric, oldest first, each with the units it adds and what
-    /// they cost at the price in force. The cost is exact for per-unit and matrix pricing and absent
-    /// for pricing that depends on the whole period's usage (tiered, volume, package, capacity) and for
-    /// aggregations that cannot be split per event. The range is at most 93 days.
-    ///
-    /// Beta: the request and response shapes of this endpoint may change before general availability.
-    ///
-    /// `GET /api/v1/usage/customer/{customer_id}/events`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429, 500).
-    pub fn list_events(
+    fn list_events_request(
         &self,
         customer_id: &str,
         options: UsageCostsCustomerListEventsOptions,
@@ -231,5 +219,49 @@ impl UsageCostsCustomer {
         .with_optional_query_param("limit", limit)
         .with_options(&self.options)
         .json(&self.cfg)
+    }
+
+    /// List a customer's usage events with their cost
+    ///
+    /// Beta: this operation may change in a minor release.
+    ///
+    /// A customer's events for one billable metric, oldest first, each with the units it adds and what
+    /// they cost at the price in force. The cost is exact for per-unit and matrix pricing and absent
+    /// for pricing that depends on the whole period's usage (tiered, volume, package, capacity) and for
+    /// aggregations that cannot be split per event. The range is at most 93 days.
+    ///
+    /// Beta: the request and response shapes of this endpoint may change before general availability.
+    ///
+    /// `GET /api/v1/usage/customer/{customer_id}/events`, a page at a time: awaiting the call gives the first
+    /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
+    /// [`UsageEvent`](crate::models::UsageEvent) across pages
+    /// and [`pages`](crate::api::PageCall::pages) every page.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429, 500, 503, other statuses).
+    pub fn list_events(
+        &self,
+        customer_id: &str,
+        options: UsageCostsCustomerListEventsOptions,
+    ) -> crate::api::PageCall<crate::models::UsageEventListResponse, crate::models::UsageEvent>
+    {
+        static WALK: crate::api::pagination::Walk<UsageCostsCustomerListEventsOptions> =
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.cursor.clone(),
+                set: |options, cursor| options.cursor = Some(cursor),
+                before: None,
+            };
+        let customer_id = customer_id.to_string();
+        let this = self.clone();
+        let call = move |options: UsageCostsCustomerListEventsOptions| {
+            this.list_events_request(&customer_id, options)
+        };
+        crate::api::PageCall::new(
+            options,
+            WALK,
+            crate::api::pages::USAGE_COSTS_CUSTOMER_LIST_EVENTS,
+            call,
+        )
     }
 }

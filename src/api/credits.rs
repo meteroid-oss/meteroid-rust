@@ -92,7 +92,7 @@ impl CreditsListCustomerCreditLedgerOptions {
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct CreditsCreateCustomerTopUpOptions {
-    /// The `Idempotency-Key` header parameter.
+    /// Required; reuse it only to retry the same request
     pub idempotency_key: String,
 }
 
@@ -188,7 +188,7 @@ impl Credits {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn list_customer_credit_ledger(
         &self,
         id_or_alias: &str,
@@ -226,7 +226,7 @@ impl Credits {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 409, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 409, 429, 500, 503, other statuses).
     pub fn create_customer_top_up(
         &self,
         id_or_alias: &str,

@@ -26,6 +26,18 @@ impl MinimumCommitmentInputScope {
     }
 }
 
+impl From<AllComponentsScope> for MinimumCommitmentInputScope {
+    fn from(value: AllComponentsScope) -> Self {
+        Self::AllComponents(value)
+    }
+}
+
+impl From<ComponentsScope> for MinimumCommitmentInputScope {
+    fn from(value: ComponentsScope) -> Self {
+        Self::Components(value)
+    }
+}
+
 impl Serialize for MinimumCommitmentInputScope {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

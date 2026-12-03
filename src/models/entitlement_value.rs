@@ -32,6 +32,24 @@ impl EntitlementValue {
     }
 }
 
+impl From<BooleanEntitlementValue> for EntitlementValue {
+    fn from(value: BooleanEntitlementValue) -> Self {
+        Self::Boolean(value)
+    }
+}
+
+impl From<MeteredEntitlementValue> for EntitlementValue {
+    fn from(value: MeteredEntitlementValue) -> Self {
+        Self::Metered(value)
+    }
+}
+
+impl From<ConfigEntitlementValue> for EntitlementValue {
+    fn from(value: ConfigEntitlementValue) -> Self {
+        Self::Config(value)
+    }
+}
+
 impl Serialize for EntitlementValue {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

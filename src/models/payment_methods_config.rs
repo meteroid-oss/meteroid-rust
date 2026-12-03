@@ -34,6 +34,24 @@ impl PaymentMethodsConfig {
     }
 }
 
+impl From<OnlinePaymentMethodConfig> for PaymentMethodsConfig {
+    fn from(value: OnlinePaymentMethodConfig) -> Self {
+        Self::Online(value)
+    }
+}
+
+impl From<BankTransferPaymentMethodConfig> for PaymentMethodsConfig {
+    fn from(value: BankTransferPaymentMethodConfig) -> Self {
+        Self::BankTransfer(value)
+    }
+}
+
+impl From<ExternalPaymentMethodConfig> for PaymentMethodsConfig {
+    fn from(value: ExternalPaymentMethodConfig) -> Self {
+        Self::External(value)
+    }
+}
+
 impl Serialize for PaymentMethodsConfig {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

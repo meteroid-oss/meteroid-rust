@@ -41,6 +41,48 @@ impl ProductFeeStructure {
     }
 }
 
+impl From<RateFeeStructure> for ProductFeeStructure {
+    fn from(value: RateFeeStructure) -> Self {
+        Self::Rate(value)
+    }
+}
+
+impl From<SlotFeeStructure> for ProductFeeStructure {
+    fn from(value: SlotFeeStructure) -> Self {
+        Self::Slot(value)
+    }
+}
+
+impl From<CapacityFeeStructure> for ProductFeeStructure {
+    fn from(value: CapacityFeeStructure) -> Self {
+        Self::Capacity(value)
+    }
+}
+
+impl From<UsageFeeStructure> for ProductFeeStructure {
+    fn from(value: UsageFeeStructure) -> Self {
+        Self::Usage(value)
+    }
+}
+
+impl From<ExtraRecurringFeeStructure> for ProductFeeStructure {
+    fn from(value: ExtraRecurringFeeStructure) -> Self {
+        Self::ExtraRecurring(value)
+    }
+}
+
+impl From<OneTimeFeeStructure> for ProductFeeStructure {
+    fn from(value: OneTimeFeeStructure) -> Self {
+        Self::OneTime(value)
+    }
+}
+
+impl From<CreditFeeStructure> for ProductFeeStructure {
+    fn from(value: CreditFeeStructure) -> Self {
+        Self::Credit(value)
+    }
+}
+
 impl Serialize for ProductFeeStructure {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

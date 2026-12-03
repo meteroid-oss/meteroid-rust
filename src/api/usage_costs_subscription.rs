@@ -151,9 +151,11 @@ impl UsageCostsSubscription {
 
     /// List a subscription's usage costs over time
     ///
+    /// Beta: this operation may change in a minor release.
+    ///
     /// The subscription's usage of one billable metric and what it costs, as for a customer but
-    /// counting only the events the subscription bills (see its usage filter) and only its own billing
-    /// periods. The range is at most 93 days.
+    /// counting only the events the subscription bills (for a subscription for a resource, those
+    /// attributed to it) and only its own billing periods. The range is at most 93 days.
     ///
     /// Beta: the request and response shapes of this endpoint may change before general availability.
     ///
@@ -161,7 +163,7 @@ impl UsageCostsSubscription {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429, 500, 503, other statuses).
     pub fn list_costs(
         &self,
         subscription_id: impl Into<crate::models::SubscriptionId>,
@@ -192,20 +194,7 @@ impl UsageCostsSubscription {
         .json(&self.cfg)
     }
 
-    /// List a subscription's usage events with their cost
-    ///
-    /// The events of one billable metric that the subscription bills, oldest first: with a usage
-    /// filter, only the customer's events matching it; without, those no other subscription's filter
-    /// claims. Costs are as for the customer's events. The range is at most 93 days.
-    ///
-    /// Beta: the request and response shapes of this endpoint may change before general availability.
-    ///
-    /// `GET /api/v1/usage/subscription/{subscription_id}/events`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429, 500).
-    pub fn list_events(
+    fn list_events_request(
         &self,
         subscription_id: impl Into<crate::models::SubscriptionId>,
         options: UsageCostsSubscriptionListEventsOptions,
@@ -233,5 +222,48 @@ impl UsageCostsSubscription {
         .with_optional_query_param("limit", limit)
         .with_options(&self.options)
         .json(&self.cfg)
+    }
+
+    /// List a subscription's usage events with their cost
+    ///
+    /// Beta: this operation may change in a minor release.
+    ///
+    /// The events of one billable metric that the subscription bills, oldest first: with a usage
+    /// filter, only the customer's events matching it; without, those no other subscription's filter
+    /// claims. Costs are as for the customer's events. The range is at most 93 days.
+    ///
+    /// Beta: the request and response shapes of this endpoint may change before general availability.
+    ///
+    /// `GET /api/v1/usage/subscription/{subscription_id}/events`, a page at a time: awaiting the call gives the first
+    /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
+    /// [`UsageEvent`](crate::models::UsageEvent) across pages
+    /// and [`pages`](crate::api::PageCall::pages) every page.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 429, 500, 503, other statuses).
+    pub fn list_events(
+        &self,
+        subscription_id: impl Into<crate::models::SubscriptionId>,
+        options: UsageCostsSubscriptionListEventsOptions,
+    ) -> crate::api::PageCall<crate::models::UsageEventListResponse, crate::models::UsageEvent>
+    {
+        static WALK: crate::api::pagination::Walk<UsageCostsSubscriptionListEventsOptions> =
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.cursor.clone(),
+                set: |options, cursor| options.cursor = Some(cursor),
+                before: None,
+            };
+        let subscription_id: crate::models::SubscriptionId = subscription_id.into();
+        let this = self.clone();
+        let call = move |options: UsageCostsSubscriptionListEventsOptions| {
+            this.list_events_request(&subscription_id, options)
+        };
+        crate::api::PageCall::new(
+            options,
+            WALK,
+            crate::api::pages::USAGE_COSTS_SUBSCRIPTION_LIST_EVENTS,
+            call,
+        )
     }
 }

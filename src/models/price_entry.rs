@@ -9,7 +9,7 @@ use crate::models::codec;
 #[non_exhaustive]
 pub enum PriceEntry {
     Existing(ExistingPriceRef),
-    New(PriceInput),
+    New(Box<PriceInput>),
     /// A variant this version of the SDK does not know yet, as received.
     Unknown(serde_json::Value),
 }
@@ -23,6 +23,18 @@ impl PriceEntry {
             Self::New(_) => Some("NEW"),
             Self::Unknown(value) => value.get("type")?.as_str(),
         }
+    }
+}
+
+impl From<ExistingPriceRef> for PriceEntry {
+    fn from(value: ExistingPriceRef) -> Self {
+        Self::Existing(value)
+    }
+}
+
+impl From<PriceInput> for PriceEntry {
+    fn from(value: PriceInput) -> Self {
+        Self::New(Box::new(value))
     }
 }
 

@@ -47,11 +47,17 @@ async fn update_custom_properties() {
 #[tokio::test]
 async fn download() {
     let (client, requests) = mock(200, Some("application/octet-stream"), r#"sample"#);
-    client
-        .credit_notes()
-        .download("credit_note_id")
-        .await
-        .unwrap();
+    assert_eq!(
+        &client
+            .credit_notes()
+            .download("credit_note_id")
+            .await
+            .unwrap()
+            .bytes()
+            .await
+            .unwrap()[..],
+        r#"sample"#.as_bytes()
+    );
     assert_eq!(
         *requests.lock().unwrap(),
         ["GET /api/v1/credit-notes/credit_note_id/download"]
@@ -61,11 +67,17 @@ async fn download() {
 #[tokio::test]
 async fn download_xml() {
     let (client, requests) = mock(200, Some("application/octet-stream"), r#"sample"#);
-    client
-        .credit_notes()
-        .download_xml("credit_note_id")
-        .await
-        .unwrap();
+    assert_eq!(
+        &client
+            .credit_notes()
+            .download_xml("credit_note_id")
+            .await
+            .unwrap()
+            .bytes()
+            .await
+            .unwrap()[..],
+        r#"sample"#.as_bytes()
+    );
     assert_eq!(
         *requests.lock().unwrap(),
         ["GET /api/v1/credit-notes/credit_note_id/xml"]

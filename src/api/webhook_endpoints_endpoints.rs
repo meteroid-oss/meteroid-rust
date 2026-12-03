@@ -108,7 +108,7 @@ impl WebhookEndpointsEndpoints {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, other statuses).
     pub fn list(&self) -> crate::api::Call<crate::models::WebhookEndpointListResponse> {
         crate::request::Request::new(http::Method::GET, "/api/v1/webhooks/endpoints")
             .with_options(&self.options)
@@ -123,7 +123,7 @@ impl WebhookEndpointsEndpoints {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 429, other statuses).
     pub fn create(
         &self,
         create_webhook_endpoint_request: crate::models::CreateWebhookEndpointRequest,
@@ -140,7 +140,7 @@ impl WebhookEndpointsEndpoints {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve(
         &self,
         endpoint_id: impl Into<crate::models::WebhookEndpointId>,
@@ -165,7 +165,7 @@ impl WebhookEndpointsEndpoints {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn delete(
         &self,
         endpoint_id: impl Into<crate::models::WebhookEndpointId>,
@@ -191,7 +191,7 @@ impl WebhookEndpointsEndpoints {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
     pub fn update(
         &self,
         endpoint_id: impl Into<crate::models::WebhookEndpointId>,
@@ -245,7 +245,7 @@ impl WebhookEndpointsEndpoints {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn list_deliveries(
         &self,
         endpoint_id: impl Into<crate::models::WebhookEndpointId>,
@@ -282,7 +282,7 @@ impl WebhookEndpointsEndpoints {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn rotate_secret(
         &self,
         endpoint_id: impl Into<crate::models::WebhookEndpointId>,
@@ -305,7 +305,7 @@ impl WebhookEndpointsEndpoints {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve_secret(
         &self,
         endpoint_id: impl Into<crate::models::WebhookEndpointId>,

@@ -10,6 +10,7 @@ use hyper::body::{Body, Frame, SizeHint};
 use std::{
     collections::VecDeque,
     fmt, io,
+    path::Path,
     pin::Pin,
     sync::{Mutex, PoisonError},
     task::{Context, Poll},
@@ -27,6 +28,8 @@ pub struct Upload {
     source: Source,
     filename: Option<String>,
     content_type: String,
+    /// The content type comes from the file extension.
+    guessed: bool,
 }
 
 /// Makes a `Send` reader `Sync` so request futures stay `Send + Sync`.
@@ -83,6 +86,7 @@ impl Upload {
             source: Source::Bytes(bytes.into()),
             filename: None,
             content_type: DEFAULT_CONTENT_TYPE.into(),
+            guessed: false,
         }
     }
 
@@ -96,7 +100,30 @@ impl Upload {
             },
             filename: None,
             content_type: DEFAULT_CONTENT_TYPE.into(),
+            guessed: false,
         }
+    }
+
+    /// The file at `path`, read in memory, named after it and typed by its extension
+    /// (`application/octet-stream` for an unknown one) unless the spec types the part.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the file cannot be read.
+    pub async fn path(path: impl AsRef<Path>) -> io::Result<Self> {
+        let path = path.as_ref().to_owned();
+        let (path, bytes) = tokio::task::spawn_blocking(move || {
+            let bytes = std::fs::read(&path);
+            (path, bytes)
+        })
+        .await
+        .map_err(io::Error::other)?;
+        let mut upload = Self::bytes(bytes?).with_content_type(content_type_of(&path));
+        upload.guessed = true;
+        Ok(match path.file_name() {
+            Some(name) => upload.with_filename(name.to_string_lossy()),
+            None => upload,
+        })
     }
 
     /// Filename used by multipart encoding; does not affect a raw upload.
@@ -110,6 +137,7 @@ impl Upload {
     #[must_use]
     pub fn with_content_type(mut self, content_type: impl Into<String>) -> Self {
         self.content_type = content_type.into();
+        self.guessed = false;
         self
     }
 
@@ -142,6 +170,30 @@ impl Upload {
             remaining: self.length(),
             segments: [self.segment()?].into(),
         })
+    }
+}
+
+fn content_type_of(path: &Path) -> &'static str {
+    let extension = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default();
+    match extension.to_ascii_lowercase().as_str() {
+        "json" => "application/json",
+        "jsonl" => "application/jsonl",
+        "txt" => "text/plain",
+        "csv" => "text/csv",
+        "pdf" => "application/pdf",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
+        "m4a" => "audio/mp4",
+        "mp4" => "video/mp4",
+        "webm" => "video/webm",
+        _ => DEFAULT_CONTENT_TYPE,
     }
 }
 
@@ -230,14 +282,15 @@ impl Multipart {
     }
 
     /// Like [`Self::file`], with the media type the spec declares for the part, used unless
-    /// the upload sets its own.
+    /// the upload sets its own; it wins over a file extension unless it is the default one.
     pub(crate) fn file_as(
         self,
         name: &str,
         mut upload: Upload,
         content_type: &str,
     ) -> Result<Self, Error> {
-        if upload.content_type == DEFAULT_CONTENT_TYPE {
+        let specific = content_type != DEFAULT_CONTENT_TYPE;
+        if upload.content_type == DEFAULT_CONTENT_TYPE || (upload.guessed && specific) {
             upload.content_type = content_type.to_owned();
         }
         self.file(name, upload)
@@ -418,5 +471,42 @@ impl Body for RequestBody {
             hint.set_exact(length);
         }
         hint
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn part_type(upload: Upload, declared: &str) -> String {
+        let form = Multipart::new().file_as("file", upload, declared).unwrap();
+        let header = String::from_utf8_lossy(&form.parts[0].0).into_owned();
+        header
+            .rsplit("Content-Type: ")
+            .next()
+            .unwrap()
+            .trim()
+            .to_owned()
+    }
+
+    #[test]
+    fn the_spec_types_a_part_unless_the_upload_names_its_own() {
+        let guessed = || {
+            let mut upload = Upload::bytes("x").with_content_type("application/pdf");
+            upload.guessed = true;
+            upload
+        };
+        assert_eq!(
+            part_type(guessed(), "image/png"),
+            "image/png",
+            "the spec over the extension"
+        );
+        assert_eq!(
+            part_type(guessed(), DEFAULT_CONTENT_TYPE),
+            "application/pdf"
+        );
+        assert_eq!(part_type(Upload::bytes("x"), "image/png"), "image/png");
+        let own = Upload::bytes("x").with_content_type("text/csv");
+        assert_eq!(part_type(own, "image/png"), "text/csv");
     }
 }

@@ -148,7 +148,7 @@ impl CustomProperties {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
     pub fn list_custom_property_definitions(
         &self,
         options: impl Into<Option<CustomPropertiesListCustomPropertyDefinitionsOptions>>,
@@ -177,11 +177,13 @@ impl CustomProperties {
 
     /// Create a custom property definition
     ///
+    /// Plan feature.
+    ///
     /// `POST /api/v1/custom-property-definitions`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 403, 409, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 403, 409, 429, 500, other statuses).
     pub fn create_custom_property_definition(
         &self,
         custom_property_definition_create_request: crate::models::CustomPropertyDefinitionCreateRequest,
@@ -198,7 +200,7 @@ impl CustomProperties {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (404, 429, 500, 503, other statuses).
     pub fn retrieve_custom_property_definition(
         &self,
         id: &str,
@@ -214,11 +216,13 @@ impl CustomProperties {
 
     /// Update a custom property definition
     ///
+    /// Plan feature.
+    ///
     /// `PUT /api/v1/custom-property-definitions/{id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (403, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (403, 404, 429, 500, other statuses).
     pub fn update_custom_property_definition(
         &self,
         id: &str,
@@ -236,6 +240,8 @@ impl CustomProperties {
 
     /// Archive a custom property definition
     ///
+    /// Plan feature.
+    ///
     /// Soft-deletes the definition. Existing property values on entities are preserved; the definition
     /// simply stops being enforced on new writes.
     ///
@@ -243,7 +249,7 @@ impl CustomProperties {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (404, 429, 500, other statuses).
     pub fn archive_definition(
         &self,
         id: &str,

@@ -104,11 +104,13 @@ impl Licenses {
 
     /// List licenses
     ///
+    /// Plan feature.
+    ///
     /// `GET /api/v1/licenses`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<LicensesListOptions>>,
@@ -129,6 +131,8 @@ impl Licenses {
 
     /// Issue a license
     ///
+    /// Plan feature.
+    ///
     /// Issues a license to a customer, optionally tied to one of its subscriptions. Online, the
     /// license is pending until their installation activates it with the returned one-time code.
     /// Offline, it is returned signed at once, for an installation that can't reach the server.
@@ -137,7 +141,7 @@ impl Licenses {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, other statuses).
     pub fn create(
         &self,
         issue_license_request: crate::models::IssueLicenseRequest,
@@ -150,11 +154,13 @@ impl Licenses {
 
     /// Get a license
     ///
+    /// Plan feature.
+    ///
     /// `GET /api/v1/licenses/{license_id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve(
         &self,
         license_id: impl Into<crate::models::LicenseId>,
@@ -170,13 +176,15 @@ impl Licenses {
 
     /// Get a license's activation code
     ///
+    /// Plan feature.
+    ///
     /// Available until the license is activated or revoked; for an ephemeral license, until revoked.
     ///
     /// `GET /api/v1/licenses/{license_id}/activation-code`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve_activation_code(
         &self,
         license_id: impl Into<crate::models::LicenseId>,
@@ -195,6 +203,8 @@ impl Licenses {
 
     /// Issue an offline license
     ///
+    /// Plan feature.
+    ///
     /// Signs a long-lived license for an air-gapped installation from an existing license, e.g. to
     /// renew an offline license before it expires. Given an instance id, binds the license to it.
     ///
@@ -202,7 +212,7 @@ impl Licenses {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, other statuses).
     pub fn offline(
         &self,
         license_id: impl Into<crate::models::LicenseId>,
@@ -220,11 +230,13 @@ impl Licenses {
 
     /// Revoke a license
     ///
+    /// Plan feature.
+    ///
     /// `POST /api/v1/licenses/{license_id}/revoke`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn revoke(
         &self,
         license_id: impl Into<crate::models::LicenseId>,
@@ -242,13 +254,15 @@ impl Licenses {
 
     /// Get the licensing signing keys
     ///
+    /// Plan feature.
+    ///
     /// The keys licenses are signed with, and the public endpoints installations talk to.
     ///
     /// `GET /api/v1/licensing/signing-keys`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 403, 429, other statuses).
     pub fn list_licensing_signing_keys(
         &self,
     ) -> crate::api::Call<crate::models::LicenseSigningKeysResponse> {

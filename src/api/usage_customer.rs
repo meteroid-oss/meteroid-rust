@@ -135,7 +135,7 @@ impl UsageCustomer {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn retrieve(
         &self,
         customer_id: &str,
@@ -158,16 +158,16 @@ impl UsageCustomer {
 
     /// Get unattributed usage
     ///
-    /// Retrieve a customer's usage that no subscription bills. When subscriptions of the customer
-    /// pricing a metric set a usage filter, events matching none of the filters are billed by a
-    /// subscription without one; when every such subscription has a filter, those events are kept
-    /// and reported here instead of being billed.
+    /// Retrieve a customer's usage that no subscription bills. A subscription for a resource bills
+    /// the events attributed to its resource, and a subscription for the customer the rest; while
+    /// only subscriptions for resources price a metric, the events attributed to none of their
+    /// resources are kept and reported here instead of being billed.
     ///
     /// `GET /api/v1/usage/customer/{customer_id}/unattributed`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn retrieve_unattributed(
         &self,
         customer_id: &str,

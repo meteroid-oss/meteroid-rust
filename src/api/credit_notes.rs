@@ -207,7 +207,7 @@ impl CreditNotes {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<CreditNotesListOptions>>,
@@ -237,7 +237,7 @@ impl CreditNotes {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn retrieve(
         &self,
         credit_note_id: impl Into<crate::models::CreditNoteId>,
@@ -262,7 +262,7 @@ impl CreditNotes {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn update_custom_properties(
         &self,
         credit_note_id: impl Into<crate::models::CreditNoteId>,
@@ -285,11 +285,11 @@ impl CreditNotes {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn download(
         &self,
         credit_note_id: impl Into<crate::models::CreditNoteId>,
-    ) -> crate::api::Call<bytes::Bytes> {
+    ) -> crate::api::Call<crate::api::BinaryResponse> {
         crate::request::Request::new(
             http::Method::GET,
             "/api/v1/credit-notes/{credit_note_id}/download",
@@ -311,11 +311,11 @@ impl CreditNotes {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn download_xml(
         &self,
         credit_note_id: impl Into<crate::models::CreditNoteId>,
-    ) -> crate::api::Call<bytes::Bytes> {
+    ) -> crate::api::Call<crate::api::BinaryResponse> {
         crate::request::Request::new(
             http::Method::GET,
             "/api/v1/credit-notes/{credit_note_id}/xml",

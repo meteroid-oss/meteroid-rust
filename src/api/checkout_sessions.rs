@@ -91,7 +91,7 @@ impl CheckoutSessions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<CheckoutSessionsListOptions>>,
@@ -114,7 +114,7 @@ impl CheckoutSessions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, 500, 503, other statuses).
     pub fn create(
         &self,
         create_checkout_session_request: crate::models::CreateCheckoutSessionRequest,
@@ -131,7 +131,7 @@ impl CheckoutSessions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
     pub fn retrieve(
         &self,
         id: impl Into<crate::models::CheckoutSessionId>,
@@ -148,7 +148,7 @@ impl CheckoutSessions {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
     pub fn cancel(
         &self,
         id: impl Into<crate::models::CheckoutSessionId>,

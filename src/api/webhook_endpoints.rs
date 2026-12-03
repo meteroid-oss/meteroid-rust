@@ -50,7 +50,7 @@ impl WebhookEndpoints {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
     pub fn resend_webhook_delivery(
         &self,
         delivery_id: impl Into<crate::models::WebhookDeliveryId>,

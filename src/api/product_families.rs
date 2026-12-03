@@ -148,7 +148,7 @@ impl ProductFamilies {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, 500, 503, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<ProductFamiliesListOptions>>,
@@ -176,7 +176,7 @@ impl ProductFamilies {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, 500, 503, other statuses).
     pub fn create(
         &self,
         product_family_create_request: crate::models::ProductFamilyCreateRequest,
@@ -195,7 +195,7 @@ impl ProductFamilies {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, 500, 503, other statuses).
     pub fn retrieve(&self, id_or_alias: &str) -> crate::api::Call<crate::models::ProductFamily> {
         crate::request::Request::new(http::Method::GET, "/api/v1/product_families/{id_or_alias}")
             .with_path_param("id_or_alias", id_or_alias)

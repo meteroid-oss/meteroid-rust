@@ -1,5 +1,5 @@
 // this file is @generated
-
+/// An id in its prefixed form, `sub_cou_` and base62.
 #[derive(
     Clone,
     Debug,

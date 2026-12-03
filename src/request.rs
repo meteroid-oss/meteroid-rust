@@ -22,13 +22,15 @@ use crate::api::{
     auth_schemes::{base64, OAuthUse, Security, SyncFuture},
     middleware::{BoxError, Next, Request as MiddlewareRequest, Response},
     upload::{Multipart, RequestBody},
-    Call, EventStream, RequestOptions, SseEvent, Upload,
+    BinaryResponse, Call, EventStream, RequestOptions, SseEvent, Upload,
 };
 use crate::{error::Error, Configuration};
 
 const IDEMPOTENCY_KEY: &str = "idempotency-key";
 /// Whether the API deduplicates POSTs by `Idempotency-Key`, so that each gets one to be retried.
 const AUTO_IDEMPOTENCY_KEY: bool = false;
+/// Sent with every request unless the client or the call sets them, such as the API version.
+const FIXED_HEADERS: &[(&str, &str)] = &[];
 const MAX_RETRY_AFTER: Duration = Duration::from_secs(60);
 
 /// A request that got no usable API response. The crate's `Error` is built from it.
@@ -77,17 +79,27 @@ pub(crate) fn decode_error(error: impl Into<BoxError>) -> Error {
     Error::generic(Failure::Decode(error.into()))
 }
 
-/// The body of a successful response: read whole, or left open for an event stream.
+/// How a successful response's body is read.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Reading {
+    Whole,
+    Events,
+    Binary,
+}
+
+/// The body of a successful response: read whole, or left open for an event stream or a binary
+/// response.
 pub(crate) enum ResponseBody {
     Buffered(Bytes),
-    Events(Option<hyper::body::Incoming>, Bytes),
+    Events(Box<EventStream>),
+    Binary(Box<BinaryResponse>),
 }
 
 impl ResponseBody {
     fn bytes(self) -> Result<Bytes, Error> {
         match self {
             Self::Buffered(bytes) => Ok(bytes),
-            Self::Events(..) => Err(decode_error("expected a buffered body")),
+            Self::Events(..) | Self::Binary(..) => Err(decode_error("expected a buffered body")),
         }
     }
 }
@@ -122,13 +134,22 @@ fn text(body: ResponseBody) -> Result<String, Error> {
 
 fn events(body: ResponseBody) -> Result<EventStream, Error> {
     match body {
-        ResponseBody::Events(body, buffered) => Ok(EventStream::new(body, buffered)),
-        ResponseBody::Buffered(_) => Err(decode_error("expected an event stream")),
+        ResponseBody::Events(stream) => Ok(*stream),
+        _ => Err(decode_error("expected an event stream")),
     }
 }
 
-fn typed_events<E: DeserializeOwned>(body: ResponseBody) -> Result<EventStream<E>, Error> {
-    events(body).map(EventStream::typed)
+fn binary(body: ResponseBody) -> Result<BinaryResponse, Error> {
+    match body {
+        ResponseBody::Binary(response) => Ok(*response),
+        _ => Err(decode_error("expected a binary response")),
+    }
+}
+
+fn typed_events<E: DeserializeOwned, const DECLARES_ERROR: bool>(
+    body: ResponseBody,
+) -> Result<EventStream<E>, Error> {
+    events(body).map(|stream| stream.typed(DECLARES_ERROR))
 }
 
 /// How one attempt ended, before deciding whether to retry.
@@ -521,7 +542,7 @@ impl Request {
 
     /// A call decoding the JSON response body as `T`.
     pub fn json<T: DeserializeOwned + Send + 'static>(self, cfg: &Arc<Configuration>) -> Call<T> {
-        Call::new(self, cfg.clone(), json::<T>, false)
+        Call::new(self, cfg.clone(), json::<T>, Reading::Whole)
     }
 
     /// A call decoding the JSON response body as `T`, or `None` when there is no body.
@@ -529,37 +550,50 @@ impl Request {
         self,
         cfg: &Arc<Configuration>,
     ) -> Call<Option<T>> {
-        Call::new(self, cfg.clone(), json_or_none::<T>, false)
+        Call::new(self, cfg.clone(), json_or_none::<T>, Reading::Whole)
     }
 
     /// A call whose response has no body worth decoding.
     pub fn empty(self, cfg: &Arc<Configuration>) -> Call<()> {
-        Call::new(self, cfg.clone(), empty, false)
+        Call::new(self, cfg.clone(), empty, Reading::Whole)
     }
 
-    pub fn binary(self, cfg: &Arc<Configuration>) -> Call<Bytes> {
-        Call::new(self, cfg.clone(), ResponseBody::bytes, false)
+    /// A call answering a [`BinaryResponse`], its body left unread.
+    pub fn binary(self, cfg: &Arc<Configuration>) -> Call<BinaryResponse> {
+        Call::new(self, cfg.clone(), binary, Reading::Binary)
     }
 
     pub fn text(self, cfg: &Arc<Configuration>) -> Call<String> {
-        Call::new(self, cfg.clone(), text, false)
+        Call::new(self, cfg.clone(), text, Reading::Whole)
     }
 
     /// A call opening an event stream of raw events.
     pub fn events(self, cfg: &Arc<Configuration>) -> Call<EventStream<SseEvent>> {
-        Call::new(self.accepting_events(), cfg.clone(), events, true)
-    }
-
-    /// A call opening an event stream whose events carry JSON `E`s, until `[DONE]`.
-    pub fn typed_events<E: DeserializeOwned + Send + 'static>(
-        self,
-        cfg: &Arc<Configuration>,
-    ) -> Call<EventStream<E>> {
         Call::new(
             self.accepting_events(),
             cfg.clone(),
-            typed_events::<E>,
-            true,
+            events,
+            Reading::Events,
+        )
+    }
+
+    /// A call opening an event stream whose events carry JSON `E`s, until `[DONE]`; `E` declares
+    /// an `error` property when `declares_error`.
+    pub fn typed_events<E: DeserializeOwned + Send + 'static>(
+        self,
+        cfg: &Arc<Configuration>,
+        declares_error: bool,
+    ) -> Call<EventStream<E>> {
+        let decode: fn(ResponseBody) -> Result<EventStream<E>, Error> = if declares_error {
+            typed_events::<E, true>
+        } else {
+            typed_events::<E, false>
+        };
+        Call::new(
+            self.accepting_events(),
+            cfg.clone(),
+            decode,
+            Reading::Events,
         )
     }
 
@@ -574,7 +608,7 @@ impl Request {
     pub(crate) async fn send(
         mut self,
         conf: &Configuration,
-        event_stream: bool,
+        reading: Reading,
     ) -> Result<Received, Error> {
         if let Some(error) = self.error.take() {
             return Err(error);
@@ -609,6 +643,11 @@ impl Request {
                 }
                 Ok(_) => {}
                 Err(error) => return Err(request_error(error)),
+            }
+        }
+        for (name, value) in FIXED_HEADERS {
+            if !self.overrides.contains_key(*name) && !self.headers.contains_key(*name) {
+                self.headers.insert(*name, HeaderValue::from_static(value));
             }
         }
         for (name, value) in auth.headers {
@@ -667,7 +706,9 @@ impl Request {
         // An access token the API rejects is replaced once, without using up a retry.
         let mut renewed = false;
         loop {
-            let attempt = self.attempt(conf, event_stream).await;
+            let started = std::time::Instant::now();
+            let attempt = self.attempt(conf, reading).await;
+            log::attempt(&self, conf, &attempt, started.elapsed(), retries);
             if let Attempt::Done(status, headers, body) = attempt {
                 return Ok(Received {
                     status,
@@ -693,10 +734,14 @@ impl Request {
                     continue;
                 }
             }
-            if !(idempotent && replayable && attempt.retryable()) || retries >= max_retries {
+            // A 429 was refused before being processed, so resending it cannot apply it twice.
+            let safe =
+                idempotent || matches!(attempt, Attempt::Status(StatusCode::TOO_MANY_REQUESTS, ..));
+            if !(safe && replayable && attempt.retryable()) || retries >= max_retries {
                 return Err(attempt.into_error());
             }
             let delay = attempt.retry_after().unwrap_or_else(|| backoff(retries));
+            log::retry(&self, conf, retries + 1, delay);
             tokio::time::sleep(delay).await;
             retries += 1;
             self.headers
@@ -704,11 +749,12 @@ impl Request {
         }
     }
 
-    async fn attempt(&mut self, conf: &Configuration, event_stream: bool) -> Attempt {
+    async fn attempt(&mut self, conf: &Configuration, reading: Reading) -> Attempt {
         let mut request = match self.build_request(conf) {
             Ok(request) => request,
             Err(error) => return Attempt::Failed(Failure::Request(error)),
         };
+        let timeout = self.timeout.unwrap_or(conf.timeout);
         let exchange = async {
             let body = request.body_mut().validate_empty().await;
             body.map_err(|error| Failure::Request(error.into()))?;
@@ -717,8 +763,18 @@ impl Request {
                 .await
                 .map_err(Failure::Transport)?;
             let status = response.status();
-            if status.is_success() && event_stream {
+            if status.is_success() && reading == Reading::Events {
                 return open_event_stream(response);
+            }
+            if status.is_success() && reading == Reading::Binary {
+                let (status, headers) = (response.status(), response.headers().clone());
+                let (body, buffered) = response.into_body();
+                let binary = BinaryResponse::new(status, headers.clone(), body, buffered, timeout);
+                return Ok(Attempt::Done(
+                    status,
+                    headers,
+                    ResponseBody::Binary(Box::new(binary)),
+                ));
             }
             let (status, headers, body) =
                 response.into_parts().await.map_err(Failure::Transport)?;
@@ -728,7 +784,7 @@ impl Request {
                 Attempt::Status(status, headers, body)
             })
         };
-        let result = match self.timeout.unwrap_or(conf.timeout) {
+        let result = match timeout {
             Some(timeout) => tokio::time::timeout(timeout, exchange)
                 .await
                 .unwrap_or(Err(Failure::Timeout)),
@@ -737,10 +793,8 @@ impl Request {
         result.unwrap_or_else(Attempt::Failed)
     }
 
-    fn build_request(
-        &mut self,
-        conf: &Configuration,
-    ) -> Result<http::Request<RequestBody>, BoxError> {
+    /// The path with its parameters, and the URL without its query.
+    fn url(&self, conf: &Configuration) -> Result<(String, String), BoxError> {
         const FRAGMENT: &AsciiSet = &CONTROLS.add(b' ').add(b'"').add(b'<').add(b'>').add(b'`');
         const PATH: &AsciiSet = &FRAGMENT.add(b'#').add(b'?').add(b'{').add(b'}');
         const PATH_SEGMENT: &AsciiSet = &PATH.add(b'/').add(b'%');
@@ -760,11 +814,19 @@ impl Request {
             path = path.replace(&format!("{{{name}}}"), value);
         }
         // The token endpoint of an OAuth2 scheme may live elsewhere.
-        let mut uri = if path.contains("://") {
+        let uri = if path.contains("://") {
             path.clone()
         } else {
             format!("{}{path}", conf.base_path.trim_end_matches('/'))
         };
+        Ok((path, uri))
+    }
+
+    fn build_request(
+        &mut self,
+        conf: &Configuration,
+    ) -> Result<http::Request<RequestBody>, BoxError> {
+        let (path, mut uri) = self.url(conf)?;
         if !self.query_params.is_empty() {
             let mut query = url::form_urlencoded::Serializer::new(String::new());
             for (name, value) in &self.query_params {
@@ -814,6 +876,73 @@ impl Request {
             headers.append(name, value.clone());
         }
         Ok(request)
+    }
+}
+
+/// Logs of attempts and retries with the `tracing` feature: never headers, bodies or credentials.
+#[allow(unexpected_cfgs, unused_variables)]
+mod log {
+    use super::{Attempt, Configuration, Duration, Request};
+
+    pub(super) fn attempt(
+        request: &Request,
+        conf: &Configuration,
+        attempt: &Attempt,
+        elapsed: Duration,
+        retries: usize,
+    ) {
+        #[cfg(feature = "tracing")]
+        if tracing::enabled!(tracing::Level::DEBUG) {
+            let (method, url) = (&request.method, url(request, conf));
+            let elapsed_ms = u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX);
+            let status = match attempt {
+                Attempt::Done(status, ..) | Attempt::Status(status, ..) => status,
+                Attempt::Failed(failure) => {
+                    use super::Failure;
+                    let error = match failure {
+                        Failure::Request(_) => "request",
+                        Failure::Timeout => "timeout",
+                        Failure::Transport(_) => "connection",
+                        Failure::Decode(_) => "decode",
+                    };
+                    tracing::debug!(%method, %url, error, elapsed_ms, retries, "HTTP request failed");
+                    return;
+                }
+            };
+            let status = status.as_u16();
+            tracing::debug!(%method, %url, status, elapsed_ms, retries, "HTTP request");
+        }
+    }
+
+    pub(super) fn retry(request: &Request, conf: &Configuration, retry: usize, delay: Duration) {
+        #[cfg(feature = "tracing")]
+        if tracing::enabled!(tracing::Level::INFO) {
+            let (method, url) = (&request.method, url(request, conf));
+            let delay_ms = u64::try_from(delay.as_millis()).unwrap_or(u64::MAX);
+            tracing::info!(%method, %url, retry, delay_ms, "retrying HTTP request");
+        }
+    }
+
+    /// The URL without its query or user info.
+    #[cfg(feature = "tracing")]
+    fn url(request: &Request, conf: &Configuration) -> String {
+        let Some(uri) = request
+            .url(conf)
+            .ok()
+            .and_then(|(_, url)| url.parse::<http::Uri>().ok())
+        else {
+            return String::new();
+        };
+        let port = uri
+            .port()
+            .map(|port| format!(":{port}"))
+            .unwrap_or_default();
+        let scheme = uri.scheme_str().unwrap_or_default();
+        format!(
+            "{scheme}://{}{port}{}",
+            uri.host().unwrap_or_default(),
+            uri.path()
+        )
     }
 }
 
@@ -909,7 +1038,7 @@ async fn fetch_token(
         request = request.with_authorization(format!("Basic {}", base64(credentials.as_bytes())));
     }
     request = request.with_form_body_param(serde_json::Value::Object(form), &[], &[]);
-    let received = request.send(conf, false).await?;
+    let received = request.send(conf, Reading::Whole).await?;
     let grant: Grant = serde_json::from_slice(&received.body.bytes()?).map_err(decode_error)?;
     if grant.access_token.is_empty() {
         return Err(decode_error(
@@ -956,11 +1085,12 @@ fn open_event_stream(response: Response) -> Result<Attempt, Failure> {
         ));
     }
     let (status, headers) = (response.status(), response.headers().clone());
-    let (body, buffered) = response.into_events();
+    let (body, buffered) = response.into_body();
+    let stream = EventStream::new(status, headers.clone(), body, buffered);
     Ok(Attempt::Done(
         status,
         headers,
-        ResponseBody::Events(body, buffered),
+        ResponseBody::Events(Box::new(stream)),
     ))
 }
 

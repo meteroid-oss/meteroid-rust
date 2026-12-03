@@ -42,7 +42,7 @@ impl ProductsEntitlements {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn list(
         &self,
         product_id: impl Into<crate::models::ProductId>,
@@ -73,7 +73,7 @@ impl ProductsEntitlements {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
     pub fn create(
         &self,
         product_id: impl Into<crate::models::ProductId>,

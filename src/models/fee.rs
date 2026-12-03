@@ -40,6 +40,48 @@ impl Fee {
     }
 }
 
+impl From<RatePlanFee> for Fee {
+    fn from(value: RatePlanFee) -> Self {
+        Self::Rate(value)
+    }
+}
+
+impl From<SlotPlanFee> for Fee {
+    fn from(value: SlotPlanFee) -> Self {
+        Self::Slot(value)
+    }
+}
+
+impl From<CapacityPlanFee> for Fee {
+    fn from(value: CapacityPlanFee) -> Self {
+        Self::Capacity(value)
+    }
+}
+
+impl From<UsagePlanFee> for Fee {
+    fn from(value: UsagePlanFee) -> Self {
+        Self::Usage(value)
+    }
+}
+
+impl From<ExtraRecurringPlanFee> for Fee {
+    fn from(value: ExtraRecurringPlanFee) -> Self {
+        Self::ExtraRecurring(value)
+    }
+}
+
+impl From<OneTimePlanFee> for Fee {
+    fn from(value: OneTimePlanFee) -> Self {
+        Self::OneTime(value)
+    }
+}
+
+impl From<CreditPlanFee> for Fee {
+    fn from(value: CreditPlanFee) -> Self {
+        Self::Credit(value)
+    }
+}
+
 impl Serialize for Fee {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

@@ -31,6 +31,24 @@ impl FeatureType {
     }
 }
 
+impl From<BooleanFeatureType> for FeatureType {
+    fn from(value: BooleanFeatureType) -> Self {
+        Self::Boolean(value)
+    }
+}
+
+impl From<MeteredFeatureType> for FeatureType {
+    fn from(value: MeteredFeatureType) -> Self {
+        Self::Metered(value)
+    }
+}
+
+impl From<ConfigFeatureType> for FeatureType {
+    fn from(value: ConfigFeatureType) -> Self {
+        Self::Config(value)
+    }
+}
+
 impl Serialize for FeatureType {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {

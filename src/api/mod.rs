@@ -1,5 +1,7 @@
 // this file is @generated
 //! The [`Meteroid`] client, its resources and what their calls take and return.
+#[path = "../binary_response.rs"]
+mod binary_response;
 #[path = "../call.rs"]
 mod call;
 pub mod client;
@@ -10,6 +12,7 @@ pub mod middleware;
 #[path = "../upload.rs"]
 pub mod upload;
 pub use crate::connector::{http_client, HttpClient};
+pub use binary_response::BinaryResponse;
 pub use call::{ApiResponse, Call};
 pub use event_stream::{EventStream, SseEvent};
 pub use upload::{RequestBody, Upload};
@@ -33,7 +36,6 @@ pub type ErrorBody = crate::models::RestErrorResponse;
 mod add_ons;
 mod add_ons_entitlements;
 mod batch_jobs;
-mod budgets;
 mod checkout_sessions;
 mod checks;
 mod connect;
@@ -73,10 +75,6 @@ pub use self::{
     add_ons::{AddOns, AddOnsListOptions},
     add_ons_entitlements::AddOnsEntitlements,
     batch_jobs::{BatchJobs, BatchJobsListFailuresOptions, BatchJobsListOptions},
-    budgets::{
-        Budgets, BudgetsArchiveOptions, BudgetsCreateOptions, BudgetsListOptions,
-        BudgetsUpdateOptions,
-    },
     checkout_sessions::{CheckoutSessions, CheckoutSessionsListOptions},
     checks::{Checks, ChecksCheckEntitlementOptions},
     client::{Meteroid, MeteroidBuilder},
@@ -92,7 +90,7 @@ pub use self::{
         CreditsWalletsUpdateOptions,
     },
     custom_properties::{CustomProperties, CustomPropertiesListCustomPropertyDefinitionsOptions},
-    customers::{Customers, CustomersListOptions},
+    customers::{Customers, CustomersListEntitlementsOptions, CustomersListOptions},
     entitlements::Entitlements,
     events::Events,
     features::{Features, FeaturesListOptions},
@@ -163,14 +161,6 @@ pub(crate) mod pages {
         item_cursor: None,
         has_more: None,
         total: Some(|page| Some(page.total_count)),
-    };
-    pub(crate) static BUDGETS_LIST: Fields<models::BudgetListResponse, models::Budget> = Fields {
-        items: |page| Some(&page.data),
-        items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
-        item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
     };
     pub(crate) static COUPONS_LIST: Fields<models::CouponListResponse, models::Coupon> = Fields {
         items: |page| Some(&page.data),
@@ -309,6 +299,28 @@ pub(crate) mod pages {
         item_cursor: None,
         has_more: None,
         total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+    };
+    pub(crate) static USAGE_COSTS_CUSTOMER_LIST_EVENTS: Fields<
+        models::UsageEventListResponse,
+        models::UsageEvent,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: None,
+        total: None,
+    };
+    pub(crate) static USAGE_COSTS_SUBSCRIPTION_LIST_EVENTS: Fields<
+        models::UsageEventListResponse,
+        models::UsageEvent,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: None,
+        total: None,
     };
     pub(crate) static WEBHOOK_ENDPOINTS_ENDPOINTS_LIST_DELIVERIES: Fields<
         models::WebhookDeliveryListResponse,

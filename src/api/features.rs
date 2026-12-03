@@ -167,7 +167,7 @@ impl Features {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, other statuses).
     pub fn list(
         &self,
         options: impl Into<Option<FeaturesListOptions>>,
@@ -194,7 +194,7 @@ impl Features {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 409, 429, other statuses).
     pub fn create(
         &self,
         create_feature_request: crate::models::CreateFeatureRequest,
@@ -211,7 +211,7 @@ impl Features {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn retrieve(&self, id_or_code: &str) -> crate::api::Call<crate::models::Feature> {
         crate::request::Request::new(http::Method::GET, "/api/v1/features/{id_or_code}")
             .with_path_param("id_or_code", id_or_code)
@@ -221,13 +221,14 @@ impl Features {
 
     /// Update a feature
     ///
-    /// Partially update feature fields. Code, feature type and product are immutable.
+    /// Partially update feature fields. Code, kind and product are immutable. Changing the level moves
+    /// the rows on the feature's level with it.
     ///
     /// `PATCH /api/v1/features/{id_or_code}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
     pub fn update(
         &self,
         id_or_code: &str,
@@ -249,7 +250,7 @@ impl Features {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
     pub fn archive(&self, id_or_code: &str) -> crate::api::Call<()> {
         crate::request::Request::new(http::Method::POST, "/api/v1/features/{id_or_code}/archive")
             .with_path_param("id_or_code", id_or_code)
@@ -266,7 +267,7 @@ impl Features {
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 409, 429).
+    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 409, 429, other statuses).
     pub fn unarchive(&self, id_or_code: &str) -> crate::api::Call<()> {
         crate::request::Request::new(
             http::Method::POST,

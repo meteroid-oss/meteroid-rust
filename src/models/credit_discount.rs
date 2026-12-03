@@ -1,13 +1,11 @@
 // this file is @generated
-use serde::{Deserialize, Serialize};
-
 use super::coupon_credit_scope::CouponCreditScope;
 
 /// Promotional credit added to the customer's credit balance when the subscription the coupon is
 /// redeemed on starts. It never discounts an invoice and applies before tax. A customer redeems
 /// it at most once, so the coupon cannot be `reusable`. Its code is case-insensitive: it is stored
 /// upper-case and redeemed whatever the case.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct CreditDiscount {
     /// Credit added per redemption, in major units (e.g. "25.00").
     pub amount: String,
@@ -16,18 +14,15 @@ pub struct CreditDiscount {
     pub currency: String,
 
     /// Days the credit stays spendable after redemption, 1 to 3660. Absent: it never expires.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub expires_in_days: Option<i32>,
 
     /// CUSTOMER (default): the credit pays any of the customer's subscriptions. SUBSCRIPTION: the
     /// credit pays only the subscription the code is redeemed on, and ends with it.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub scope: Option<CouponCreditScope>,
 
     pub r#type: String,
 
     /// Properties this version of the SDK does not know, sent back as received.
-    #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -57,5 +52,51 @@ impl CreditDiscount {
     pub fn scope(mut self, scope: impl Into<CouponCreditScope>) -> Self {
         self.scope = Some(scope.into());
         self
+    }
+}
+
+impl crate::models::codec::Decode for CreditDiscount {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.required("amount")?;
+        let field_1 = fields.required("currency")?;
+        let field_2 = fields.optional("expires_in_days")?;
+        let field_3 = fields.optional("scope")?;
+        let field_4 = fields.required("type")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            amount: field_0,
+            currency: field_1,
+            expires_in_days: field_2,
+            scope: field_3,
+            r#type: field_4,
+            extra: rest,
+        })
+    }
+}
+
+impl crate::models::codec::Encode for CreditDiscount {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        out.put("amount", &self.amount)?;
+        out.put("currency", &self.currency)?;
+        crate::models::codec::put_some(out, "expires_in_days", &self.expires_in_days)?;
+        crate::models::codec::put_some(out, "scope", &self.scope)?;
+        out.put("type", &self.r#type)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for CreditDiscount {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for CreditDiscount {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
     }
 }

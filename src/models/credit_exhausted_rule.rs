@@ -2,9 +2,8 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{
-    credit_caps::CreditCaps,
-    credit_exhausted_rule_invoice_variant::CreditExhaustedRuleInvoiceVariant,
-    credit_exhausted_rule_pause_variant::CreditExhaustedRulePauseVariant,
+    credit_caps::CreditCaps, credit_exhausted_rule_invoice::CreditExhaustedRuleInvoice,
+    credit_exhausted_rule_pause::CreditExhaustedRulePause,
 };
 use crate::models::codec;
 
@@ -15,8 +14,8 @@ use crate::models::codec;
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum CreditExhaustedRule {
-    Invoice(CreditExhaustedRuleInvoiceVariant),
-    Pause(CreditExhaustedRulePauseVariant),
+    Invoice(CreditExhaustedRuleInvoice),
+    Pause(CreditExhaustedRulePause),
     InvoiceUpTo(CreditCaps),
     /// A variant this version of the SDK does not know yet, as received.
     Unknown(serde_json::Value),
@@ -32,6 +31,24 @@ impl CreditExhaustedRule {
             Self::InvoiceUpTo(_) => Some("invoice_up_to"),
             Self::Unknown(value) => value.get("type")?.as_str(),
         }
+    }
+}
+
+impl From<CreditExhaustedRuleInvoice> for CreditExhaustedRule {
+    fn from(value: CreditExhaustedRuleInvoice) -> Self {
+        Self::Invoice(value)
+    }
+}
+
+impl From<CreditExhaustedRulePause> for CreditExhaustedRule {
+    fn from(value: CreditExhaustedRulePause) -> Self {
+        Self::Pause(value)
+    }
+}
+
+impl From<CreditCaps> for CreditExhaustedRule {
+    fn from(value: CreditCaps) -> Self {
+        Self::InvoiceUpTo(value)
     }
 }
 

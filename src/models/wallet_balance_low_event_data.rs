@@ -1,10 +1,8 @@
 // this file is @generated
-use serde::{Deserialize, Serialize};
-
 use super::customer_id::CustomerId;
 
 /// A wallet's balance fell below one of its low-balance thresholds.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct WalletBalanceLowEventData {
     /// The balance when it fell below `threshold`, in minor units: the wallet's `balance`, all
@@ -16,29 +14,24 @@ pub struct WalletBalanceLowEventData {
     pub balance: i64,
 
     /// The credit unit (its code) the amounts are in; absent for a currency.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub credit_unit: Option<String>,
 
     /// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub credit_unit_precision: Option<i32>,
 
     /// Absent when the amounts are in a credit unit.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub currency: Option<String>,
 
     pub customer_id: CustomerId,
 
     /// The part of `balance` that pays any charge of any subscription: what automatic top-ups
     /// refill and `wallet.depleted` watches. Absent on events recorded before it was reported.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub shared_balance: Option<i64>,
 
     /// The low-balance threshold crossed, in the same minor units.
     pub threshold: i64,
 
     /// Properties this version of the SDK does not know, sent back as received.
-    #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -56,5 +49,57 @@ impl WalletBalanceLowEventData {
             threshold,
             extra: serde_json::Map::new(),
         }
+    }
+}
+
+impl crate::models::codec::Decode for WalletBalanceLowEventData {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.required("balance")?;
+        let field_1 = fields.optional("credit_unit")?;
+        let field_2 = fields.optional("credit_unit_precision")?;
+        let field_3 = fields.optional("currency")?;
+        let field_4 = fields.required("customer_id")?;
+        let field_5 = fields.optional("shared_balance")?;
+        let field_6 = fields.required("threshold")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            balance: field_0,
+            credit_unit: field_1,
+            credit_unit_precision: field_2,
+            currency: field_3,
+            customer_id: field_4,
+            shared_balance: field_5,
+            threshold: field_6,
+            extra: rest,
+        })
+    }
+}
+
+impl crate::models::codec::Encode for WalletBalanceLowEventData {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        out.put("balance", &self.balance)?;
+        crate::models::codec::put_some(out, "credit_unit", &self.credit_unit)?;
+        crate::models::codec::put_some(out, "credit_unit_precision", &self.credit_unit_precision)?;
+        crate::models::codec::put_some(out, "currency", &self.currency)?;
+        out.put("customer_id", &self.customer_id)?;
+        crate::models::codec::put_some(out, "shared_balance", &self.shared_balance)?;
+        out.put("threshold", &self.threshold)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for WalletBalanceLowEventData {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for WalletBalanceLowEventData {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
     }
 }
