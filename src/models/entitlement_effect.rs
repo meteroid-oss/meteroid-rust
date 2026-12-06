@@ -3,7 +3,9 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// How a row combines with the value below it.
+/// How a row combines with the value of the owners before it: the feature's defaults, then the
+/// plan and its version, the subscription, its add-ons and the customer's overrides, in that
+/// order.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum EntitlementEffect {
@@ -20,10 +22,10 @@ impl EntitlementEffect {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Set => "SET",
-            Self::Add => "ADD",
-            Self::RaiseTo => "RAISE_TO",
-            Self::CapAt => "CAP_AT",
+            Self::Set => "set",
+            Self::Add => "add",
+            Self::RaiseTo => "raise_to",
+            Self::CapAt => "cap_at",
             Self::Unknown(value) => value,
         }
     }
@@ -32,10 +34,10 @@ impl EntitlementEffect {
 impl From<&str> for EntitlementEffect {
     fn from(value: &str) -> Self {
         match value {
-            "SET" => Self::Set,
-            "ADD" => Self::Add,
-            "RAISE_TO" => Self::RaiseTo,
-            "CAP_AT" => Self::CapAt,
+            "set" => Self::Set,
+            "add" => Self::Add,
+            "raise_to" => Self::RaiseTo,
+            "cap_at" => Self::CapAt,
             other => Self::Unknown(other.to_owned()),
         }
     }

@@ -1,17 +1,14 @@
 // this file is @generated
-use super::{entitlement_product_ref::EntitlementProductRef, feature_id::FeatureId};
+use super::feature_id::FeatureId;
 
+/// A feature named by another resource.
 #[derive(Clone, Debug, PartialEq)]
-#[non_exhaustive]
 pub struct FeatureRef {
-    /// Unique key used to reference this feature in your code. Cannot be changed after creation.
+    /// Its code; its id when the code cannot be read.
     pub code: String,
 
+    /// Its id.
     pub id: FeatureId,
-
-    pub name: String,
-
-    pub product: Option<EntitlementProductRef>,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -20,12 +17,10 @@ pub struct FeatureRef {
 impl FeatureRef {
     /// Creates a value from its required fields.
     #[must_use]
-    pub fn new(code: impl Into<String>, id: impl Into<FeatureId>, name: impl Into<String>) -> Self {
+    pub fn new(code: impl Into<String>, id: impl Into<FeatureId>) -> Self {
         Self {
             code: code.into(),
             id: id.into(),
-            name: name.into(),
-            product: None,
             extra: serde_json::Map::new(),
         }
     }
@@ -36,14 +31,10 @@ impl crate::models::codec::Decode for FeatureRef {
         let mut fields = crate::models::codec::Fields::new(object);
         let field_0 = fields.required("code")?;
         let field_1 = fields.required("id")?;
-        let field_2 = fields.required("name")?;
-        let field_3 = fields.optional("product")?;
         let rest = fields.rest()?;
         Ok(Self {
             code: field_0,
             id: field_1,
-            name: field_2,
-            product: field_3,
             extra: rest,
         })
     }
@@ -56,8 +47,6 @@ impl crate::models::codec::Encode for FeatureRef {
     ) -> Result<(), crate::models::codec::Stop> {
         out.put("code", &self.code)?;
         out.put("id", &self.id)?;
-        out.put("name", &self.name)?;
-        crate::models::codec::put_some(out, "product", &self.product)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

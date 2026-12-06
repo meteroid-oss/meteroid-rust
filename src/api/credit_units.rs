@@ -8,8 +8,14 @@ use crate::{error::Result, models::*, Configuration};
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct CreditUnitsListOptions {
-    /// Include archived units. Defaults to false.
+    /// Archived units too.
     pub include_archived: Option<bool>,
+    /// How many items, 1 to 100; 20 by default.
+    pub limit: Option<i32>,
+    /// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+    pub after: Option<String>,
+    /// `desc`, newest first (the default), or `asc`, oldest first.
+    pub order: Option<Order>,
 }
 
 impl CreditUnitsListOptions {
@@ -18,6 +24,9 @@ impl CreditUnitsListOptions {
     pub fn new() -> Self {
         Self {
             include_archived: None,
+            limit: None,
+            after: None,
+            order: None,
         }
     }
 
@@ -32,6 +41,156 @@ impl CreditUnitsListOptions {
     #[must_use]
     pub fn maybe_include_archived(mut self, include_archived: Option<bool>) -> Self {
         self.include_archived = include_archived;
+        self
+    }
+
+    /// Sets the `limit` query parameter.
+    #[must_use]
+    pub fn limit(mut self, limit: impl Into<i32>) -> Self {
+        self.limit = Some(limit.into());
+        self
+    }
+
+    /// Sets the `limit` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_limit(mut self, limit: Option<i32>) -> Self {
+        self.limit = limit;
+        self
+    }
+
+    /// Sets the `after` query parameter.
+    #[must_use]
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// Sets the `after` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_after(mut self, after: Option<String>) -> Self {
+        self.after = after;
+        self
+    }
+
+    /// Sets the `order` query parameter.
+    #[must_use]
+    pub fn order(mut self, order: impl Into<Order>) -> Self {
+        self.order = Some(order.into());
+        self
+    }
+
+    /// Sets the `order` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_order(mut self, order: Option<Order>) -> Self {
+        self.order = order;
+        self
+    }
+}
+
+/// Query and header parameters of [`CreditUnits::create`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreditUnitsCreateOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl CreditUnitsCreateOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`CreditUnits::archive`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreditUnitsArchiveOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl CreditUnitsArchiveOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`CreditUnits::unarchive`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreditUnitsUnarchiveOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl CreditUnitsUnarchiveOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
         self
     }
 }
@@ -68,91 +227,171 @@ impl CreditUnits {
         self
     }
 
-    /// The prices API, with the options of this one.
-    #[must_use]
-    pub fn prices(&self) -> super::CreditUnitsPrices {
-        super::CreditUnitsPrices::new(self.cfg.clone()).with_options(self.options.clone())
-    }
-
-    /// List credit units
-    ///
-    /// The tenant's credit units (e.g. "Halyard credits"): denominations usage can be priced and
-    /// credit granted in, instead of money, each with its selling prices.
-    ///
-    /// `GET /api/v1/credit-units`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
-    pub fn list(
+    fn list_request(
         &self,
         options: impl Into<Option<CreditUnitsListOptions>>,
-    ) -> crate::api::Call<crate::models::CreditUnitListResponse> {
-        let CreditUnitsListOptions { include_archived } = options.into().unwrap_or_default();
+    ) -> crate::api::Call<crate::models::CreditUnitList> {
+        let CreditUnitsListOptions {
+            include_archived,
+            limit,
+            after,
+            order,
+        } = options.into().unwrap_or_default();
 
-        crate::request::Request::new(http::Method::GET, "/api/v1/credit-units")
+        crate::request::Request::new(http::Method::GET, "/api/v2/credit-units")
             .with_optional_query_param("include_archived", include_archived)
+            .with_optional_query_param("limit", limit)
+            .with_optional_query_param("after", after)
+            .with_optional_query_param("order", order)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Create a credit unit
+    /// List credit units
     ///
-    /// `code` and `precision` are immutable once created. Price usage in the unit with a plan fee's
-    /// `credit_unit`, grant it with a credit pack or a credit grant, and sell it with a top-up once
-    /// it has a `product_id` and a selling price.
+    /// The tenant's credit units with their prices, newest first unless `order=asc`, paged by cursor;
+    /// archived ones only with `include_archived`.
     ///
-    /// `POST /api/v1/credit-units`.
+    /// `GET /api/v2/credit-units`, a page at a time: awaiting the call gives the first
+    /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
+    /// [`CreditUnit`](crate::models::CreditUnit) across pages
+    /// and [`pages`](crate::api::PageCall::pages) every page.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 422, 429, 500, 503).
+    pub fn list(
+        &self,
+        options: impl Into<Option<CreditUnitsListOptions>>,
+    ) -> crate::api::PageCall<crate::models::CreditUnitList, crate::models::CreditUnit> {
+        static WALK: crate::api::pagination::Walk<CreditUnitsListOptions> =
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.after.clone(),
+                set: |options, cursor| options.after = Some(cursor),
+                before: None,
+            };
+        let this = self.clone();
+        let call = move |options: CreditUnitsListOptions| this.list_request(options);
+        crate::api::PageCall::new(
+            options.into().unwrap_or_default(),
+            WALK,
+            crate::api::pages::CREDIT_UNITS_LIST,
+            call,
+        )
+    }
+
+    /// Create a credit unit
+    ///
+    /// Price usage in it with a charge's `credit_unit`, grant it with a credit pack, and sell it
+    /// once it has a `product` and a price. The unit is created with its product and prices at
+    /// once: a refused price creates nothing.
+    ///
+    /// `POST /api/v2/credit-units`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 409, 422, 429, 500, 503).
     pub fn create(
         &self,
-        credit_unit_create_request: crate::models::CreditUnitCreateRequest,
+        create_credit_unit: crate::models::CreateCreditUnit,
+        options: impl Into<Option<CreditUnitsCreateOptions>>,
     ) -> crate::api::Call<crate::models::CreditUnit> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/credit-units")
-            .with_body_param(credit_unit_create_request)
+        let CreditUnitsCreateOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/credit-units")
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_body_param(create_credit_unit)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
     /// Get a credit unit
     ///
-    /// The unit with its active selling prices.
+    /// By id, or by code (matched upper-cased), with its price in each currency it is sold in.
     ///
-    /// `GET /api/v1/credit-units/{id}`.
+    /// `GET /api/v2/credit-units/{id_or_code}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
-    pub fn retrieve(&self, id: &str) -> crate::api::Call<crate::models::CreditUnit> {
-        crate::request::Request::new(http::Method::GET, "/api/v1/credit-units/{id}")
-            .with_path_param("id", id)
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn retrieve(&self, id_or_code: &str) -> crate::api::Call<crate::models::CreditUnit> {
+        crate::request::Request::new(http::Method::GET, "/api/v2/credit-units/{id_or_code}")
+            .with_path_param("id_or_code", id_or_code)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
     /// Update a credit unit
     ///
-    /// Partial update: an absent field is left unchanged. `code` and `precision` are immutable and
-    /// cannot be changed here. Setting `archived: true` blocks the unit from new prices, packs and
-    /// grants; existing ones keep working.
+    /// A JSON merge patch; the code and the precision never change.
     ///
-    /// `PATCH /api/v1/credit-units/{id}`.
+    /// `PATCH /api/v2/credit-units/{id_or_code}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 409, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
     pub fn update(
         &self,
-        id: &str,
-        credit_unit_update_request: crate::models::CreditUnitUpdateRequest,
+        id_or_code: &str,
+        update_credit_unit: crate::models::UpdateCreditUnit,
     ) -> crate::api::Call<crate::models::CreditUnit> {
-        crate::request::Request::new(http::Method::PATCH, "/api/v1/credit-units/{id}")
-            .with_path_param("id", id)
-            .with_body_param(credit_unit_update_request)
+        crate::request::Request::new(http::Method::PATCH, "/api/v2/credit-units/{id_or_code}")
+            .with_path_param("id_or_code", id_or_code)
+            .with_body_param(update_credit_unit)
             .with_options(&self.options)
             .json(&self.cfg)
+    }
+
+    /// Archive a credit unit
+    ///
+    /// No new price, pack or grant may use it; prices, packs and wallets in it keep working.
+    ///
+    /// `POST /api/v2/credit-units/{id_or_code}/archive`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn archive(
+        &self,
+        id_or_code: &str,
+        options: impl Into<Option<CreditUnitsArchiveOptions>>,
+    ) -> crate::api::Call<crate::models::CreditUnit> {
+        let CreditUnitsArchiveOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(
+            http::Method::POST,
+            "/api/v2/credit-units/{id_or_code}/archive",
+        )
+        .with_path_param("id_or_code", id_or_code)
+        .with_optional_header_param("Idempotency-Key", idempotency_key)
+        .with_options(&self.options)
+        .json(&self.cfg)
+    }
+
+    /// Unarchive a credit unit
+    ///
+    /// New prices, packs and grants may use it again. Refused (`403`) when credit pricing is not in
+    /// the organization's plan.
+    ///
+    /// `POST /api/v2/credit-units/{id_or_code}/unarchive`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn unarchive(
+        &self,
+        id_or_code: &str,
+        options: impl Into<Option<CreditUnitsUnarchiveOptions>>,
+    ) -> crate::api::Call<crate::models::CreditUnit> {
+        let CreditUnitsUnarchiveOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(
+            http::Method::POST,
+            "/api/v2/credit-units/{id_or_code}/unarchive",
+        )
+        .with_path_param("id_or_code", id_or_code)
+        .with_optional_header_param("Idempotency-Key", idempotency_key)
+        .with_options(&self.options)
+        .json(&self.cfg)
     }
 }

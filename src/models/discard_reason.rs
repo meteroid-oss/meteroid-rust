@@ -3,6 +3,7 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// Why a row changed nothing.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum DiscardReason {
@@ -22,13 +23,13 @@ impl DiscardReason {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::ReplacedByHigherTier => "REPLACED_BY_HIGHER_TIER",
-            Self::LostWithinTier => "LOST_WITHIN_TIER",
-            Self::NoEffect => "NO_EFFECT",
-            Self::NoBaseOnLevel => "NO_BASE_ON_LEVEL",
-            Self::EffectNotAllowed => "EFFECT_NOT_ALLOWED",
-            Self::ConditionNotMet => "CONDITION_NOT_MET",
-            Self::NotInEffect => "NOT_IN_EFFECT",
+            Self::ReplacedByHigherTier => "replaced_by_higher_tier",
+            Self::LostWithinTier => "lost_within_tier",
+            Self::NoEffect => "no_effect",
+            Self::NoBaseOnLevel => "no_base_on_level",
+            Self::EffectNotAllowed => "effect_not_allowed",
+            Self::ConditionNotMet => "condition_not_met",
+            Self::NotInEffect => "not_in_effect",
             Self::Unknown(value) => value,
         }
     }
@@ -37,13 +38,13 @@ impl DiscardReason {
 impl From<&str> for DiscardReason {
     fn from(value: &str) -> Self {
         match value {
-            "REPLACED_BY_HIGHER_TIER" => Self::ReplacedByHigherTier,
-            "LOST_WITHIN_TIER" => Self::LostWithinTier,
-            "NO_EFFECT" => Self::NoEffect,
-            "NO_BASE_ON_LEVEL" => Self::NoBaseOnLevel,
-            "EFFECT_NOT_ALLOWED" => Self::EffectNotAllowed,
-            "CONDITION_NOT_MET" => Self::ConditionNotMet,
-            "NOT_IN_EFFECT" => Self::NotInEffect,
+            "replaced_by_higher_tier" => Self::ReplacedByHigherTier,
+            "lost_within_tier" => Self::LostWithinTier,
+            "no_effect" => Self::NoEffect,
+            "no_base_on_level" => Self::NoBaseOnLevel,
+            "effect_not_allowed" => Self::EffectNotAllowed,
+            "condition_not_met" => Self::ConditionNotMet,
+            "not_in_effect" => Self::NotInEffect,
             other => Self::Unknown(other.to_owned()),
         }
     }

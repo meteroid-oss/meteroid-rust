@@ -31,306 +31,630 @@ pub use ::http;
 pub use bytes::Bytes;
 
 /// The error body nearly every operation documents.
-pub type ErrorBody = crate::models::RestErrorResponse;
+pub type ErrorBody = crate::models::Problem;
 
 mod add_ons;
-mod add_ons_entitlements;
-mod batch_jobs;
+mod adoption;
+mod cancellation_flow;
+mod cancellation_flow_retention_offers;
+mod cancellation_flow_retention_reasons;
 mod checkout_sessions;
-mod checks;
-mod connect;
+mod connected_accounts;
 mod coupons;
 mod credit_notes;
 mod credit_units;
-mod credit_units_prices;
 mod credits;
 mod credits_grants;
 mod credits_wallets;
-mod custom_properties;
+mod custom_property_definitions;
 mod customers;
+mod customers_payment_methods;
 mod entitlements;
+mod entitlements_overrides;
 mod events;
+mod feature_requests;
 mod features;
 mod invoices;
 mod invoices_payments;
+mod invoicing_entities;
 mod licenses;
+mod managed_quantities;
+mod me;
 mod metrics;
-mod oauth;
 mod oauth_apps;
+mod offers;
 mod plans;
-mod plans_versions;
+mod plans_draft;
+mod pricing_pages;
 mod product_families;
 mod products;
-mod products_entitlements;
+mod quotes;
+mod rate_cards;
+mod resource_types;
+mod resources;
+mod rollouts;
+mod spend_limits;
 mod subscriptions;
+mod subscriptions_amendments;
+mod subscriptions_coupons;
+mod subscriptions_levels;
+mod subscriptions_phases;
+mod subscriptions_plan_change;
+mod subscriptions_quantities;
+mod subscriptions_schedule;
+mod subscriptions_trial;
 mod usage;
-mod usage_costs;
-mod usage_costs_customer;
-mod usage_costs_subscription;
-mod usage_customer;
-mod webhook_endpoints;
-mod webhook_endpoints_endpoints;
+mod usage_costs_api;
+mod usage_events;
+mod webhooks;
+mod webhooks_deliveries;
+mod webhooks_endpoints;
+mod webhooks_events;
 
 pub use self::{
-    add_ons::{AddOns, AddOnsListOptions},
-    add_ons_entitlements::AddOnsEntitlements,
-    batch_jobs::{BatchJobs, BatchJobsListFailuresOptions, BatchJobsListOptions},
-    checkout_sessions::{CheckoutSessions, CheckoutSessionsListOptions},
-    checks::{Checks, ChecksCheckEntitlementOptions},
-    client::{Meteroid, MeteroidBuilder},
-    connect::Connect,
-    coupons::{Coupons, CouponsListOptions},
-    credit_notes::{CreditNotes, CreditNotesListOptions},
-    credit_units::{CreditUnits, CreditUnitsListOptions},
-    credit_units_prices::{CreditUnitsPrices, CreditUnitsPricesListOptions},
-    credits::{Credits, CreditsCreateCustomerTopUpOptions, CreditsListCustomerCreditLedgerOptions},
-    credits_grants::{CreditsGrants, CreditsGrantsCreateOptions, CreditsGrantsListOptions},
-    credits_wallets::{
-        CreditsWallets, CreditsWalletsCheckOptions, CreditsWalletsListOptions,
-        CreditsWalletsUpdateOptions,
+    add_ons::{
+        AddOns, AddOnsArchiveOptions, AddOnsCreateOptions, AddOnsListOptions,
+        AddOnsUnarchiveOptions,
     },
-    custom_properties::{CustomProperties, CustomPropertiesListCustomPropertyDefinitionsOptions},
-    customers::{Customers, CustomersListEntitlementsOptions, CustomersListOptions},
-    entitlements::Entitlements,
-    events::Events,
-    features::{Features, FeaturesListOptions},
+    adoption::{Adoption, AdoptionListAccountsOptions, AdoptionReportMilestoneOptions},
+    cancellation_flow::{
+        CancellationFlow, CancellationFlowAcceptOfferOptions, CancellationFlowConfirmOptions,
+        CancellationFlowStartOptions, CancellationFlowSubmitReasonOptions,
+    },
+    cancellation_flow_retention_offers::{
+        CancellationFlowRetentionOffers, CancellationFlowRetentionOffersArchiveOptions,
+        CancellationFlowRetentionOffersCreateOptions, CancellationFlowRetentionOffersListOptions,
+    },
+    cancellation_flow_retention_reasons::{
+        CancellationFlowRetentionReasons, CancellationFlowRetentionReasonsArchiveOptions,
+        CancellationFlowRetentionReasonsCreateOptions, CancellationFlowRetentionReasonsListOptions,
+        CancellationFlowRetentionReasonsReorderOptions,
+    },
+    checkout_sessions::{
+        CheckoutSessions, CheckoutSessionsCancelOptions, CheckoutSessionsCompleteOptions,
+        CheckoutSessionsCreateOptions, CheckoutSessionsListOptions,
+    },
+    client::{Meteroid, MeteroidBuilder},
+    connected_accounts::{
+        ConnectedAccounts, ConnectedAccountsCreateOnboardingLinkOptions,
+        ConnectedAccountsCreateOptions, ConnectedAccountsListOptions,
+    },
+    coupons::{
+        Coupons, CouponsArchiveOptions, CouponsCreateOptions, CouponsDisableOptions,
+        CouponsEnableOptions, CouponsListOptions, CouponsUnarchiveOptions,
+    },
+    credit_notes::{CreditNotes, CreditNotesCreateOptions, CreditNotesListOptions},
+    credit_units::{
+        CreditUnits, CreditUnitsArchiveOptions, CreditUnitsCreateOptions, CreditUnitsListOptions,
+        CreditUnitsUnarchiveOptions,
+    },
+    credits::{Credits, CreditsCreateTopUpOptions, CreditsListLedgerOptions},
+    credits_grants::{CreditsGrants, CreditsGrantsCreateOptions, CreditsGrantsListOptions},
+    credits_wallets::{CreditsWallets, CreditsWalletsCheckOptions},
+    custom_property_definitions::{
+        CustomPropertyDefinitions, CustomPropertyDefinitionsArchiveOptions,
+        CustomPropertyDefinitionsCreateOptions, CustomPropertyDefinitionsListOptions,
+        CustomPropertyDefinitionsUnarchiveOptions,
+    },
+    customers::{
+        Customers, CustomersArchiveOptions, CustomersCreateOptions,
+        CustomersCreatePortalTokenOptions, CustomersListOptions, CustomersUnarchiveOptions,
+    },
+    customers_payment_methods::{CustomersPaymentMethods, CustomersPaymentMethodsListOptions},
+    entitlements::{
+        Entitlements, EntitlementsCheckByQueryOptions, EntitlementsListForCustomerOptions,
+        EntitlementsListHistoryOptions, EntitlementsReportUsageOptions,
+        EntitlementsRetrieveForCustomerOptions,
+    },
+    entitlements_overrides::{
+        EntitlementsOverrides, EntitlementsOverridesCreateOptions, EntitlementsOverridesListOptions,
+    },
+    events::{
+        Events, EventsAmendOptions, EventsIngestOptions, EventsIngestSegmentOptions,
+        EventsVoidOptions,
+    },
+    feature_requests::{
+        FeatureRequests, FeatureRequestsAcceptOptions, FeatureRequestsCreateOptions,
+        FeatureRequestsDeclineOptions, FeatureRequestsListOptions,
+    },
+    features::{
+        Features, FeaturesArchiveOptions, FeaturesCreateOptions, FeaturesDisableOptions,
+        FeaturesEnableOptions, FeaturesListOptions, FeaturesUnarchiveOptions,
+    },
     invoices::{
-        Invoices, InvoicesListOptions, InvoicesMarkPaidOptions, InvoicesMarkUncollectibleOptions,
+        Invoices, InvoicesCreateOptions, InvoicesFinalizeOptions, InvoicesListOptions,
+        InvoicesMarkPaidOptions, InvoicesMarkUncollectibleOptions, InvoicesRefreshOptions,
+        InvoicesVoidOptions,
     },
     invoices_payments::{
         InvoicesPayments, InvoicesPaymentsCreateOptions, InvoicesPaymentsReverseOptions,
     },
-    licenses::{Licenses, LicensesListOptions},
-    metrics::{Metrics, MetricsListOptions},
-    oauth::Oauth,
-    oauth_apps::OauthApps,
-    plans::{Plans, PlansListOptions, PlansRetrieveOptions},
-    plans_versions::{PlansVersions, PlansVersionsListOptions},
-    product_families::{ProductFamilies, ProductFamiliesListOptions},
-    products::{Products, ProductsListOptions},
-    products_entitlements::ProductsEntitlements,
-    subscriptions::{Subscriptions, SubscriptionsListOptions},
-    usage::{Usage, UsageRetrieveSubscriptionOptions, UsageRetrieveSummaryOptions},
-    usage_costs::UsageCosts,
-    usage_costs_customer::{
-        UsageCostsCustomer, UsageCostsCustomerListCostsOptions, UsageCostsCustomerListEventsOptions,
+    invoicing_entities::{InvoicingEntities, InvoicingEntitiesListOptions},
+    licenses::{
+        Licenses, LicensesCreateOptions, LicensesListOptions, LicensesRevokeOptions,
+        LicensesSignOfflineOptions,
     },
-    usage_costs_subscription::{
-        UsageCostsSubscription, UsageCostsSubscriptionListCostsOptions,
-        UsageCostsSubscriptionListEventsOptions,
+    managed_quantities::{
+        ManagedQuantities, ManagedQuantitiesArchiveOptions, ManagedQuantitiesCreateOptions,
+        ManagedQuantitiesListOptions, ManagedQuantitiesUnarchiveOptions,
     },
-    usage_customer::{
-        UsageCustomer, UsageCustomerRetrieveOptions, UsageCustomerRetrieveUnattributedOptions,
+    me::Me,
+    metrics::{
+        Metrics, MetricsArchiveOptions, MetricsCreateOptions, MetricsListOptions,
+        MetricsUnarchiveOptions,
     },
-    webhook_endpoints::WebhookEndpoints,
-    webhook_endpoints_endpoints::{
-        WebhookEndpointsEndpoints, WebhookEndpointsEndpointsListDeliveriesOptions,
+    oauth_apps::{
+        OauthApps, OauthAppsCreateOptions, OauthAppsListOptions, OauthAppsRotateSecretOptions,
     },
+    offers::{
+        Offers, OffersArchiveOptions, OffersCreateOptions, OffersListOptions,
+        OffersUnarchiveOptions,
+    },
+    plans::{
+        Plans, PlansArchiveOptions, PlansCreateOptions, PlansListOptions, PlansListVersionsOptions,
+        PlansRetrieveOptions, PlansUnarchiveOptions,
+    },
+    plans_draft::{PlansDraft, PlansDraftPublishOptions},
+    pricing_pages::{PricingPages, PricingPagesRetrieveOptions},
+    product_families::{
+        ProductFamilies, ProductFamiliesArchiveOptions, ProductFamiliesCreateOptions,
+        ProductFamiliesListOptions, ProductFamiliesUnarchiveOptions,
+    },
+    products::{
+        Products, ProductsArchiveOptions, ProductsCreateOptions, ProductsListOptions,
+        ProductsUnarchiveOptions,
+    },
+    quotes::{
+        Quotes, QuotesAcceptOptions, QuotesCancelOptions, QuotesConvertOptions,
+        QuotesCreateOptions, QuotesDuplicateOptions, QuotesListOptions, QuotesSendOptions,
+    },
+    rate_cards::{
+        RateCards, RateCardsArchiveOptions, RateCardsCreateOptions, RateCardsListChangesOptions,
+        RateCardsListOptions, RateCardsRetrieveOptions, RateCardsUnarchiveOptions,
+        RateCardsUpdateRatesOptions,
+    },
+    resource_types::{
+        ResourceTypes, ResourceTypesArchiveOptions, ResourceTypesCreateOptions,
+        ResourceTypesListOptions, ResourceTypesUnarchiveOptions,
+    },
+    resources::{
+        Resources, ResourcesArchiveOptions, ResourcesListOptions, ResourcesUnarchiveOptions,
+    },
+    rollouts::{
+        Rollouts, RolloutsCancelOptions, RolloutsCreateOptions, RolloutsListOptions,
+        RolloutsListSubscriptionsOptions, RolloutsScheduleOptions,
+    },
+    spend_limits::{
+        SpendLimits, SpendLimitsArchiveOptions, SpendLimitsCreateOptions, SpendLimitsListOptions,
+        SpendLimitsUnarchiveOptions,
+    },
+    subscriptions::{
+        Subscriptions, SubscriptionsActivateOptions, SubscriptionsApplyOfferOptions,
+        SubscriptionsCancelOptions, SubscriptionsCreateOptions, SubscriptionsEndGrantOptions,
+        SubscriptionsListOptions, SubscriptionsRevokeCancellationOptions,
+    },
+    subscriptions_amendments::{SubscriptionsAmendments, SubscriptionsAmendmentsCreateOptions},
+    subscriptions_coupons::{
+        SubscriptionsCoupons, SubscriptionsCouponsEndOptions, SubscriptionsCouponsRedeemOptions,
+    },
+    subscriptions_levels::{SubscriptionsLevels, SubscriptionsLevelsUpdateOptions},
+    subscriptions_phases::{
+        SubscriptionsPhases, SubscriptionsPhasesEditOptions, SubscriptionsPhasesRetrieveOptions,
+    },
+    subscriptions_plan_change::{SubscriptionsPlanChange, SubscriptionsPlanChangeCreateOptions},
+    subscriptions_quantities::{SubscriptionsQuantities, SubscriptionsQuantitiesUpdateOptions},
+    subscriptions_schedule::SubscriptionsSchedule,
+    subscriptions_trial::{
+        SubscriptionsTrial, SubscriptionsTrialEndOptions, SubscriptionsTrialExtendOptions,
+    },
+    usage::{
+        Usage, UsageRetrieveForCustomerOptions, UsageRetrieveForSubscriptionOptions,
+        UsageRetrieveSummaryOptions, UsageRetrieveUnattributedOptions,
+    },
+    usage_costs_api::{
+        UsageCostsApi, UsageCostsApiListForCustomerOptions, UsageCostsApiListForSubscriptionOptions,
+    },
+    usage_events::{
+        UsageEvents, UsageEventsListForCustomerOptions, UsageEventsListForSubscriptionOptions,
+    },
+    webhooks::Webhooks,
+    webhooks_deliveries::{WebhooksDeliveries, WebhooksDeliveriesResendOptions},
+    webhooks_endpoints::{
+        WebhooksEndpoints, WebhooksEndpointsArchiveOptions, WebhooksEndpointsCreateOptions,
+        WebhooksEndpointsListDeliveriesOptions, WebhooksEndpointsListOptions,
+        WebhooksEndpointsRotateSecretOptions, WebhooksEndpointsTestOptions,
+    },
+    webhooks_events::{WebhooksEvents, WebhooksEventsListOptions},
 };
 
 /// Typed accessors of the paging fields of each paginated operation's response.
 pub(crate) mod pages {
     use super::pagination::Fields;
     use crate::models;
-    pub(crate) static ADD_ONS_LIST: Fields<models::AddOnListResponse, models::AddOn> = Fields {
+    pub(crate) static ADD_ONS_LIST: Fields<models::AddOnList, models::AddOn> = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
-    pub(crate) static BATCH_JOBS_LIST: Fields<
-        models::BatchJobListResponse,
-        models::BatchJobResponse,
+    pub(crate) static ADOPTION_LIST_ACCOUNTS: Fields<
+        models::AdoptionAccountList,
+        models::AdoptionAccount,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
-    pub(crate) static BATCH_JOBS_LIST_FAILURES: Fields<
-        models::BatchJobFailuresResponse,
-        models::BatchJobItemFailureResponse,
+    pub(crate) static CHECKOUT_SESSIONS_LIST: Fields<
+        models::CheckoutSessionList,
+        models::CheckoutSession,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(page.total_count)),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
-    pub(crate) static COUPONS_LIST: Fields<models::CouponListResponse, models::Coupon> = Fields {
-        items: |page| Some(&page.data),
-        items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
-        item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
-    };
-    pub(crate) static CREDIT_NOTES_LIST: Fields<
-        models::CreditNoteListResponse,
-        models::CreditNote,
+    pub(crate) static CONNECTED_ACCOUNTS_LIST: Fields<
+        models::ConnectedAccountList,
+        models::ConnectedAccount,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
-    pub(crate) static CREDITS_LIST_CUSTOMER_CREDIT_LEDGER: Fields<
-        models::LedgerListResponse,
-        models::LedgerEntry,
-    > = Fields {
+    pub(crate) static COUPONS_LIST: Fields<models::CouponList, models::Coupon> = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
+    pub(crate) static CREDIT_NOTES_LIST: Fields<models::CreditNoteList, models::CreditNote> =
+        Fields {
+            items: |page| Some(&page.data),
+            items_mut: |page| Some(&mut page.data),
+            next_cursor: Some(|page| page.next_cursor.as_deref()),
+            item_cursor: None,
+            has_more: Some(|page| Some(page.has_more)),
+            total: None,
+        };
+    pub(crate) static CREDIT_UNITS_LIST: Fields<models::CreditUnitList, models::CreditUnit> =
+        Fields {
+            items: |page| Some(&page.data),
+            items_mut: |page| Some(&mut page.data),
+            next_cursor: Some(|page| page.next_cursor.as_deref()),
+            item_cursor: None,
+            has_more: Some(|page| Some(page.has_more)),
+            total: None,
+        };
+    pub(crate) static CREDITS_LIST_LEDGER: Fields<models::LedgerEntryList, models::LedgerEntry> =
+        Fields {
+            items: |page| Some(&page.data),
+            items_mut: |page| Some(&mut page.data),
+            next_cursor: Some(|page| page.next_cursor.as_deref()),
+            item_cursor: None,
+            has_more: Some(|page| Some(page.has_more)),
+            total: None,
+        };
     pub(crate) static CREDITS_GRANTS_LIST: Fields<
-        models::CreditGrantListResponse,
-        models::CreditGrant,
+        models::CustomerCreditGrantList,
+        models::CustomerCreditGrant,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
-    pub(crate) static CUSTOM_PROPERTIES_LIST_CUSTOM_PROPERTY_DEFINITIONS: Fields<
-        models::CustomPropertyDefinitionListResponse,
+    pub(crate) static CUSTOM_PROPERTY_DEFINITIONS_LIST: Fields<
+        models::CustomPropertyDefinitionList,
         models::CustomPropertyDefinition,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
-    pub(crate) static CUSTOMERS_LIST: Fields<models::CustomerListResponse, models::Customer> =
-        Fields {
-            items: |page| Some(&page.data),
-            items_mut: |page| Some(&mut page.data),
-            next_cursor: None,
-            item_cursor: None,
-            has_more: None,
-            total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
-        };
-    pub(crate) static FEATURES_LIST: Fields<models::FeatureListResponse, models::Feature> =
-        Fields {
-            items: |page| Some(&page.data),
-            items_mut: |page| Some(&mut page.data),
-            next_cursor: None,
-            item_cursor: None,
-            has_more: None,
-            total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
-        };
-    pub(crate) static INVOICES_LIST: Fields<models::InvoiceListResponse, models::Invoice> =
-        Fields {
-            items: |page| Some(&page.data),
-            items_mut: |page| Some(&mut page.data),
-            next_cursor: None,
-            item_cursor: None,
-            has_more: None,
-            total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
-        };
-    pub(crate) static METRICS_LIST: Fields<models::MetricListResponse, models::MetricSummary> =
-        Fields {
-            items: |page| Some(&page.data),
-            items_mut: |page| Some(&mut page.data),
-            next_cursor: None,
-            item_cursor: None,
-            has_more: None,
-            total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
-        };
-    pub(crate) static PLANS_LIST: Fields<models::PlanListResponse, models::Plan> = Fields {
+    pub(crate) static CUSTOMERS_LIST: Fields<models::CustomerList, models::Customer> = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
-    pub(crate) static PLANS_VERSIONS_LIST: Fields<
-        models::PlanVersionListResponse,
+    pub(crate) static CUSTOMERS_PAYMENT_METHODS_LIST: Fields<
+        models::PaymentMethodList,
+        models::PaymentMethod,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static ENTITLEMENTS_LIST_HISTORY: Fields<
+        models::EntitlementHistory,
+        models::Entitlement,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static ENTITLEMENTS_OVERRIDES_LIST: Fields<
+        models::EntitlementOverrideList,
+        models::Entitlement,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static FEATURE_REQUESTS_LIST: Fields<
+        models::FeatureRequestList,
+        models::FeatureRequest,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static FEATURES_LIST: Fields<models::FeatureList, models::Feature> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static INVOICES_LIST: Fields<models::InvoiceList, models::Invoice> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static INVOICING_ENTITIES_LIST: Fields<
+        models::InvoicingEntityList,
+        models::InvoicingEntity,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static LICENSES_LIST: Fields<models::LicenseList, models::License> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static MANAGED_QUANTITIES_LIST: Fields<
+        models::ManagedQuantityList,
+        models::ManagedQuantity,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static METRICS_LIST: Fields<models::MetricList, models::Metric> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static OAUTH_APPS_LIST: Fields<models::OAuthAppList, models::OAuthApp> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static OFFERS_LIST: Fields<models::OfferList, models::Offer> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static PLANS_LIST: Fields<models::PlanList, models::Plan> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static PLANS_LIST_VERSIONS: Fields<
+        models::PlanVersionList,
         models::PlanVersionSummary,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
     pub(crate) static PRODUCT_FAMILIES_LIST: Fields<
-        models::ProductFamilyListResponse,
+        models::ProductFamilyList,
         models::ProductFamily,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
-    pub(crate) static PRODUCTS_LIST: Fields<models::ProductListResponse, models::Product> =
+    pub(crate) static PRODUCTS_LIST: Fields<models::ProductList, models::Product> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static QUOTES_LIST: Fields<models::QuoteList, models::Quote> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static RATE_CARDS_LIST: Fields<models::RateCardList, models::RateCardSummary> =
         Fields {
             items: |page| Some(&page.data),
             items_mut: |page| Some(&mut page.data),
-            next_cursor: None,
+            next_cursor: Some(|page| page.next_cursor.as_deref()),
             item_cursor: None,
-            has_more: None,
-            total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+            has_more: Some(|page| Some(page.has_more)),
+            total: None,
+        };
+    pub(crate) static RATE_CARDS_LIST_CHANGES: Fields<
+        models::RateCardChangeList,
+        models::RateCardChange,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static RESOURCES_LIST: Fields<models::ResourceList, models::Resource> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static ROLLOUTS_LIST: Fields<models::RolloutList, models::Rollout> = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static ROLLOUTS_LIST_SUBSCRIPTIONS: Fields<
+        models::RolloutSubscriptionList,
+        models::RolloutSubscription,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static SPEND_LIMITS_LIST: Fields<models::SpendLimitList, models::SpendLimit> =
+        Fields {
+            items: |page| Some(&page.data),
+            items_mut: |page| Some(&mut page.data),
+            next_cursor: Some(|page| page.next_cursor.as_deref()),
+            item_cursor: None,
+            has_more: Some(|page| Some(page.has_more)),
+            total: None,
         };
     pub(crate) static SUBSCRIPTIONS_LIST: Fields<
-        models::SubscriptionListResponse,
-        models::Subscription,
+        models::SubscriptionList,
+        models::SubscriptionSummary,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
-    pub(crate) static USAGE_COSTS_CUSTOMER_LIST_EVENTS: Fields<
-        models::UsageEventListResponse,
+    pub(crate) static USAGE_EVENTS_LIST_FOR_CUSTOMER: Fields<
+        models::UsageEventList,
         models::UsageEvent,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
         next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
+        has_more: Some(|page| Some(page.has_more)),
         total: None,
     };
-    pub(crate) static USAGE_COSTS_SUBSCRIPTION_LIST_EVENTS: Fields<
-        models::UsageEventListResponse,
+    pub(crate) static USAGE_EVENTS_LIST_FOR_SUBSCRIPTION: Fields<
+        models::UsageEventList,
         models::UsageEvent,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
         next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
+        has_more: Some(|page| Some(page.has_more)),
         total: None,
     };
-    pub(crate) static WEBHOOK_ENDPOINTS_ENDPOINTS_LIST_DELIVERIES: Fields<
-        models::WebhookDeliveryListResponse,
+    pub(crate) static WEBHOOKS_ENDPOINTS_LIST: Fields<
+        models::WebhookEndpointList,
+        models::WebhookEndpoint,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static WEBHOOKS_ENDPOINTS_LIST_DELIVERIES: Fields<
+        models::WebhookDeliveryList,
         models::WebhookDelivery,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),
-        next_cursor: None,
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
         item_cursor: None,
-        has_more: None,
-        total: Some(|page| Some(i64::from(page.pagination_meta.total_pages))),
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
     };
+    pub(crate) static WEBHOOKS_EVENTS_LIST: Fields<models::WebhookEventList, models::WebhookEvent> =
+        Fields {
+            items: |page| Some(&page.data),
+            items_mut: |page| Some(&mut page.data),
+            next_cursor: Some(|page| page.next_cursor.as_deref()),
+            item_cursor: None,
+            has_more: Some(|page| Some(page.has_more)),
+            total: None,
+        };
 }

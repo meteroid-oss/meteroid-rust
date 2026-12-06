@@ -8,20 +8,25 @@ use crate::{error::Result, models::*, Configuration};
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct CreditNotesListOptions {
-    /// Filter by customer ID
-    pub customer_id: Option<CustomerId>,
-    /// Filter by invoice ID
-    pub invoice_id: Option<InvoiceId>,
-    /// The `status` query parameter.
-    pub status: Option<CreditNoteStatus>,
-    /// Free-text search over credit note number.
-    pub search: Option<String>,
-    /// Sort order. Format: `column.direction`. Allowed columns: `created_at`, `credit_note_number`, `total`, `status`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-    pub order_by: Option<String>,
-    /// Page number (0-indexed)
-    pub page: Option<i32>,
-    /// Number of items per page
-    pub per_page: Option<i32>,
+    /// Only this customer's: its id or external id.
+    pub customer: Option<String>,
+    /// Only those crediting this invoice, by id.
+    pub invoice: Option<String>,
+    /// Only this subscription's, by id or external id.
+    pub subscription: Option<String>,
+    /// Only those in one of these statuses: repeat the parameter for several
+    /// (`?status=draft&status=finalized`).
+    pub status: Option<Vec<CreditNoteStatus>>,
+    /// Only those created after this moment (RFC 3339).
+    pub created_after: Option<chrono::DateTime<chrono::Utc>>,
+    /// Only those created before this moment (RFC 3339).
+    pub created_before: Option<chrono::DateTime<chrono::Utc>>,
+    /// How many items, 1 to 100; 20 by default.
+    pub limit: Option<i32>,
+    /// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+    pub after: Option<String>,
+    /// `desc`, newest first (the default), or `asc`, oldest first.
+    pub order: Option<Order>,
 }
 
 impl CreditNotesListOptions {
@@ -29,112 +34,177 @@ impl CreditNotesListOptions {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            customer_id: None,
-            invoice_id: None,
+            customer: None,
+            invoice: None,
+            subscription: None,
             status: None,
-            search: None,
-            order_by: None,
-            page: None,
-            per_page: None,
+            created_after: None,
+            created_before: None,
+            limit: None,
+            after: None,
+            order: None,
         }
     }
 
-    /// Sets the `customer_id` query parameter.
+    /// Sets the `customer` query parameter.
     #[must_use]
-    pub fn customer_id(mut self, customer_id: impl Into<CustomerId>) -> Self {
-        self.customer_id = Some(customer_id.into());
+    pub fn customer(mut self, customer: impl Into<String>) -> Self {
+        self.customer = Some(customer.into());
         self
     }
 
-    /// Sets the `customer_id` query parameter, or unsets it with `None`.
+    /// Sets the `customer` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_customer_id(mut self, customer_id: Option<CustomerId>) -> Self {
-        self.customer_id = customer_id;
+    pub fn maybe_customer(mut self, customer: Option<String>) -> Self {
+        self.customer = customer;
         self
     }
 
-    /// Sets the `invoice_id` query parameter.
+    /// Sets the `invoice` query parameter.
     #[must_use]
-    pub fn invoice_id(mut self, invoice_id: impl Into<InvoiceId>) -> Self {
-        self.invoice_id = Some(invoice_id.into());
+    pub fn invoice(mut self, invoice: impl Into<String>) -> Self {
+        self.invoice = Some(invoice.into());
         self
     }
 
-    /// Sets the `invoice_id` query parameter, or unsets it with `None`.
+    /// Sets the `invoice` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_invoice_id(mut self, invoice_id: Option<InvoiceId>) -> Self {
-        self.invoice_id = invoice_id;
+    pub fn maybe_invoice(mut self, invoice: Option<String>) -> Self {
+        self.invoice = invoice;
+        self
+    }
+
+    /// Sets the `subscription` query parameter.
+    #[must_use]
+    pub fn subscription(mut self, subscription: impl Into<String>) -> Self {
+        self.subscription = Some(subscription.into());
+        self
+    }
+
+    /// Sets the `subscription` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_subscription(mut self, subscription: Option<String>) -> Self {
+        self.subscription = subscription;
         self
     }
 
     /// Sets the `status` query parameter.
     #[must_use]
-    pub fn status(mut self, status: impl Into<CreditNoteStatus>) -> Self {
+    pub fn status(mut self, status: impl Into<Vec<CreditNoteStatus>>) -> Self {
         self.status = Some(status.into());
         self
     }
 
     /// Sets the `status` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_status(mut self, status: Option<CreditNoteStatus>) -> Self {
+    pub fn maybe_status(mut self, status: Option<Vec<CreditNoteStatus>>) -> Self {
         self.status = status;
         self
     }
 
-    /// Sets the `search` query parameter.
+    /// Sets the `created_after` query parameter.
     #[must_use]
-    pub fn search(mut self, search: impl Into<String>) -> Self {
-        self.search = Some(search.into());
+    pub fn created_after(
+        mut self,
+        created_after: impl Into<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_after = Some(created_after.into());
         self
     }
 
-    /// Sets the `search` query parameter, or unsets it with `None`.
+    /// Sets the `created_after` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_search(mut self, search: Option<String>) -> Self {
-        self.search = search;
+    pub fn maybe_created_after(
+        mut self,
+        created_after: Option<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_after = created_after;
         self
     }
 
-    /// Sets the `order_by` query parameter.
+    /// Sets the `created_before` query parameter.
     #[must_use]
-    pub fn order_by(mut self, order_by: impl Into<String>) -> Self {
-        self.order_by = Some(order_by.into());
+    pub fn created_before(
+        mut self,
+        created_before: impl Into<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_before = Some(created_before.into());
         self
     }
 
-    /// Sets the `order_by` query parameter, or unsets it with `None`.
+    /// Sets the `created_before` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_order_by(mut self, order_by: Option<String>) -> Self {
-        self.order_by = order_by;
+    pub fn maybe_created_before(
+        mut self,
+        created_before: Option<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_before = created_before;
         self
     }
 
-    /// Sets the `page` query parameter.
+    /// Sets the `limit` query parameter.
     #[must_use]
-    pub fn page(mut self, page: impl Into<i32>) -> Self {
-        self.page = Some(page.into());
+    pub fn limit(mut self, limit: impl Into<i32>) -> Self {
+        self.limit = Some(limit.into());
         self
     }
 
-    /// Sets the `page` query parameter, or unsets it with `None`.
+    /// Sets the `limit` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_page(mut self, page: Option<i32>) -> Self {
-        self.page = page;
+    pub fn maybe_limit(mut self, limit: Option<i32>) -> Self {
+        self.limit = limit;
         self
     }
 
-    /// Sets the `per_page` query parameter.
+    /// Sets the `after` query parameter.
     #[must_use]
-    pub fn per_page(mut self, per_page: impl Into<i32>) -> Self {
-        self.per_page = Some(per_page.into());
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
         self
     }
 
-    /// Sets the `per_page` query parameter, or unsets it with `None`.
+    /// Sets the `after` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_per_page(mut self, per_page: Option<i32>) -> Self {
-        self.per_page = per_page;
+    pub fn maybe_after(mut self, after: Option<String>) -> Self {
+        self.after = after;
         self
+    }
+
+    /// Sets the `order` query parameter.
+    #[must_use]
+    pub fn order(mut self, order: impl Into<Order>) -> Self {
+        self.order = Some(order.into());
+        self
+    }
+
+    /// Sets the `order` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_order(mut self, order: Option<Order>) -> Self {
+        self.order = order;
+        self
+    }
+}
+
+/// Query and header parameters of [`CreditNotes::create`], built
+/// with the required ones by [`new`](Self::new).
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub struct CreditNotesCreateOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: String,
+}
+
+impl CreditNotesCreateOptions {
+    /// Options with the required parameters set.
+    #[must_use]
+    pub fn new(idempotency_key: impl Into<String>) -> Self {
+        Self {
+            idempotency_key: idempotency_key.into(),
+        }
     }
 }
 
@@ -173,51 +243,55 @@ impl CreditNotes {
     fn list_request(
         &self,
         options: impl Into<Option<CreditNotesListOptions>>,
-    ) -> crate::api::Call<crate::models::CreditNoteListResponse> {
+    ) -> crate::api::Call<crate::models::CreditNoteList> {
         let CreditNotesListOptions {
-            customer_id,
-            invoice_id,
+            customer,
+            invoice,
+            subscription,
             status,
-            search,
-            order_by,
-            page,
-            per_page,
+            created_after,
+            created_before,
+            limit,
+            after,
+            order,
         } = options.into().unwrap_or_default();
 
-        crate::request::Request::new(http::Method::GET, "/api/v1/credit-notes")
-            .with_optional_query_param("customer_id", customer_id)
-            .with_optional_query_param("invoice_id", invoice_id)
-            .with_optional_query_param("status", status)
-            .with_optional_query_param("search", search)
-            .with_optional_query_param("order_by", order_by)
-            .with_optional_query_param("page", page)
-            .with_optional_query_param("per_page", per_page)
+        crate::request::Request::new(http::Method::GET, "/api/v2/credit-notes")
+            .with_optional_query_param("customer", customer)
+            .with_optional_query_param("invoice", invoice)
+            .with_optional_query_param("subscription", subscription)
+            .with_optional_exploded_query_param("status", status)
+            .with_optional_query_param("created_after", created_after)
+            .with_optional_query_param("created_before", created_before)
+            .with_optional_query_param("limit", limit)
+            .with_optional_query_param("after", after)
+            .with_optional_query_param("order", order)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
     /// List credit notes
     ///
-    /// List a tenant's credit notes, optionally filtered by customer, invoice or status.
+    /// The tenant's credit notes, newest first unless `order=asc`, paged by cursor, without their
+    /// lines.
     ///
-    /// `GET /api/v1/credit-notes`, a page at a time: awaiting the call gives the first
+    /// `GET /api/v2/credit-notes`, a page at a time: awaiting the call gives the first
     /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
     /// [`CreditNote`](crate::models::CreditNote) across pages
     /// and [`pages`](crate::api::PageCall::pages) every page.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 422, 429, 500, 503).
     pub fn list(
         &self,
         options: impl Into<Option<CreditNotesListOptions>>,
-    ) -> crate::api::PageCall<crate::models::CreditNoteListResponse, crate::models::CreditNote>
-    {
+    ) -> crate::api::PageCall<crate::models::CreditNoteList, crate::models::CreditNote> {
         static WALK: crate::api::pagination::Walk<CreditNotesListOptions> =
-            crate::api::pagination::Walk::Page {
-                first: 0,
-                get: |options| options.page.map(i64::from),
-                set: |options, position| options.page = i32::try_from(position).ok(),
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.after.clone(),
+                set: |options, cursor| options.after = Some(cursor),
+                before: None,
             };
         let this = self.clone();
         let call = move |options: CreditNotesListOptions| this.list_request(options);
@@ -229,102 +303,99 @@ impl CreditNotes {
         )
     }
 
-    /// Get credit note
+    /// Issue a credit note
     ///
-    /// Retrieve a single credit note by ID.
+    /// Credits a finalized invoice, by line (`lines`, each by its id on the invoice) or in full, as
+    /// the dashboard does: the credit goes back as `type` says (to the customer's
+    /// balance, refunded, or the invoice's debt cancelled), its tax reversed as it was charged.
+    /// Finalized at once unless `status: draft`. An `Idempotency-Key` is required: a retry never
+    /// credits twice.
     ///
-    /// `GET /api/v1/credit-notes/{credit_note_id}`.
+    /// `POST /api/v2/credit-notes`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
-    pub fn retrieve(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn create(
         &self,
-        credit_note_id: impl Into<crate::models::CreditNoteId>,
+        issue_credit_note: crate::models::IssueCreditNote,
+        options: CreditNotesCreateOptions,
     ) -> crate::api::Call<crate::models::CreditNote> {
-        crate::request::Request::new(http::Method::GET, "/api/v1/credit-notes/{credit_note_id}")
-            .with_path_param(
-                "credit_note_id",
-                Into::<crate::models::CreditNoteId>::into(credit_note_id),
-            )
+        let CreditNotesCreateOptions { idempotency_key } = options;
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/credit-notes")
+            .with_header_param("Idempotency-Key", &idempotency_key)
+            .with_body_param(issue_credit_note)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Update credit note custom properties
+    /// Get a credit note
     ///
-    /// Merge custom property values onto a credit note (send a key with `null` to remove it).
-    /// Values are validated against the tenant's `CREDIT_NOTE` property definitions. Allowed at any
-    /// status — custom properties are external workflow metadata and stay editable after the credit
-    /// note is finalized.
+    /// With its lines, rendered as an invoice's.
     ///
-    /// `PATCH /api/v1/credit-notes/{credit_note_id}/custom-properties`.
+    /// `GET /api/v2/credit-notes/{id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
-    pub fn update_custom_properties(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn retrieve(&self, id: &str) -> crate::api::Call<crate::models::CreditNote> {
+        crate::request::Request::new(http::Method::GET, "/api/v2/credit-notes/{id}")
+            .with_path_param("id", id)
+            .with_options(&self.options)
+            .json(&self.cfg)
+    }
+
+    /// Update a credit note
+    ///
+    /// A JSON merge patch of its custom properties.
+    ///
+    /// `PATCH /api/v2/credit-notes/{id}`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 422, 429, 500, 503).
+    pub fn update(
         &self,
-        credit_note_id: impl Into<crate::models::CreditNoteId>,
-        credit_note_custom_properties_request: crate::models::CreditNoteCustomPropertiesRequest,
+        id: &str,
+        update_credit_note: crate::models::UpdateCreditNote,
     ) -> crate::api::Call<crate::models::CreditNote> {
-        crate::request::Request::new(
-            http::Method::PATCH,
-            "/api/v1/credit-notes/{credit_note_id}/custom-properties",
-        )
-        .with_path_param(
-            "credit_note_id",
-            Into::<crate::models::CreditNoteId>::into(credit_note_id),
-        )
-        .with_body_param(credit_note_custom_properties_request)
-        .with_options(&self.options)
-        .json(&self.cfg)
+        crate::request::Request::new(http::Method::PATCH, "/api/v2/credit-notes/{id}")
+            .with_path_param("id", id)
+            .with_body_param(update_credit_note)
+            .with_options(&self.options)
+            .json(&self.cfg)
     }
 
-    /// `GET /api/v1/credit-notes/{credit_note_id}/download`.
+    /// Download a credit note's PDF
+    ///
+    /// `404` until it is generated, shortly after the note is finalized: see `files.pdf`.
+    ///
+    /// `GET /api/v2/credit-notes/{id}/pdf`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
-    pub fn download(
-        &self,
-        credit_note_id: impl Into<crate::models::CreditNoteId>,
-    ) -> crate::api::Call<crate::api::BinaryResponse> {
-        crate::request::Request::new(
-            http::Method::GET,
-            "/api/v1/credit-notes/{credit_note_id}/download",
-        )
-        .with_path_param(
-            "credit_note_id",
-            Into::<crate::models::CreditNoteId>::into(credit_note_id),
-        )
-        .with_options(&self.options)
-        .binary(&self.cfg)
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn download_pdf(&self, id: &str) -> crate::api::Call<crate::api::BinaryResponse> {
+        crate::request::Request::new(http::Method::GET, "/api/v2/credit-notes/{id}/pdf")
+            .with_path_param("id", id)
+            .with_options(&self.options)
+            .binary(&self.cfg)
     }
 
-    /// Download credit note e-invoice XML
+    /// Download a credit note's e-invoice
     ///
-    /// Download the structured e-invoice (EN 16931 XML) issued with a credit note. For
-    /// Factur-X the same XML is also embedded in the PDF.
+    /// The structured e-invoice (EN 16931 XML) issued with it. `404` when it was not issued as one.
     ///
-    /// `GET /api/v1/credit-notes/{credit_note_id}/xml`.
+    /// `GET /api/v2/credit-notes/{id}/xml`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
-    pub fn download_xml(
-        &self,
-        credit_note_id: impl Into<crate::models::CreditNoteId>,
-    ) -> crate::api::Call<crate::api::BinaryResponse> {
-        crate::request::Request::new(
-            http::Method::GET,
-            "/api/v1/credit-notes/{credit_note_id}/xml",
-        )
-        .with_path_param(
-            "credit_note_id",
-            Into::<crate::models::CreditNoteId>::into(credit_note_id),
-        )
-        .with_options(&self.options)
-        .binary(&self.cfg)
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn download_xml(&self, id: &str) -> crate::api::Call<crate::api::BinaryResponse> {
+        crate::request::Request::new(http::Method::GET, "/api/v2/credit-notes/{id}/xml")
+            .with_path_param("id", id)
+            .with_options(&self.options)
+            .binary(&self.cfg)
     }
 }

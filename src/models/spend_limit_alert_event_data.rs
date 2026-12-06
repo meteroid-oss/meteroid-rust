@@ -1,44 +1,37 @@
 // this file is @generated
-use super::{
-    customer_id::CustomerId, spend_limit_id::SpendLimitId,
-    webhook_out_spend_limit_action::WebhookOutSpendLimitAction,
-    webhook_out_spend_limit_set_by::WebhookOutSpendLimitSetBy,
-};
+use super::{customer_ref::CustomerRef, spend_limit_id::SpendLimitId};
 
+/// A customer's usage charges reached a percentage of a spend limit
+/// (`spend_limit.threshold_reached`), the limit itself (`spend_limit.reached`), or fell back under
+/// it (`spend_limit.cleared`). Amounts in minor units of `currency`. Meteroid never stops usage:
+/// `action` says what the limit's owner wants your product to do.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct SpendLimitAlertEventData {
-    pub action: WebhookOutSpendLimitAction,
+    pub action: String,
 
-    /// The limit, in minor units of its currency.
     pub amount: i64,
 
     pub as_of: chrono::DateTime<chrono::Utc>,
 
-    /// ISO 4217 code of the limit's currency.
     pub currency: String,
 
-    pub customer_alias: Option<String>,
+    pub customer: CustomerRef,
 
-    pub customer_id: CustomerId,
-
-    /// Always false: spend is computed from usage aggregated asynchronously.
     pub exact: bool,
 
-    /// When the earliest current billing period ends, resetting part or all of the spend.
+    /// When the earliest current billing period ends; absent without an active subscription.
     pub resets_at: Option<chrono::NaiveDate>,
 
-    pub set_by: WebhookOutSpendLimitSetBy,
+    pub set_by: String,
 
-    pub spend_limit_id: SpendLimitId,
+    /// Usage charges of the current billing periods, usage not invoiced yet included.
+    pub spend: i64,
 
-    /// Percentage of the limit the notification is for; 100 is the limit itself, and on
-    /// `spend_limit.cleared` the limit the spend fell back under.
-    pub threshold_pct: i32,
+    pub spend_limit: SpendLimitId,
 
-    /// Usage charges of the current billing periods, in minor units, including usage not
-    /// invoiced yet.
-    pub used: i64,
+    /// The percent of the limit reached, `"100"` the limit itself.
+    pub threshold_percent: rust_decimal::Decimal,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -48,30 +41,29 @@ impl SpendLimitAlertEventData {
     /// Creates a value from its required fields.
     #[must_use]
     pub fn new(
-        action: impl Into<WebhookOutSpendLimitAction>,
+        action: impl Into<String>,
         amount: i64,
         as_of: chrono::DateTime<chrono::Utc>,
         currency: impl Into<String>,
-        customer_id: impl Into<CustomerId>,
+        customer: CustomerRef,
         exact: bool,
-        set_by: impl Into<WebhookOutSpendLimitSetBy>,
-        spend_limit_id: impl Into<SpendLimitId>,
-        threshold_pct: i32,
-        used: i64,
+        set_by: impl Into<String>,
+        spend: i64,
+        spend_limit: impl Into<SpendLimitId>,
+        threshold_percent: rust_decimal::Decimal,
     ) -> Self {
         Self {
             action: action.into(),
             amount,
             as_of,
             currency: currency.into(),
-            customer_alias: None,
-            customer_id: customer_id.into(),
+            customer,
             exact,
             resets_at: None,
             set_by: set_by.into(),
-            spend_limit_id: spend_limit_id.into(),
-            threshold_pct,
-            used,
+            spend,
+            spend_limit: spend_limit.into(),
+            threshold_percent,
             extra: serde_json::Map::new(),
         }
     }
@@ -84,28 +76,26 @@ impl crate::models::codec::Decode for SpendLimitAlertEventData {
         let field_1 = fields.required("amount")?;
         let field_2 = fields.required("as_of")?;
         let field_3 = fields.required("currency")?;
-        let field_4 = fields.optional("customer_alias")?;
-        let field_5 = fields.required("customer_id")?;
-        let field_6 = fields.required("exact")?;
-        let field_7 = fields.optional("resets_at")?;
-        let field_8 = fields.required("set_by")?;
-        let field_9 = fields.required("spend_limit_id")?;
-        let field_10 = fields.required("threshold_pct")?;
-        let field_11 = fields.required("used")?;
+        let field_4 = fields.required("customer")?;
+        let field_5 = fields.required("exact")?;
+        let field_6 = fields.optional("resets_at")?;
+        let field_7 = fields.required("set_by")?;
+        let field_8 = fields.required("spend")?;
+        let field_9 = fields.required("spend_limit")?;
+        let field_10 = fields.required("threshold_percent")?;
         let rest = fields.rest()?;
         Ok(Self {
             action: field_0,
             amount: field_1,
             as_of: field_2,
             currency: field_3,
-            customer_alias: field_4,
-            customer_id: field_5,
-            exact: field_6,
-            resets_at: field_7,
-            set_by: field_8,
-            spend_limit_id: field_9,
-            threshold_pct: field_10,
-            used: field_11,
+            customer: field_4,
+            exact: field_5,
+            resets_at: field_6,
+            set_by: field_7,
+            spend: field_8,
+            spend_limit: field_9,
+            threshold_percent: field_10,
             extra: rest,
         })
     }
@@ -120,14 +110,13 @@ impl crate::models::codec::Encode for SpendLimitAlertEventData {
         out.put("amount", &self.amount)?;
         out.put("as_of", &self.as_of)?;
         out.put("currency", &self.currency)?;
-        crate::models::codec::put_some(out, "customer_alias", &self.customer_alias)?;
-        out.put("customer_id", &self.customer_id)?;
+        out.put("customer", &self.customer)?;
         out.put("exact", &self.exact)?;
         crate::models::codec::put_some(out, "resets_at", &self.resets_at)?;
         out.put("set_by", &self.set_by)?;
-        out.put("spend_limit_id", &self.spend_limit_id)?;
-        out.put("threshold_pct", &self.threshold_pct)?;
-        out.put("used", &self.used)?;
+        out.put("spend", &self.spend)?;
+        out.put("spend_limit", &self.spend_limit)?;
+        out.put("threshold_percent", &self.threshold_percent)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

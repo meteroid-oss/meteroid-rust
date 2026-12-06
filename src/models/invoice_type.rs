@@ -3,6 +3,10 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// Why an invoice was issued: `recurring`, a period of a subscription; `one_off`, by hand or
+/// for a purchase; `adjustment`, what a subscription change billed at once (prorated seats, a
+/// plan or level change…); `usage_threshold`, usage billed early, past its threshold; `final`,
+/// what a subscription ended at once consumed after its period's own invoice.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum InvoiceType {
@@ -10,6 +14,7 @@ pub enum InvoiceType {
     OneOff,
     Adjustment,
     UsageThreshold,
+    Final,
     /// A value this version of the SDK does not know yet.
     Unknown(String),
 }
@@ -19,10 +24,11 @@ impl InvoiceType {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Recurring => "RECURRING",
-            Self::OneOff => "ONE_OFF",
-            Self::Adjustment => "ADJUSTMENT",
-            Self::UsageThreshold => "USAGE_THRESHOLD",
+            Self::Recurring => "recurring",
+            Self::OneOff => "one_off",
+            Self::Adjustment => "adjustment",
+            Self::UsageThreshold => "usage_threshold",
+            Self::Final => "final",
             Self::Unknown(value) => value,
         }
     }
@@ -31,10 +37,11 @@ impl InvoiceType {
 impl From<&str> for InvoiceType {
     fn from(value: &str) -> Self {
         match value {
-            "RECURRING" => Self::Recurring,
-            "ONE_OFF" => Self::OneOff,
-            "ADJUSTMENT" => Self::Adjustment,
-            "USAGE_THRESHOLD" => Self::UsageThreshold,
+            "recurring" => Self::Recurring,
+            "one_off" => Self::OneOff,
+            "adjustment" => Self::Adjustment,
+            "usage_threshold" => Self::UsageThreshold,
+            "final" => Self::Final,
             other => Self::Unknown(other.to_owned()),
         }
     }

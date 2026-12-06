@@ -1,16 +1,21 @@
 // this file is @generated
 
-/// A custom header sent with every delivery. A sensitive header never returns its
-/// value; `set` says whether it has one.
+/// A header sent with every delivery. A sensitive one never reads its value back: `set` says
+/// whether it has one.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct WebhookHeader {
+    /// The header's name, as sent.
     pub name: String,
 
+    /// Write-only: its value is stored encrypted and never read back.
     pub sensitive: bool,
 
+    /// Whether it has a value. A sensitive header without one keeps the endpoint from being
+    /// enabled (`needs_setup`).
     pub set: bool,
 
+    /// Its value; absent on a sensitive header.
     pub value: Option<String>,
 
     /// Properties this version of the SDK does not know, sent back as received.

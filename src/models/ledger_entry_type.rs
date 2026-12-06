@@ -3,6 +3,9 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// What moved the credit. `invoice_return` is given back by a voided invoice or a credit note;
+/// `credit_reversal` is removed by a credit note, by hand or by a reversed payment;
+/// `credit_reinstatement` is restored once a reversed payment is recovered.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum LedgerEntryType {
@@ -22,13 +25,13 @@ impl LedgerEntryType {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Credit => "CREDIT",
-            Self::InvoiceApplication => "INVOICE_APPLICATION",
-            Self::InvoiceReturn => "INVOICE_RETURN",
-            Self::CreditReversal => "CREDIT_REVERSAL",
-            Self::CreditReinstatement => "CREDIT_REINSTATEMENT",
-            Self::CreditExpiry => "CREDIT_EXPIRY",
-            Self::CreditRollover => "CREDIT_ROLLOVER",
+            Self::Credit => "credit",
+            Self::InvoiceApplication => "invoice_application",
+            Self::InvoiceReturn => "invoice_return",
+            Self::CreditReversal => "credit_reversal",
+            Self::CreditReinstatement => "credit_reinstatement",
+            Self::CreditExpiry => "credit_expiry",
+            Self::CreditRollover => "credit_rollover",
             Self::Unknown(value) => value,
         }
     }
@@ -37,13 +40,13 @@ impl LedgerEntryType {
 impl From<&str> for LedgerEntryType {
     fn from(value: &str) -> Self {
         match value {
-            "CREDIT" => Self::Credit,
-            "INVOICE_APPLICATION" => Self::InvoiceApplication,
-            "INVOICE_RETURN" => Self::InvoiceReturn,
-            "CREDIT_REVERSAL" => Self::CreditReversal,
-            "CREDIT_REINSTATEMENT" => Self::CreditReinstatement,
-            "CREDIT_EXPIRY" => Self::CreditExpiry,
-            "CREDIT_ROLLOVER" => Self::CreditRollover,
+            "credit" => Self::Credit,
+            "invoice_application" => Self::InvoiceApplication,
+            "invoice_return" => Self::InvoiceReturn,
+            "credit_reversal" => Self::CreditReversal,
+            "credit_reinstatement" => Self::CreditReinstatement,
+            "credit_expiry" => Self::CreditExpiry,
+            "credit_rollover" => Self::CreditRollover,
             other => Self::Unknown(other.to_owned()),
         }
     }

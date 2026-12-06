@@ -1,40 +1,23 @@
 // this file is @generated
-use super::{customer_id::CustomerId, event_id::EventId, event_type::EventType};
+use super::{event_id::EventId, wallet_balance_low_event_data::WalletBalanceLowEventData};
 
+/// The payload of `wallet.balance_low` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `WalletBalanceLowEventData`.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct WalletBalanceLowEvent {
-    /// The balance when it fell below `threshold`, in minor units: the wallet's `balance`, all
-    /// its credit on account net of the unbilled usage it pays, including credit that belongs to
-    /// a subscription or is limited to usage or products. Sent once per crossing, for the lowest
-    /// threshold crossed; it re-arms once the balance is back at the threshold. Because that
-    /// credit counts here and not in `wallet.depleted`, a wallet can be depleted without this
-    /// event firing.
-    pub balance: i64,
+    /// The version the payload is rendered at: the endpoint's `api_version` when the event was processed.
+    pub api_version: String,
 
-    /// The credit unit (its code) the amounts are in; absent for a currency.
-    pub credit_unit: Option<String>,
+    /// When the event was recorded.
+    pub created_at: chrono::DateTime<chrono::Utc>,
 
-    /// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-    pub credit_unit_precision: Option<i32>,
+    pub data: WalletBalanceLowEventData,
 
-    /// Absent when the amounts are in a credit unit.
-    pub currency: Option<String>,
-
-    pub customer_id: CustomerId,
-
-    /// The part of `balance` that pays any charge of any subscription: what automatic top-ups
-    /// refill and `wallet.depleted` watches. Absent on events recorded before it was reported.
-    pub shared_balance: Option<i64>,
-
-    /// The low-balance threshold crossed, in the same minor units.
-    pub threshold: i64,
-
+    /// The event's id, also its `webhook-id` header: the same on every retry and to every endpoint.
     pub id: EventId,
 
-    pub timestamp: chrono::DateTime<chrono::Utc>,
-
-    pub r#type: EventType,
+    /// The event type, which tells the payloads of `WebhookEvent` apart.
+    pub r#type: String,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -44,24 +27,17 @@ impl WalletBalanceLowEvent {
     /// Creates a value from its required fields.
     #[must_use]
     pub fn new(
-        balance: i64,
-        customer_id: impl Into<CustomerId>,
-        threshold: i64,
+        api_version: impl Into<String>,
+        created_at: chrono::DateTime<chrono::Utc>,
+        data: WalletBalanceLowEventData,
         id: impl Into<EventId>,
-        timestamp: chrono::DateTime<chrono::Utc>,
-        r#type: impl Into<EventType>,
     ) -> Self {
         Self {
-            balance,
-            credit_unit: None,
-            credit_unit_precision: None,
-            currency: None,
-            customer_id: customer_id.into(),
-            shared_balance: None,
-            threshold,
+            api_version: api_version.into(),
+            created_at,
+            data,
             id: id.into(),
-            timestamp,
-            r#type: r#type.into(),
+            r#type: "wallet.balance_low".into(),
             extra: serde_json::Map::new(),
         }
     }
@@ -70,28 +46,18 @@ impl WalletBalanceLowEvent {
 impl crate::models::codec::Decode for WalletBalanceLowEvent {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.required("balance")?;
-        let field_1 = fields.optional("credit_unit")?;
-        let field_2 = fields.optional("credit_unit_precision")?;
-        let field_3 = fields.optional("currency")?;
-        let field_4 = fields.required("customer_id")?;
-        let field_5 = fields.optional("shared_balance")?;
-        let field_6 = fields.required("threshold")?;
-        let field_7 = fields.required("id")?;
-        let field_8 = fields.required("timestamp")?;
-        let field_9 = fields.required("type")?;
+        let field_0 = fields.required("api_version")?;
+        let field_1 = fields.required("created_at")?;
+        let field_2 = fields.required("data")?;
+        let field_3 = fields.required("id")?;
+        let field_4 = fields.required("type")?;
         let rest = fields.rest()?;
         Ok(Self {
-            balance: field_0,
-            credit_unit: field_1,
-            credit_unit_precision: field_2,
-            currency: field_3,
-            customer_id: field_4,
-            shared_balance: field_5,
-            threshold: field_6,
-            id: field_7,
-            timestamp: field_8,
-            r#type: field_9,
+            api_version: field_0,
+            created_at: field_1,
+            data: field_2,
+            id: field_3,
+            r#type: field_4,
             extra: rest,
         })
     }
@@ -102,15 +68,10 @@ impl crate::models::codec::Encode for WalletBalanceLowEvent {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
-        out.put("balance", &self.balance)?;
-        crate::models::codec::put_some(out, "credit_unit", &self.credit_unit)?;
-        crate::models::codec::put_some(out, "credit_unit_precision", &self.credit_unit_precision)?;
-        crate::models::codec::put_some(out, "currency", &self.currency)?;
-        out.put("customer_id", &self.customer_id)?;
-        crate::models::codec::put_some(out, "shared_balance", &self.shared_balance)?;
-        out.put("threshold", &self.threshold)?;
+        out.put("api_version", &self.api_version)?;
+        out.put("created_at", &self.created_at)?;
+        out.put("data", &self.data)?;
         out.put("id", &self.id)?;
-        out.put("timestamp", &self.timestamp)?;
         out.put("type", &self.r#type)?;
         crate::models::codec::flatten(out, &self.extra)
     }

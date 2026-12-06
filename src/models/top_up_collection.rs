@@ -3,8 +3,8 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// How a top-up is paid: CHARGE a saved payment method now, or SEND_INVOICE and grant the credit
-/// once the invoice is paid.
+/// How a top-up is paid: `charge` a saved payment method now, or `send_invoice` and grant the
+/// credit once it is paid.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum TopUpCollection {
@@ -19,8 +19,8 @@ impl TopUpCollection {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Charge => "CHARGE",
-            Self::SendInvoice => "SEND_INVOICE",
+            Self::Charge => "charge",
+            Self::SendInvoice => "send_invoice",
             Self::Unknown(value) => value,
         }
     }
@@ -29,8 +29,8 @@ impl TopUpCollection {
 impl From<&str> for TopUpCollection {
     fn from(value: &str) -> Self {
         match value {
-            "CHARGE" => Self::Charge,
-            "SEND_INVOICE" => Self::SendInvoice,
+            "charge" => Self::Charge,
+            "send_invoice" => Self::SendInvoice,
             other => Self::Unknown(other.to_owned()),
         }
     }

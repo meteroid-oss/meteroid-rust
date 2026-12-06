@@ -3,6 +3,10 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// Whether automatic top-up charges: `active` charges at the threshold; `disabled` is turned
+/// off, its terms kept; `suspended` stopped after failed or reversed payments, a price increase
+/// or a change of the customer's currency, or until the customer confirms terms an operator
+/// changed.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum AutoTopUpStatus {
@@ -18,9 +22,9 @@ impl AutoTopUpStatus {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Active => "ACTIVE",
-            Self::Disabled => "DISABLED",
-            Self::Suspended => "SUSPENDED",
+            Self::Active => "active",
+            Self::Disabled => "disabled",
+            Self::Suspended => "suspended",
             Self::Unknown(value) => value,
         }
     }
@@ -29,9 +33,9 @@ impl AutoTopUpStatus {
 impl From<&str> for AutoTopUpStatus {
     fn from(value: &str) -> Self {
         match value {
-            "ACTIVE" => Self::Active,
-            "DISABLED" => Self::Disabled,
-            "SUSPENDED" => Self::Suspended,
+            "active" => Self::Active,
+            "disabled" => Self::Disabled,
+            "suspended" => Self::Suspended,
             other => Self::Unknown(other.to_owned()),
         }
     }

@@ -6,10 +6,10 @@ async fn list() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"data":[{"aggregation_type":"COUNT","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_25","name":"sample"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}"#,
+        r#"{"data":[{"aggregation":"mean","archived":true,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_42"},"filters":[{"op":"in","property":"sample","values":["sample"]}],"id":"billable_metric_id_23","name":"sample"}],"has_more":true,"next_cursor":"sample"}"#,
     );
     client.metrics().list(None).await.unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["GET /api/v1/metrics"]);
+    assert_eq!(*requests.lock().unwrap(), ["GET /api/v2/metrics"]);
 }
 
 #[tokio::test]
@@ -17,10 +17,17 @@ async fn create() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"aggregation_type":"LATEST","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_99","name":"sample","product_family_id":"product_family_id_1"}"#,
+        r#"{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}"#,
     );
-    client.metrics().create(decode::<meteroid_rs::models::CreateMetricRequest>(r#"{"aggregation_type":"LATEST","code":"sample","name":"sample","product_family_id":"product_family_id_40"}"#)).await.unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["POST /api/v1/metrics"]);
+    client
+        .metrics()
+        .create(
+            decode::<meteroid_rs::models::CreateMetric>(r#"{"aggregation":"max","name":"sample"}"#),
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(*requests.lock().unwrap(), ["POST /api/v2/metrics"]);
 }
 
 #[tokio::test]
@@ -28,10 +35,13 @@ async fn retrieve() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"aggregation_type":"LATEST","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_99","name":"sample","product_family_id":"product_family_id_1"}"#,
+        r#"{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}"#,
     );
-    client.metrics().retrieve("metric_id").await.unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["GET /api/v1/metrics/metric_id"]);
+    client.metrics().retrieve("id_or_code").await.unwrap();
+    assert_eq!(
+        *requests.lock().unwrap(),
+        ["GET /api/v2/metrics/id_or_code"]
+    );
 }
 
 #[tokio::test]
@@ -39,38 +49,73 @@ async fn update() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"aggregation_type":"LATEST","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_99","name":"sample","product_family_id":"product_family_id_1"}"#,
+        r#"{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}"#,
     );
     client
         .metrics()
         .update(
-            "metric_id",
-            decode::<meteroid_rs::models::UpdateMetricRequest>(r#"{}"#),
+            "id_or_code",
+            decode::<meteroid_rs::models::UpdateMetric>(r#"{}"#),
         )
         .await
         .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["PATCH /api/v1/metrics/metric_id"]
+        ["PATCH /api/v2/metrics/id_or_code"]
     );
 }
 
 #[tokio::test]
 async fn archive() {
-    let (client, requests) = mock(204, None, r#""#);
-    client.metrics().archive("metric_id").await.unwrap();
+    let (client, requests) = mock(
+        200,
+        Some("application/json"),
+        r#"{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}"#,
+    );
+    client.metrics().archive("id_or_code", None).await.unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["POST /api/v1/metrics/metric_id/archive"]
+        ["POST /api/v2/metrics/id_or_code/archive"]
+    );
+}
+
+#[tokio::test]
+async fn preview_attribution() {
+    let (client, requests) = mock(
+        200,
+        Some("application/json"),
+        r#"{"additive":false,"customer_subscriptions":"12345.6789","draft_invoices":-2147483648,"from":"2024-03-15T10:30:45.123+02:00","not_billed":"-0.000123","resource_subscriptions":"12345.6789","sampled":false,"sampled_customers":123456789,"until":"2023-12-31T23:59:59.999-05:30"}"#,
+    );
+    client
+        .metrics()
+        .preview_attribution(
+            "id_or_code",
+            decode::<meteroid_rs::models::PreviewAttribution>(
+                r#"{"attributed_to":{"type":"customer"}}"#,
+            ),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        *requests.lock().unwrap(),
+        ["POST /api/v2/metrics/id_or_code/attribution/preview"]
     );
 }
 
 #[tokio::test]
 async fn unarchive() {
-    let (client, requests) = mock(204, None, r#""#);
-    client.metrics().unarchive("metric_id").await.unwrap();
+    let (client, requests) = mock(
+        200,
+        Some("application/json"),
+        r#"{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}"#,
+    );
+    client
+        .metrics()
+        .unarchive("id_or_code", None)
+        .await
+        .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["POST /api/v1/metrics/metric_id/unarchive"]
+        ["POST /api/v2/metrics/id_or_code/unarchive"]
     );
 }

@@ -6,10 +6,10 @@ async fn list() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","id":"add_on_id_0","name":"sample","price_id":"price_id_47","product_id":"product_id_67","self_serviceable":false}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}"#,
+        r#"{"data":[{"archived":false,"charge":{"product":"sample"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"raise_to","feature":"sample","id":"entitlement_id_94","level":"resource_type","owner":{"id":"sample","type":"feature_everyone"},"updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"on"}}],"id":"add_on_id_78","name":"sample","self_serviceable":false}],"has_more":true,"next_cursor":"sample"}"#,
     );
     client.add_ons().list(None).await.unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["GET /api/v1/addons"]);
+    assert_eq!(*requests.lock().unwrap(), ["GET /api/v2/add-ons"]);
 }
 
 #[tokio::test]
@@ -17,16 +17,19 @@ async fn create() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"created_at":"2024-03-15T10:30:45.123+02:00","id":"add_on_id_90","name":"sample","price_id":"price_id_99","product_id":"product_id_90","self_serviceable":false}"#,
+        r#"{"archived":false,"charge":{"product":"sample"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"add_on_id_13","name":"sample","self_serviceable":true}"#,
     );
     client
         .add_ons()
-        .create(decode::<meteroid_rs::models::CreateAddOnRequest>(
-            r#"{"name":"sample","price_id":"price_id_47","product_id":"product_id_90"}"#,
-        ))
+        .create(
+            decode::<meteroid_rs::models::CreateAddOn>(
+                r#"{"charge":{"product":"sample"},"name":"sample"}"#,
+            ),
+            None,
+        )
         .await
         .unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["POST /api/v1/addons"]);
+    assert_eq!(*requests.lock().unwrap(), ["POST /api/v2/add-ons"]);
 }
 
 #[tokio::test]
@@ -34,10 +37,13 @@ async fn retrieve() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"created_at":"2024-03-15T10:30:45.123+02:00","id":"add_on_id_90","name":"sample","price_id":"price_id_99","product_id":"product_id_90","self_serviceable":false}"#,
+        r#"{"archived":false,"charge":{"product":"sample"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"add_on_id_13","name":"sample","self_serviceable":true}"#,
     );
-    client.add_ons().retrieve("addon_id").await.unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["GET /api/v1/addons/addon_id"]);
+    client.add_ons().retrieve("id_or_code").await.unwrap();
+    assert_eq!(
+        *requests.lock().unwrap(),
+        ["GET /api/v2/add-ons/id_or_code"]
+    );
 }
 
 #[tokio::test]
@@ -45,35 +51,50 @@ async fn update() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"created_at":"2024-03-15T10:30:45.123+02:00","id":"add_on_id_90","name":"sample","price_id":"price_id_99","product_id":"product_id_90","self_serviceable":false}"#,
+        r#"{"archived":false,"charge":{"product":"sample"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"add_on_id_13","name":"sample","self_serviceable":true}"#,
     );
     client
         .add_ons()
         .update(
-            "addon_id",
-            decode::<meteroid_rs::models::UpdateAddOnRequest>(r#"{}"#),
+            "id_or_code",
+            decode::<meteroid_rs::models::UpdateAddOn>(r#"{}"#),
         )
         .await
         .unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["PATCH /api/v1/addons/addon_id"]);
+    assert_eq!(
+        *requests.lock().unwrap(),
+        ["PATCH /api/v2/add-ons/id_or_code"]
+    );
 }
 
 #[tokio::test]
 async fn archive() {
-    let (client, requests) = mock(204, None, r#""#);
-    client.add_ons().archive("addon_id").await.unwrap();
+    let (client, requests) = mock(
+        200,
+        Some("application/json"),
+        r#"{"archived":false,"charge":{"product":"sample"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"add_on_id_13","name":"sample","self_serviceable":true}"#,
+    );
+    client.add_ons().archive("id_or_code", None).await.unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["POST /api/v1/addons/addon_id/archive"]
+        ["POST /api/v2/add-ons/id_or_code/archive"]
     );
 }
 
 #[tokio::test]
 async fn unarchive() {
-    let (client, requests) = mock(204, None, r#""#);
-    client.add_ons().unarchive("addon_id").await.unwrap();
+    let (client, requests) = mock(
+        200,
+        Some("application/json"),
+        r#"{"archived":false,"charge":{"product":"sample"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","entitlements":[{"created_at":"2024-03-15T10:30:45.123+02:00","effect":"set","feature":"sample","id":"entitlement_id_58","level":"resource_type","owner":{"id":"sample","type":"quote"},"updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"on"}}],"id":"add_on_id_13","name":"sample","self_serviceable":true}"#,
+    );
+    client
+        .add_ons()
+        .unarchive("id_or_code", None)
+        .await
+        .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["POST /api/v1/addons/addon_id/unarchive"]
+        ["POST /api/v2/add-ons/id_or_code/unarchive"]
     );
 }

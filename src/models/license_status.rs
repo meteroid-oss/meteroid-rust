@@ -3,6 +3,8 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// Where a license is: `pending`, issued and waiting for an installation to activate it with its
+/// activation code; `active`, in force; `revoked`, no longer renewed.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum LicenseStatus {
@@ -18,9 +20,9 @@ impl LicenseStatus {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Pending => "PENDING",
-            Self::Active => "ACTIVE",
-            Self::Revoked => "REVOKED",
+            Self::Pending => "pending",
+            Self::Active => "active",
+            Self::Revoked => "revoked",
             Self::Unknown(value) => value,
         }
     }
@@ -29,9 +31,9 @@ impl LicenseStatus {
 impl From<&str> for LicenseStatus {
     fn from(value: &str) -> Self {
         match value {
-            "PENDING" => Self::Pending,
-            "ACTIVE" => Self::Active,
-            "REVOKED" => Self::Revoked,
+            "pending" => Self::Pending,
+            "active" => Self::Active,
+            "revoked" => Self::Revoked,
             other => Self::Unknown(other.to_owned()),
         }
     }

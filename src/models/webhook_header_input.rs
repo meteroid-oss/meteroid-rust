@@ -1,13 +1,19 @@
 // this file is @generated
 
-/// A custom header to send with every delivery. A sensitive header is write-only:
-/// it is never returned, and on update sending it without a value keeps its value.
+/// A header to send with every delivery. A sensitive one is write-only; in a patch, one sent
+/// without a value keeps the value it has.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WebhookHeaderInput {
+    /// The header's name, unique ignoring case. Meteroid sets `webhook-*`, `svix-*`,
+    /// `proxy-*`, `content-type`, `user-agent` and the connection's headers (`host`,
+    /// `content-length`…): those are refused.
     pub name: String,
 
+    /// Write-only: its value is stored encrypted and never read back.
     pub sensitive: Option<bool>,
 
+    /// Its value, without a line break. Required, but on a sensitive header of a patch, where
+    /// leaving it out keeps the value it has.
     pub value: Option<Option<String>>,
 
     /// Properties this version of the SDK does not know, sent back as received.

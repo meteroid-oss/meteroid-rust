@@ -1,7 +1,7 @@
 // this file is @generated
 
-/// A limit counted from a credit balance: the credit in its unit the deciding subscription can
-/// spend, as the check read it.
+/// A limit counted from credits: the credit in its unit the deciding subscription can spend, as
+/// the check read it.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct CreditBalanceExplain {
@@ -15,7 +15,7 @@ pub struct CreditBalanceExplain {
     pub live: bool,
 
     /// Absent without a wallet in the unit, which reads 0.
-    pub wallet_id: Option<String>,
+    pub wallet: Option<String>,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -33,7 +33,7 @@ impl CreditBalanceExplain {
             as_of,
             balance,
             live,
-            wallet_id: None,
+            wallet: None,
             extra: serde_json::Map::new(),
         }
     }
@@ -45,13 +45,13 @@ impl crate::models::codec::Decode for CreditBalanceExplain {
         let field_0 = fields.required("as_of")?;
         let field_1 = fields.required("balance")?;
         let field_2 = fields.required("live")?;
-        let field_3 = fields.optional("wallet_id")?;
+        let field_3 = fields.optional("wallet")?;
         let rest = fields.rest()?;
         Ok(Self {
             as_of: field_0,
             balance: field_1,
             live: field_2,
-            wallet_id: field_3,
+            wallet: field_3,
             extra: rest,
         })
     }
@@ -65,7 +65,7 @@ impl crate::models::codec::Encode for CreditBalanceExplain {
         out.put("as_of", &self.as_of)?;
         out.put("balance", &self.balance)?;
         out.put("live", &self.live)?;
-        crate::models::codec::put_some(out, "wallet_id", &self.wallet_id)?;
+        crate::models::codec::put_some(out, "wallet", &self.wallet)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

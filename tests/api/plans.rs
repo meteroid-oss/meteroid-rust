@@ -2,46 +2,14 @@
 use crate::{decode, mock};
 
 #[tokio::test]
-async fn list_plan_version_entitlements() {
-    let (client, requests) = mock(
-        200,
-        Some("application/json"),
-        r#"{"data":[{"feature":{"code":"sample","id":"feature_id_53","name":"sample"},"value":{"type":"BOOLEAN","enabled":false}}]}"#,
-    );
-    client
-        .plans()
-        .list_plan_version_entitlements("plan_version_id")
-        .await
-        .unwrap();
-    assert_eq!(
-        *requests.lock().unwrap(),
-        ["GET /api/v1/plan-versions/plan_version_id/entitlements"]
-    );
-}
-
-#[tokio::test]
-async fn create_plan_version_entitlement() {
-    let (client, requests) = mock(
-        200,
-        Some("application/json"),
-        r#"{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"RAISE_TO","feature_id":"feature_id_67","id":"entitlement_id_0","level":"FEATURE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":true}}]}"#,
-    );
-    client.plans().create_plan_version_entitlement("plan_version_id", decode::<meteroid_rs::models::CreateEntitlementsRequest>(r#"{"entitlements":[{"feature_id":"feature_id_2","value":{"type":"BOOLEAN","enabled":true}}]}"#)).await.unwrap();
-    assert_eq!(
-        *requests.lock().unwrap(),
-        ["POST /api/v1/plan-versions/plan_version_id/entitlements"]
-    );
-}
-
-#[tokio::test]
 async fn list() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"data":[{"available_parameters":{},"created_at":"2024-03-15T10:30:45.123+02:00","currency":"TMT","id":"plan_id_25","name":"sample","net_terms":-2147483648,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_69","name":"sample"}],"product_family":{"id":"product_family_id_34","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":-123456789,"version_id":"plan_version_id_96"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}"#,
+        r#"{"data":[{"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","family":{"code":"sample","id":"product_family_id_60"},"has_draft":true,"id":"plan_id_25","listing":{"hide_price":true,"popular":false,"sales_led":false,"unlisted":true},"name":"sample","status":"archived","type":"standard"}],"has_more":true,"next_cursor":"sample"}"#,
     );
     client.plans().list(None).await.unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["GET /api/v1/plans"]);
+    assert_eq!(*requests.lock().unwrap(), ["GET /api/v2/plans"]);
 }
 
 #[tokio::test]
@@ -49,10 +17,17 @@ async fn create() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_32","name":"sample"}],"product_family":{"id":"product_family_id_38","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":2147483647,"version_id":"plan_version_id_60"}"#,
+        r#"{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","family":{"code":"sample","id":"product_family_id_24"},"has_draft":false,"id":"plan_id_40","listing":{"hide_price":true,"popular":true,"sales_led":false,"unlisted":true},"name":"sample","status":"archived","type":"standard"}"#,
     );
-    client.plans().create(decode::<meteroid_rs::models::CreatePlanRequest>(r#"{"components":[{"fee":{"type":"RATE","rates":[{"price":"-0.000123","term":"ANNUAL"}]},"name":"sample"}],"currency":"sample","name":"sample","plan_type":"CUSTOM","product_family_id":"product_family_id_90","status":"ARCHIVED"}"#)).await.unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["POST /api/v1/plans"]);
+    client
+        .plans()
+        .create(
+            decode::<meteroid_rs::models::CreatePlan>(r#"{"draft":{},"name":"sample"}"#),
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(*requests.lock().unwrap(), ["POST /api/v2/plans"]);
 }
 
 #[tokio::test]
@@ -60,21 +35,10 @@ async fn retrieve() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_32","name":"sample"}],"product_family":{"id":"product_family_id_38","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":2147483647,"version_id":"plan_version_id_60"}"#,
+        r#"{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","family":{"code":"sample","id":"product_family_id_24"},"has_draft":false,"id":"plan_id_40","listing":{"hide_price":true,"popular":true,"sales_led":false,"unlisted":true},"name":"sample","status":"archived","type":"standard"}"#,
     );
-    client.plans().retrieve("plan_id", None).await.unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["GET /api/v1/plans/plan_id"]);
-}
-
-#[tokio::test]
-async fn replace() {
-    let (client, requests) = mock(
-        200,
-        Some("application/json"),
-        r#"{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_32","name":"sample"}],"product_family":{"id":"product_family_id_38","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":2147483647,"version_id":"plan_version_id_60"}"#,
-    );
-    client.plans().replace("plan_id", decode::<meteroid_rs::models::ReplacePlanRequest>(r#"{"components":[{"fee":{"type":"RATE","rates":[{"price":"-0.000123","term":"ANNUAL"}]},"name":"sample"}],"currency":"sample","name":"sample"}"#)).await.unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["PUT /api/v1/plans/plan_id"]);
+    client.plans().retrieve("id_or_code", None).await.unwrap();
+    assert_eq!(*requests.lock().unwrap(), ["GET /api/v2/plans/id_or_code"]);
 }
 
 #[tokio::test]
@@ -82,49 +46,64 @@ async fn update() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_32","name":"sample"}],"product_family":{"id":"product_family_id_38","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":2147483647,"version_id":"plan_version_id_60"}"#,
+        r#"{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","family":{"code":"sample","id":"product_family_id_24"},"has_draft":false,"id":"plan_id_40","listing":{"hide_price":true,"popular":true,"sales_led":false,"unlisted":true},"name":"sample","status":"archived","type":"standard"}"#,
     );
     client
         .plans()
         .update(
-            "plan_id",
-            decode::<meteroid_rs::models::PatchPlanRequest>(r#"{}"#),
+            "id_or_code",
+            decode::<meteroid_rs::models::UpdatePlan>(r#"{}"#),
         )
         .await
         .unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["PATCH /api/v1/plans/plan_id"]);
+    assert_eq!(
+        *requests.lock().unwrap(),
+        ["PATCH /api/v2/plans/id_or_code"]
+    );
 }
 
 #[tokio::test]
 async fn archive() {
-    let (client, requests) = mock(204, None, r#""#);
-    client.plans().archive("plan_id").await.unwrap();
-    assert_eq!(
-        *requests.lock().unwrap(),
-        ["POST /api/v1/plans/plan_id/archive"]
-    );
-}
-
-#[tokio::test]
-async fn publish() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"available_parameters":{},"created_at":"2023-12-31T23:59:59.999-05:30","currency":"MMK","id":"plan_id_40","name":"sample","net_terms":2147483647,"plan_type":"CUSTOM","price_components":[{"id":"price_component_id_32","name":"sample"}],"product_family":{"id":"product_family_id_38","name":"sample"},"status":"DRAFT","tax_inclusive":false,"version":2147483647,"version_id":"plan_version_id_60"}"#,
+        r#"{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","family":{"code":"sample","id":"product_family_id_24"},"has_draft":false,"id":"plan_id_40","listing":{"hide_price":true,"popular":true,"sales_led":false,"unlisted":true},"name":"sample","status":"archived","type":"standard"}"#,
     );
-    client.plans().publish("plan_id").await.unwrap();
+    client.plans().archive("id_or_code", None).await.unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["POST /api/v1/plans/plan_id/publish"]
+        ["POST /api/v2/plans/id_or_code/archive"]
     );
 }
 
 #[tokio::test]
 async fn unarchive() {
-    let (client, requests) = mock(204, None, r#""#);
-    client.plans().unarchive("plan_id").await.unwrap();
+    let (client, requests) = mock(
+        200,
+        Some("application/json"),
+        r#"{"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","family":{"code":"sample","id":"product_family_id_24"},"has_draft":false,"id":"plan_id_40","listing":{"hide_price":true,"popular":true,"sales_led":false,"unlisted":true},"name":"sample","status":"archived","type":"standard"}"#,
+    );
+    client.plans().unarchive("id_or_code", None).await.unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["POST /api/v1/plans/plan_id/unarchive"]
+        ["POST /api/v2/plans/id_or_code/unarchive"]
+    );
+}
+
+#[tokio::test]
+async fn list_versions() {
+    let (client, requests) = mock(
+        200,
+        Some("application/json"),
+        r#"{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","currency":"sample","number":2147483647,"status":"draft"}],"has_more":true,"next_cursor":"sample"}"#,
+    );
+    client
+        .plans()
+        .list_versions("id_or_code", None)
+        .await
+        .unwrap();
+    assert_eq!(
+        *requests.lock().unwrap(),
+        ["GET /api/v2/plans/id_or_code/versions"]
     );
 }

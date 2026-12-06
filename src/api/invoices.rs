@@ -8,21 +8,35 @@ use crate::{error::Result, models::*, Configuration};
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct InvoicesListOptions {
-    /// Filter by customer ID or alias
-    pub customer_id: Option<String>,
-    /// The `subscription_id` query parameter.
-    pub subscription_id: Option<SubscriptionId>,
-    /// The `statuses` query parameter.
-    pub statuses: Option<Vec<InvoiceStatus>>,
-    /// Only invoices whose e-invoice was generated, or failed. Invoices from entities that
-    /// had not opted in carry no status and match neither.
-    pub einvoicing_status: Option<EInvoicingStatus>,
-    /// Sort order. Format: `column.direction`. Allowed columns: `invoice_number`, `customer_name`, `amount`, `invoice_date`, `status`, `payment_status`. Direction: `asc` or `desc`. Default: `invoice_date.desc`.
-    pub order_by: Option<String>,
-    /// Page number (0-indexed)
-    pub page: Option<i32>,
-    /// Number of items per page
-    pub per_page: Option<i32>,
+    /// Only this customer's: its id or external id.
+    pub customer: Option<String>,
+    /// Only this subscription's, by id or external id; with the consolidated invoices its drafts
+    /// were merged into.
+    pub subscription: Option<String>,
+    /// Only those in one of these statuses: repeat the parameter for several
+    /// (`?status=draft&status=finalized`).
+    pub status: Option<Vec<InvoiceStatus>>,
+    /// Only those in one of these payment statuses; repeat the parameter for several.
+    pub payment_status: Option<Vec<PaymentStatus>>,
+    /// ISO 4217, like `EUR`.
+    pub currency: Option<String>,
+    /// Only those finalized after this moment (RFC 3339).
+    pub issued_after: Option<chrono::DateTime<chrono::Utc>>,
+    /// Only those whose `updated_at` is after this moment (RFC 3339): created or changed since,
+    /// a draft's every edit included. A change can commit under a time earlier than one already
+    /// read: ask from the latest `updated_at` read minus 5 minutes, and skip what reads again
+    /// unchanged.
+    pub updated_after: Option<chrono::DateTime<chrono::Utc>>,
+    /// Only those created after this moment (RFC 3339).
+    pub created_after: Option<chrono::DateTime<chrono::Utc>>,
+    /// Only those created before this moment (RFC 3339).
+    pub created_before: Option<chrono::DateTime<chrono::Utc>>,
+    /// How many items, 1 to 100; 20 by default.
+    pub limit: Option<i32>,
+    /// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+    pub after: Option<String>,
+    /// `desc`, newest first (the default), or `asc`, oldest first.
+    pub order: Option<Order>,
 }
 
 impl InvoicesListOptions {
@@ -30,150 +44,411 @@ impl InvoicesListOptions {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            customer_id: None,
-            subscription_id: None,
-            statuses: None,
-            einvoicing_status: None,
-            order_by: None,
-            page: None,
-            per_page: None,
+            customer: None,
+            subscription: None,
+            status: None,
+            payment_status: None,
+            currency: None,
+            issued_after: None,
+            updated_after: None,
+            created_after: None,
+            created_before: None,
+            limit: None,
+            after: None,
+            order: None,
         }
     }
 
-    /// Sets the `customer_id` query parameter.
+    /// Sets the `customer` query parameter.
     #[must_use]
-    pub fn customer_id(mut self, customer_id: impl Into<String>) -> Self {
-        self.customer_id = Some(customer_id.into());
+    pub fn customer(mut self, customer: impl Into<String>) -> Self {
+        self.customer = Some(customer.into());
         self
     }
 
-    /// Sets the `customer_id` query parameter, or unsets it with `None`.
+    /// Sets the `customer` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_customer_id(mut self, customer_id: Option<String>) -> Self {
-        self.customer_id = customer_id;
+    pub fn maybe_customer(mut self, customer: Option<String>) -> Self {
+        self.customer = customer;
         self
     }
 
-    /// Sets the `subscription_id` query parameter.
+    /// Sets the `subscription` query parameter.
     #[must_use]
-    pub fn subscription_id(mut self, subscription_id: impl Into<SubscriptionId>) -> Self {
-        self.subscription_id = Some(subscription_id.into());
+    pub fn subscription(mut self, subscription: impl Into<String>) -> Self {
+        self.subscription = Some(subscription.into());
         self
     }
 
-    /// Sets the `subscription_id` query parameter, or unsets it with `None`.
+    /// Sets the `subscription` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_subscription_id(mut self, subscription_id: Option<SubscriptionId>) -> Self {
-        self.subscription_id = subscription_id;
+    pub fn maybe_subscription(mut self, subscription: Option<String>) -> Self {
+        self.subscription = subscription;
         self
     }
 
-    /// Sets the `statuses` query parameter.
+    /// Sets the `status` query parameter.
     #[must_use]
-    pub fn statuses(mut self, statuses: impl Into<Vec<InvoiceStatus>>) -> Self {
-        self.statuses = Some(statuses.into());
+    pub fn status(mut self, status: impl Into<Vec<InvoiceStatus>>) -> Self {
+        self.status = Some(status.into());
         self
     }
 
-    /// Sets the `statuses` query parameter, or unsets it with `None`.
+    /// Sets the `status` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_statuses(mut self, statuses: Option<Vec<InvoiceStatus>>) -> Self {
-        self.statuses = statuses;
+    pub fn maybe_status(mut self, status: Option<Vec<InvoiceStatus>>) -> Self {
+        self.status = status;
         self
     }
 
-    /// Sets the `einvoicing_status` query parameter.
+    /// Sets the `payment_status` query parameter.
     #[must_use]
-    pub fn einvoicing_status(mut self, einvoicing_status: impl Into<EInvoicingStatus>) -> Self {
-        self.einvoicing_status = Some(einvoicing_status.into());
+    pub fn payment_status(mut self, payment_status: impl Into<Vec<PaymentStatus>>) -> Self {
+        self.payment_status = Some(payment_status.into());
         self
     }
 
-    /// Sets the `einvoicing_status` query parameter, or unsets it with `None`.
+    /// Sets the `payment_status` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_einvoicing_status(mut self, einvoicing_status: Option<EInvoicingStatus>) -> Self {
-        self.einvoicing_status = einvoicing_status;
+    pub fn maybe_payment_status(mut self, payment_status: Option<Vec<PaymentStatus>>) -> Self {
+        self.payment_status = payment_status;
         self
     }
 
-    /// Sets the `order_by` query parameter.
+    /// Sets the `currency` query parameter.
     #[must_use]
-    pub fn order_by(mut self, order_by: impl Into<String>) -> Self {
-        self.order_by = Some(order_by.into());
+    pub fn currency(mut self, currency: impl Into<String>) -> Self {
+        self.currency = Some(currency.into());
         self
     }
 
-    /// Sets the `order_by` query parameter, or unsets it with `None`.
+    /// Sets the `currency` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_order_by(mut self, order_by: Option<String>) -> Self {
-        self.order_by = order_by;
+    pub fn maybe_currency(mut self, currency: Option<String>) -> Self {
+        self.currency = currency;
         self
     }
 
-    /// Sets the `page` query parameter.
+    /// Sets the `issued_after` query parameter.
     #[must_use]
-    pub fn page(mut self, page: impl Into<i32>) -> Self {
-        self.page = Some(page.into());
+    pub fn issued_after(mut self, issued_after: impl Into<chrono::DateTime<chrono::Utc>>) -> Self {
+        self.issued_after = Some(issued_after.into());
         self
     }
 
-    /// Sets the `page` query parameter, or unsets it with `None`.
+    /// Sets the `issued_after` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_page(mut self, page: Option<i32>) -> Self {
-        self.page = page;
+    pub fn maybe_issued_after(
+        mut self,
+        issued_after: Option<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.issued_after = issued_after;
         self
     }
 
-    /// Sets the `per_page` query parameter.
+    /// Sets the `updated_after` query parameter.
     #[must_use]
-    pub fn per_page(mut self, per_page: impl Into<i32>) -> Self {
-        self.per_page = Some(per_page.into());
+    pub fn updated_after(
+        mut self,
+        updated_after: impl Into<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.updated_after = Some(updated_after.into());
         self
     }
 
-    /// Sets the `per_page` query parameter, or unsets it with `None`.
+    /// Sets the `updated_after` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_per_page(mut self, per_page: Option<i32>) -> Self {
-        self.per_page = per_page;
+    pub fn maybe_updated_after(
+        mut self,
+        updated_after: Option<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.updated_after = updated_after;
+        self
+    }
+
+    /// Sets the `created_after` query parameter.
+    #[must_use]
+    pub fn created_after(
+        mut self,
+        created_after: impl Into<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_after = Some(created_after.into());
+        self
+    }
+
+    /// Sets the `created_after` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_created_after(
+        mut self,
+        created_after: Option<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_after = created_after;
+        self
+    }
+
+    /// Sets the `created_before` query parameter.
+    #[must_use]
+    pub fn created_before(
+        mut self,
+        created_before: impl Into<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_before = Some(created_before.into());
+        self
+    }
+
+    /// Sets the `created_before` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_created_before(
+        mut self,
+        created_before: Option<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_before = created_before;
+        self
+    }
+
+    /// Sets the `limit` query parameter.
+    #[must_use]
+    pub fn limit(mut self, limit: impl Into<i32>) -> Self {
+        self.limit = Some(limit.into());
+        self
+    }
+
+    /// Sets the `limit` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_limit(mut self, limit: Option<i32>) -> Self {
+        self.limit = limit;
+        self
+    }
+
+    /// Sets the `after` query parameter.
+    #[must_use]
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// Sets the `after` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_after(mut self, after: Option<String>) -> Self {
+        self.after = after;
+        self
+    }
+
+    /// Sets the `order` query parameter.
+    #[must_use]
+    pub fn order(mut self, order: impl Into<Order>) -> Self {
+        self.order = Some(order.into());
+        self
+    }
+
+    /// Sets the `order` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_order(mut self, order: Option<Order>) -> Self {
+        self.order = order;
         self
     }
 }
 
-/// Query and header parameters of [`Invoices::mark_paid`], built
+/// Query and header parameters of [`Invoices::create`], built
 /// with the required ones by [`new`](Self::new).
 #[derive(Clone, Debug)]
 #[non_exhaustive]
-pub struct InvoicesMarkPaidOptions {
-    /// Required; reuse it only to retry the same request
+pub struct InvoicesCreateOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
     pub idempotency_key: String,
+}
+
+impl InvoicesCreateOptions {
+    /// Options with the required parameters set.
+    #[must_use]
+    pub fn new(idempotency_key: impl Into<String>) -> Self {
+        Self {
+            idempotency_key: idempotency_key.into(),
+        }
+    }
+}
+
+/// Query and header parameters of [`Invoices::finalize`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct InvoicesFinalizeOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl InvoicesFinalizeOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`Invoices::mark_paid`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct InvoicesMarkPaidOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
 }
 
 impl InvoicesMarkPaidOptions {
-    /// Options with the required parameters set.
+    /// Options with no parameter set.
     #[must_use]
-    pub fn new(idempotency_key: impl Into<String>) -> Self {
+    pub fn new() -> Self {
         Self {
-            idempotency_key: idempotency_key.into(),
+            idempotency_key: None,
         }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
     }
 }
 
-/// Query and header parameters of [`Invoices::mark_uncollectible`], built
-/// with the required ones by [`new`](Self::new).
-#[derive(Clone, Debug)]
+/// Query and header parameters of [`Invoices::mark_uncollectible`].
+#[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct InvoicesMarkUncollectibleOptions {
-    /// Required; reuse it only to retry the same request
-    pub idempotency_key: String,
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
 }
 
 impl InvoicesMarkUncollectibleOptions {
-    /// Options with the required parameters set.
+    /// Options with no parameter set.
     #[must_use]
-    pub fn new(idempotency_key: impl Into<String>) -> Self {
+    pub fn new() -> Self {
         Self {
-            idempotency_key: idempotency_key.into(),
+            idempotency_key: None,
         }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`Invoices::refresh`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct InvoicesRefreshOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl InvoicesRefreshOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`Invoices::void`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct InvoicesVoidOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl InvoicesVoidOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
     }
 }
 
@@ -218,48 +493,62 @@ impl Invoices {
     fn list_request(
         &self,
         options: impl Into<Option<InvoicesListOptions>>,
-    ) -> crate::api::Call<crate::models::InvoiceListResponse> {
+    ) -> crate::api::Call<crate::models::InvoiceList> {
         let InvoicesListOptions {
-            customer_id,
-            subscription_id,
-            statuses,
-            einvoicing_status,
-            order_by,
-            page,
-            per_page,
+            customer,
+            subscription,
+            status,
+            payment_status,
+            currency,
+            issued_after,
+            updated_after,
+            created_after,
+            created_before,
+            limit,
+            after,
+            order,
         } = options.into().unwrap_or_default();
 
-        crate::request::Request::new(http::Method::GET, "/api/v1/invoices")
-            .with_optional_query_param("customer_id", customer_id)
-            .with_optional_query_param("subscription_id", subscription_id)
-            .with_optional_exploded_query_param("statuses", statuses)
-            .with_optional_query_param("einvoicing_status", einvoicing_status)
-            .with_optional_query_param("order_by", order_by)
-            .with_optional_query_param("page", page)
-            .with_optional_query_param("per_page", per_page)
+        crate::request::Request::new(http::Method::GET, "/api/v2/invoices")
+            .with_optional_query_param("customer", customer)
+            .with_optional_query_param("subscription", subscription)
+            .with_optional_exploded_query_param("status", status)
+            .with_optional_exploded_query_param("payment_status", payment_status)
+            .with_optional_query_param("currency", currency)
+            .with_optional_query_param("issued_after", issued_after)
+            .with_optional_query_param("updated_after", updated_after)
+            .with_optional_query_param("created_after", created_after)
+            .with_optional_query_param("created_before", created_before)
+            .with_optional_query_param("limit", limit)
+            .with_optional_query_param("after", after)
+            .with_optional_query_param("order", order)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// List invoices with optional filtering by customer, subscription, or status.
+    /// List invoices
     ///
-    /// `GET /api/v1/invoices`, a page at a time: awaiting the call gives the first
+    /// The tenant's invoices, newest first unless `order=asc`, paged by cursor, without what is read
+    /// on a single one (lines, payments, credit notes). An invoice merged into a consolidated one is listed under
+    /// its subscription only.
+    ///
+    /// `GET /api/v2/invoices`, a page at a time: awaiting the call gives the first
     /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
     /// [`Invoice`](crate::models::Invoice) across pages
     /// and [`pages`](crate::api::PageCall::pages) every page.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 422, 429, 500, 503).
     pub fn list(
         &self,
         options: impl Into<Option<InvoicesListOptions>>,
-    ) -> crate::api::PageCall<crate::models::InvoiceListResponse, crate::models::Invoice> {
+    ) -> crate::api::PageCall<crate::models::InvoiceList, crate::models::Invoice> {
         static WALK: crate::api::pagination::Walk<InvoicesListOptions> =
-            crate::api::pagination::Walk::Page {
-                first: 0,
-                get: |options| options.page.map(i64::from),
-                set: |options, position| options.page = i32::try_from(position).ok(),
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.after.clone(),
+                set: |options, cursor| options.after = Some(cursor),
+                before: None,
             };
         let this = self.clone();
         let call = move |options: InvoicesListOptions| this.list_request(options);
@@ -271,185 +560,253 @@ impl Invoices {
         )
     }
 
-    /// Get invoice
+    /// Create a one-off invoice
     ///
-    /// Retrieve a single invoice with its payment transactions.
+    /// An invoice written by hand to a customer, beside any subscription: its lines priced as
+    /// `quantity × unit_price`, each taxed at its `tax_rate`, totalled by the store as the dashboard's
+    /// editor prices them. A draft unless `status: finalized`, which issues it at once. An
+    /// `Idempotency-Key` is required: a retry never bills twice.
     ///
-    /// `GET /api/v1/invoices/{invoice_id}`.
+    /// `POST /api/v2/invoices`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
-    pub fn retrieve(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 409, 422, 429, 500, 503).
+    pub fn create(
         &self,
-        invoice_id: impl Into<crate::models::InvoiceId>,
+        create_invoice: crate::models::CreateInvoice,
+        options: InvoicesCreateOptions,
     ) -> crate::api::Call<crate::models::Invoice> {
-        crate::request::Request::new(http::Method::GET, "/api/v1/invoices/{invoice_id}")
-            .with_path_param(
-                "invoice_id",
-                Into::<crate::models::InvoiceId>::into(invoice_id),
-            )
+        let InvoicesCreateOptions { idempotency_key } = options;
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/invoices")
+            .with_header_param("Idempotency-Key", &idempotency_key)
+            .with_body_param(create_invoice)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Update invoice custom properties
+    /// Get an invoice
     ///
-    /// Merge custom property values onto an invoice (send a key with `null` to remove it).
-    /// Values are validated against the tenant's `INVOICE` property definitions. Allowed at any
-    /// status — custom properties are external workflow metadata and stay editable after the invoice
-    /// is finalized.
+    /// With its lines as they were billed (tiers, packages, dimension rates and levels as
+    /// sublines), its taxes, coupons, payments and credit notes. A draft reads as it would be issued
+    /// today.
     ///
-    /// `PATCH /api/v1/invoices/{invoice_id}/custom-properties`.
+    /// `GET /api/v2/invoices/{id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
-    pub fn update_custom_properties(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn retrieve(&self, id: &str) -> crate::api::Call<crate::models::Invoice> {
+        crate::request::Request::new(http::Method::GET, "/api/v2/invoices/{id}")
+            .with_path_param("id", id)
+            .with_options(&self.options)
+            .json(&self.cfg)
+    }
+
+    /// Update an invoice
+    ///
+    /// A JSON merge patch. Custom properties change at any status. On a draft, the lines, memo,
+    /// purchase order and due date change too: `lines` is the whole list, kept lines named by `id`,
+    /// each priced as `quantity × unit_price`. The draft then finalizes from these lines, no longer
+    /// from usage. Refused while a payment of the draft is in progress, and on a draft billing usage
+    /// in credits.
+    ///
+    /// `PATCH /api/v2/invoices/{id}`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn update(
         &self,
-        invoice_id: impl Into<crate::models::InvoiceId>,
-        invoice_custom_properties_request: crate::models::InvoiceCustomPropertiesRequest,
+        id: &str,
+        update_invoice: crate::models::UpdateInvoice,
     ) -> crate::api::Call<crate::models::Invoice> {
+        crate::request::Request::new(http::Method::PATCH, "/api/v2/invoices/{id}")
+            .with_path_param("id", id)
+            .with_body_param(update_invoice)
+            .with_options(&self.options)
+            .json(&self.cfg)
+    }
+
+    /// Finalize a draft
+    ///
+    /// Issues it now: priced a last time, numbered, dated, then sent and collected as its
+    /// subscription or customer says. Its PDF follows shortly (`files.pdf`).
+    ///
+    /// `POST /api/v2/invoices/{id}/finalize`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn finalize(
+        &self,
+        id: &str,
+        options: impl Into<Option<InvoicesFinalizeOptions>>,
+    ) -> crate::api::Call<crate::models::Invoice> {
+        let InvoicesFinalizeOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/invoices/{id}/finalize")
+            .with_path_param("id", id)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_options(&self.options)
+            .json(&self.cfg)
+    }
+
+    /// Mark an invoice paid
+    ///
+    /// Records the whole amount due as received outside Meteroid (a transfer, a check): the invoice
+    /// is paid. A part of it is recorded with `POST …/payments`.
+    ///
+    /// `POST /api/v2/invoices/{id}/mark-paid`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn mark_paid(
+        &self,
+        id: &str,
+        mark_paid: crate::models::MarkPaid,
+        options: impl Into<Option<InvoicesMarkPaidOptions>>,
+    ) -> crate::api::Call<crate::models::Invoice> {
+        let InvoicesMarkPaidOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/invoices/{id}/mark-paid")
+            .with_path_param("id", id)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_body_param(mark_paid)
+            .with_options(&self.options)
+            .json(&self.cfg)
+    }
+
+    /// Mark an invoice uncollectible
+    ///
+    /// Writes off an issued invoice and stops its reminders. Marking it again changes nothing.
+    ///
+    /// `POST /api/v2/invoices/{id}/mark-uncollectible`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn mark_uncollectible(
+        &self,
+        id: &str,
+        options: impl Into<Option<InvoicesMarkUncollectibleOptions>>,
+    ) -> crate::api::Call<crate::models::Invoice> {
+        let InvoicesMarkUncollectibleOptions { idempotency_key } =
+            options.into().unwrap_or_default();
+
         crate::request::Request::new(
-            http::Method::PATCH,
-            "/api/v1/invoices/{invoice_id}/custom-properties",
+            http::Method::POST,
+            "/api/v2/invoices/{id}/mark-uncollectible",
         )
-        .with_path_param(
-            "invoice_id",
-            Into::<crate::models::InvoiceId>::into(invoice_id),
-        )
-        .with_body_param(invoice_custom_properties_request)
+        .with_path_param("id", id)
+        .with_optional_header_param("Idempotency-Key", idempotency_key)
         .with_options(&self.options)
         .json(&self.cfg)
     }
 
-    /// Download invoice PDF
+    /// Issue a payment link
     ///
-    /// Download the PDF document for an invoice.
+    /// The hosted page where the customer pays an issued, unpaid invoice, as in its email and PDF.
+    /// Refused for a draft, void or written-off invoice (`invoice_not_finalized`), and for one
+    /// paid, carried forward or consolidated (`conflict`). Safe to retry: it returns the same link
+    /// while it lasts.
     ///
-    /// `GET /api/v1/invoices/{invoice_id}/download`.
+    /// `POST /api/v2/invoices/{id}/payment-link`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
-    pub fn download(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 429, 500, 503).
+    pub fn create_payment_link(
         &self,
-        invoice_id: impl Into<crate::models::InvoiceId>,
-    ) -> crate::api::Call<crate::api::BinaryResponse> {
-        crate::request::Request::new(http::Method::GET, "/api/v1/invoices/{invoice_id}/download")
-            .with_path_param(
-                "invoice_id",
-                Into::<crate::models::InvoiceId>::into(invoice_id),
-            )
+        id: &str,
+    ) -> crate::api::Call<crate::models::InvoicePaymentLink> {
+        crate::request::Request::new(http::Method::POST, "/api/v2/invoices/{id}/payment-link")
+            .with_path_param("id", id)
+            .with_options(&self.options)
+            .json(&self.cfg)
+    }
+
+    /// Download an invoice's PDF
+    ///
+    /// `404` until it is generated, shortly after the invoice is issued: see `files.pdf`.
+    ///
+    /// `GET /api/v2/invoices/{id}/pdf`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn download_pdf(&self, id: &str) -> crate::api::Call<crate::api::BinaryResponse> {
+        crate::request::Request::new(http::Method::GET, "/api/v2/invoices/{id}/pdf")
+            .with_path_param("id", id)
             .with_options(&self.options)
             .binary(&self.cfg)
     }
 
-    /// Mark an invoice as paid
+    /// Refresh a draft
     ///
-    /// Record an external payment for the entire remaining balance of a finalized invoice. The amount
-    /// must match the remaining balance.
+    /// Prices the draft again against the usage, credits, coupons and tax as they are now (drafts are
+    /// also refreshed in the background; this forces it, after late events for instance). Refused
+    /// while a payment of it is in progress, or once it is merged into a consolidated invoice.
     ///
-    /// `POST /api/v1/invoices/{invoice_id}/mark-paid`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503, other statuses).
-    pub fn mark_paid(
-        &self,
-        invoice_id: impl Into<crate::models::InvoiceId>,
-        record_invoice_payment_request: crate::models::RecordInvoicePaymentRequest,
-        options: InvoicesMarkPaidOptions,
-    ) -> crate::api::Call<crate::models::Transaction> {
-        let InvoicesMarkPaidOptions { idempotency_key } = options;
-
-        crate::request::Request::new(
-            http::Method::POST,
-            "/api/v1/invoices/{invoice_id}/mark-paid",
-        )
-        .with_path_param(
-            "invoice_id",
-            Into::<crate::models::InvoiceId>::into(invoice_id),
-        )
-        .with_header_param("Idempotency-Key", &idempotency_key)
-        .with_body_param(record_invoice_payment_request)
-        .with_options(&self.options)
-        .json(&self.cfg)
-    }
-
-    /// Mark an invoice as uncollectible
-    ///
-    /// Transition a finalized invoice to uncollectible and stop its payment reminders.
-    ///
-    /// `POST /api/v1/invoices/{invoice_id}/mark-uncollectible`.
+    /// `POST /api/v2/invoices/{id}/refresh`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503, other statuses).
-    pub fn mark_uncollectible(
-        &self,
-        invoice_id: impl Into<crate::models::InvoiceId>,
-        options: InvoicesMarkUncollectibleOptions,
-    ) -> crate::api::Call<()> {
-        let InvoicesMarkUncollectibleOptions { idempotency_key } = options;
-
-        crate::request::Request::new(
-            http::Method::POST,
-            "/api/v1/invoices/{invoice_id}/mark-uncollectible",
-        )
-        .with_path_param(
-            "invoice_id",
-            Into::<crate::models::InvoiceId>::into(invoice_id),
-        )
-        .with_header_param("Idempotency-Key", &idempotency_key)
-        .with_options(&self.options)
-        .empty(&self.cfg)
-    }
-
-    /// Refresh invoice
-    ///
-    /// Recompute a draft invoice against current usage, credits, coupons and tax, and return it.
-    /// Drafts are also refreshed periodically in the background; use this to force it, e.g. after
-    /// ingesting late events. Rejected while a payment for the invoice is in progress or when the
-    /// invoice was merged into a consolidated parent.
-    ///
-    /// `POST /api/v1/invoices/{invoice_id}/refresh`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
     pub fn refresh(
         &self,
-        invoice_id: impl Into<crate::models::InvoiceId>,
+        id: &str,
+        options: impl Into<Option<InvoicesRefreshOptions>>,
     ) -> crate::api::Call<crate::models::Invoice> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/invoices/{invoice_id}/refresh")
-            .with_path_param(
-                "invoice_id",
-                Into::<crate::models::InvoiceId>::into(invoice_id),
-            )
+        let InvoicesRefreshOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/invoices/{id}/refresh")
+            .with_path_param("id", id)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Download invoice e-invoice XML
+    /// Void an invoice
     ///
-    /// Download the structured e-invoice (EN 16931 XML) issued with an invoice. For
-    /// Factur-X the same XML is also embedded in the PDF.
+    /// Cancels an issued invoice: nothing more is collected on it, and what it billed is given back
+    /// as the store voids it (credit it granted lapses).
     ///
-    /// `GET /api/v1/invoices/{invoice_id}/xml`.
+    /// `POST /api/v2/invoices/{id}/void`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
-    pub fn download_xml(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn void(
         &self,
-        invoice_id: impl Into<crate::models::InvoiceId>,
-    ) -> crate::api::Call<crate::api::BinaryResponse> {
-        crate::request::Request::new(http::Method::GET, "/api/v1/invoices/{invoice_id}/xml")
-            .with_path_param(
-                "invoice_id",
-                Into::<crate::models::InvoiceId>::into(invoice_id),
-            )
+        id: &str,
+        options: impl Into<Option<InvoicesVoidOptions>>,
+    ) -> crate::api::Call<crate::models::Invoice> {
+        let InvoicesVoidOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/invoices/{id}/void")
+            .with_path_param("id", id)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_options(&self.options)
+            .json(&self.cfg)
+    }
+
+    /// Download an invoice's e-invoice
+    ///
+    /// The structured e-invoice (EN 16931 XML) issued with it; for Factur-X, the same XML is in the
+    /// PDF. `404` when e-invoicing is off or the invoice could not be issued as one: see
+    /// `einvoicing_status`.
+    ///
+    /// `GET /api/v2/invoices/{id}/xml`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn download_xml(&self, id: &str) -> crate::api::Call<crate::api::BinaryResponse> {
+        crate::request::Request::new(http::Method::GET, "/api/v2/invoices/{id}/xml")
+            .with_path_param("id", id)
             .with_options(&self.options)
             .binary(&self.cfg)
     }

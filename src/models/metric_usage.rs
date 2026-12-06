@@ -1,25 +1,35 @@
 // this file is @generated
-use super::{
-    billable_metric_id::BillableMetricId, grouped_usage::GroupedUsage, usage_cost::UsageCost,
-};
+use super::{metric_ref::MetricRef, usage_amount::UsageAmount, usage_group::UsageGroup};
 
+/// One metric's usage over the report's range.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct MetricUsage {
-    /// Beta: what the metric's usage adds so far to the subscription's next invoice, before
-    /// discounts and credits, per currency or credit unit; empty while it bills nothing, as during
-    /// a free trial or once cancelled.
-    pub costs: Option<Vec<UsageCost>>,
+    /// Beta, on a subscription's current period only: what the usage adds so far to its next
+    /// invoice, before discounts and credits; empty while it bills nothing (a free trial).
+    pub costs: Option<Vec<UsageAmount>>,
 
-    pub grouped_usage: Vec<GroupedUsage>,
+    /// The usage by the values of the metric's dimensions.
+    pub groups: Vec<UsageGroup>,
 
-    pub metric_code: String,
+    /// The metric.
+    pub metric: MetricRef,
 
-    pub metric_id: BillableMetricId,
+    /// The metric's name.
+    pub name: String,
 
-    pub metric_name: String,
+    /// Beta: what `costs` would reach at that pace, each usage window priced whole as its invoice
+    /// prices it (tiers and volumes included). Usage priced in credit counts its credits: the
+    /// money billed once the wallet runs out is not projected.
+    pub projected_costs: Option<Vec<UsageAmount>>,
 
-    pub total_value: rust_decimal::Decimal,
+    /// Beta, on a subscription's current period only: `quantity` at its pace so far, at the
+    /// period's end. Sums and counts grow linearly; max, latest, mean and unique counts stay as
+    /// they are. Absent until an hour and 5% of every usage window have elapsed.
+    pub projected_quantity: Option<rust_decimal::Decimal>,
+
+    /// The usage, aggregated as the metric aggregates.
+    pub quantity: rust_decimal::Decimal,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -29,19 +39,19 @@ impl MetricUsage {
     /// Creates a value from its required fields.
     #[must_use]
     pub fn new(
-        grouped_usage: Vec<GroupedUsage>,
-        metric_code: impl Into<String>,
-        metric_id: impl Into<BillableMetricId>,
-        metric_name: impl Into<String>,
-        total_value: rust_decimal::Decimal,
+        groups: Vec<UsageGroup>,
+        metric: MetricRef,
+        name: impl Into<String>,
+        quantity: rust_decimal::Decimal,
     ) -> Self {
         Self {
             costs: None,
-            grouped_usage,
-            metric_code: metric_code.into(),
-            metric_id: metric_id.into(),
-            metric_name: metric_name.into(),
-            total_value,
+            groups,
+            metric,
+            name: name.into(),
+            projected_costs: None,
+            projected_quantity: None,
+            quantity,
             extra: serde_json::Map::new(),
         }
     }
@@ -51,19 +61,21 @@ impl crate::models::codec::Decode for MetricUsage {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
         let field_0 = fields.optional("costs")?;
-        let field_1 = fields.required("grouped_usage")?;
-        let field_2 = fields.required("metric_code")?;
-        let field_3 = fields.required("metric_id")?;
-        let field_4 = fields.required("metric_name")?;
-        let field_5 = fields.required("total_value")?;
+        let field_1 = fields.required("groups")?;
+        let field_2 = fields.required("metric")?;
+        let field_3 = fields.required("name")?;
+        let field_4 = fields.optional("projected_costs")?;
+        let field_5 = fields.optional("projected_quantity")?;
+        let field_6 = fields.required("quantity")?;
         let rest = fields.rest()?;
         Ok(Self {
             costs: field_0,
-            grouped_usage: field_1,
-            metric_code: field_2,
-            metric_id: field_3,
-            metric_name: field_4,
-            total_value: field_5,
+            groups: field_1,
+            metric: field_2,
+            name: field_3,
+            projected_costs: field_4,
+            projected_quantity: field_5,
+            quantity: field_6,
             extra: rest,
         })
     }
@@ -75,11 +87,12 @@ impl crate::models::codec::Encode for MetricUsage {
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
         crate::models::codec::put_some(out, "costs", &self.costs)?;
-        out.put("grouped_usage", &self.grouped_usage)?;
-        out.put("metric_code", &self.metric_code)?;
-        out.put("metric_id", &self.metric_id)?;
-        out.put("metric_name", &self.metric_name)?;
-        out.put("total_value", &self.total_value)?;
+        out.put("groups", &self.groups)?;
+        out.put("metric", &self.metric)?;
+        out.put("name", &self.name)?;
+        crate::models::codec::put_some(out, "projected_costs", &self.projected_costs)?;
+        crate::models::codec::put_some(out, "projected_quantity", &self.projected_quantity)?;
+        out.put("quantity", &self.quantity)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

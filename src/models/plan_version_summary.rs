@@ -1,18 +1,23 @@
 // this file is @generated
-use super::{currency::Currency, plan_version_id::PlanVersionId};
+use super::version_status::VersionStatus;
 
+/// A version of a plan as listed, without its charges: read it whole with
+/// `GET /plans/{id_or_code}?version=<number>`.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct PlanVersionSummary {
+    /// When the version was first written, as a draft.
     pub created_at: chrono::DateTime<chrono::Utc>,
 
-    pub currency: Currency,
+    /// The version's default currency (ISO 4217). Unused for a plan that bills nothing (free,
+    /// or nothing priced): it is sold in every currency.
+    pub currency: String,
 
-    pub id: PlanVersionId,
+    /// 1 for the first version, counting up.
+    pub number: i32,
 
-    pub is_draft: bool,
-
-    pub version: i32,
+    /// Draft, active or superseded.
+    pub status: VersionStatus,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -23,17 +28,15 @@ impl PlanVersionSummary {
     #[must_use]
     pub fn new(
         created_at: chrono::DateTime<chrono::Utc>,
-        currency: impl Into<Currency>,
-        id: impl Into<PlanVersionId>,
-        is_draft: bool,
-        version: i32,
+        currency: impl Into<String>,
+        number: i32,
+        status: impl Into<VersionStatus>,
     ) -> Self {
         Self {
             created_at,
             currency: currency.into(),
-            id: id.into(),
-            is_draft,
-            version,
+            number,
+            status: status.into(),
             extra: serde_json::Map::new(),
         }
     }
@@ -44,16 +47,14 @@ impl crate::models::codec::Decode for PlanVersionSummary {
         let mut fields = crate::models::codec::Fields::new(object);
         let field_0 = fields.required("created_at")?;
         let field_1 = fields.required("currency")?;
-        let field_2 = fields.required("id")?;
-        let field_3 = fields.required("is_draft")?;
-        let field_4 = fields.required("version")?;
+        let field_2 = fields.required("number")?;
+        let field_3 = fields.required("status")?;
         let rest = fields.rest()?;
         Ok(Self {
             created_at: field_0,
             currency: field_1,
-            id: field_2,
-            is_draft: field_3,
-            version: field_4,
+            number: field_2,
+            status: field_3,
             extra: rest,
         })
     }
@@ -66,9 +67,8 @@ impl crate::models::codec::Encode for PlanVersionSummary {
     ) -> Result<(), crate::models::codec::Stop> {
         out.put("created_at", &self.created_at)?;
         out.put("currency", &self.currency)?;
-        out.put("id", &self.id)?;
-        out.put("is_draft", &self.is_draft)?;
-        out.put("version", &self.version)?;
+        out.put("number", &self.number)?;
+        out.put("status", &self.status)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

@@ -3,8 +3,8 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// Whether the structured e-invoice was produced with the accounting PDF. Absent when the
-/// invoicing entity had not opted in at the time the invoice was issued.
+/// Whether the structured e-invoice was produced with the PDF: `generated`, or `failed` when
+/// the document did not satisfy the standard (the PDF was issued all the same).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum EInvoicingStatus {
@@ -19,8 +19,8 @@ impl EInvoicingStatus {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Generated => "GENERATED",
-            Self::Failed => "FAILED",
+            Self::Generated => "generated",
+            Self::Failed => "failed",
             Self::Unknown(value) => value,
         }
     }
@@ -29,8 +29,8 @@ impl EInvoicingStatus {
 impl From<&str> for EInvoicingStatus {
     fn from(value: &str) -> Self {
         match value {
-            "GENERATED" => Self::Generated,
-            "FAILED" => Self::Failed,
+            "generated" => Self::Generated,
+            "failed" => Self::Failed,
             other => Self::Unknown(other.to_owned()),
         }
     }

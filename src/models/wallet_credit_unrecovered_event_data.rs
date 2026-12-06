@@ -1,52 +1,33 @@
 // this file is @generated
 use super::{
-    credit_note_id::CreditNoteId, customer_id::CustomerId, invoice_id::InvoiceId,
-    payment_transaction_id::PaymentTransactionId,
+    credit_note_ref::CreditNoteRef, customer_ref::CustomerRef, invoice_ref::InvoiceRef,
+    payment_transaction_id::PaymentTransactionId, wallet::Wallet,
 };
 
-/// Purchased credit was already spent when its money came back.
+/// Credit bought was spent when its money came back (a reversed payment, a refund): part of it
+/// could not be taken back. Amounts in minor units of the wallet.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct WalletCreditUnrecoveredEventData {
-    /// `PAYMENT_DISPUTED` (lost to a dispute or chargeback), `PAYMENT_REVERSED` (a failed
-    /// collection clawed back), `PAYMENT_REFUNDED` (a payment refunded without a credit note, at
-    /// the provider or as an overpayment, after the credit it backed was spent) or
-    /// `CREDIT_NOTE_REFUNDED`.
     pub cause: String,
 
-    /// The refund credit note that caused the loss; absent for a reversed payment.
-    pub credit_note_id: Option<CreditNoteId>,
+    pub credit_note: Option<CreditNoteRef>,
 
-    /// Unspent credit taken back from the wallet at the same time, in minor units.
     pub credit_taken_back: i64,
 
-    /// The credit unit (its code) the amounts are in; absent for a currency.
-    pub credit_unit: Option<String>,
-
-    /// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-    pub credit_unit_precision: Option<i32>,
-
-    /// Spent credit this event adds to the loss, in minor units. A failed collection reopens its
-    /// invoice, which collects it again; a dispute's loss stays unless the dispute is won.
-    /// `wallet.credit_recovered` reports what comes back.
     pub credit_unrecovered: i64,
 
-    /// The loss of this money flow (an invoice's payments, a credit note, or a payment) once
-    /// this event applies.
+    /// What stays unrecovered of this money, every notice of it counted.
     pub credit_unrecovered_total: i64,
 
-    /// Absent when the amounts are in a credit unit.
-    pub currency: Option<String>,
+    pub customer: CustomerRef,
 
-    pub customer_id: CustomerId,
+    pub invoice: Option<InvoiceRef>,
 
-    /// The invoice whose money bought the credit; absent for a payment no invoice took (a
-    /// plan-change payment kept as credit).
-    pub invoice_id: Option<InvoiceId>,
+    pub payment: Option<PaymentTransactionId>,
 
-    /// The payment whose reversal or reinstatement moved the loss; always set when `invoice_id`
-    /// is absent.
-    pub payment_id: Option<PaymentTransactionId>,
+    /// The wallet, as `GET /customers/{id}/wallets/{wallet}` reads it.
+    pub wallet: Wallet,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -60,20 +41,19 @@ impl WalletCreditUnrecoveredEventData {
         credit_taken_back: i64,
         credit_unrecovered: i64,
         credit_unrecovered_total: i64,
-        customer_id: impl Into<CustomerId>,
+        customer: CustomerRef,
+        wallet: Wallet,
     ) -> Self {
         Self {
             cause: cause.into(),
-            credit_note_id: None,
+            credit_note: None,
             credit_taken_back,
-            credit_unit: None,
-            credit_unit_precision: None,
             credit_unrecovered,
             credit_unrecovered_total,
-            currency: None,
-            customer_id: customer_id.into(),
-            invoice_id: None,
-            payment_id: None,
+            customer,
+            invoice: None,
+            payment: None,
+            wallet,
             extra: serde_json::Map::new(),
         }
     }
@@ -83,29 +63,25 @@ impl crate::models::codec::Decode for WalletCreditUnrecoveredEventData {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
         let field_0 = fields.required("cause")?;
-        let field_1 = fields.optional("credit_note_id")?;
+        let field_1 = fields.optional("credit_note")?;
         let field_2 = fields.required("credit_taken_back")?;
-        let field_3 = fields.optional("credit_unit")?;
-        let field_4 = fields.optional("credit_unit_precision")?;
-        let field_5 = fields.required("credit_unrecovered")?;
-        let field_6 = fields.required("credit_unrecovered_total")?;
-        let field_7 = fields.optional("currency")?;
-        let field_8 = fields.required("customer_id")?;
-        let field_9 = fields.optional("invoice_id")?;
-        let field_10 = fields.optional("payment_id")?;
+        let field_3 = fields.required("credit_unrecovered")?;
+        let field_4 = fields.required("credit_unrecovered_total")?;
+        let field_5 = fields.required("customer")?;
+        let field_6 = fields.optional("invoice")?;
+        let field_7 = fields.optional("payment")?;
+        let field_8 = fields.required("wallet")?;
         let rest = fields.rest()?;
         Ok(Self {
             cause: field_0,
-            credit_note_id: field_1,
+            credit_note: field_1,
             credit_taken_back: field_2,
-            credit_unit: field_3,
-            credit_unit_precision: field_4,
-            credit_unrecovered: field_5,
-            credit_unrecovered_total: field_6,
-            currency: field_7,
-            customer_id: field_8,
-            invoice_id: field_9,
-            payment_id: field_10,
+            credit_unrecovered: field_3,
+            credit_unrecovered_total: field_4,
+            customer: field_5,
+            invoice: field_6,
+            payment: field_7,
+            wallet: field_8,
             extra: rest,
         })
     }
@@ -117,16 +93,14 @@ impl crate::models::codec::Encode for WalletCreditUnrecoveredEventData {
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
         out.put("cause", &self.cause)?;
-        crate::models::codec::put_some(out, "credit_note_id", &self.credit_note_id)?;
+        crate::models::codec::put_some(out, "credit_note", &self.credit_note)?;
         out.put("credit_taken_back", &self.credit_taken_back)?;
-        crate::models::codec::put_some(out, "credit_unit", &self.credit_unit)?;
-        crate::models::codec::put_some(out, "credit_unit_precision", &self.credit_unit_precision)?;
         out.put("credit_unrecovered", &self.credit_unrecovered)?;
         out.put("credit_unrecovered_total", &self.credit_unrecovered_total)?;
-        crate::models::codec::put_some(out, "currency", &self.currency)?;
-        out.put("customer_id", &self.customer_id)?;
-        crate::models::codec::put_some(out, "invoice_id", &self.invoice_id)?;
-        crate::models::codec::put_some(out, "payment_id", &self.payment_id)?;
+        out.put("customer", &self.customer)?;
+        crate::models::codec::put_some(out, "invoice", &self.invoice)?;
+        crate::models::codec::put_some(out, "payment", &self.payment)?;
+        out.put("wallet", &self.wallet)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

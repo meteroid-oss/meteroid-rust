@@ -8,16 +8,24 @@ use crate::{error::Result, models::*, Configuration};
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct CustomersListOptions {
-    /// Sort order. Format: `column.direction`. Allowed columns: `name`, `email`, `alias`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-    pub order_by: Option<String>,
-    /// Page number (0-indexed)
-    pub page: Option<i32>,
-    /// Number of items per page
-    pub per_page: Option<i32>,
-    /// The `search` query parameter.
+    /// Matched anywhere in the name, the external id or the email, ignoring case.
     pub search: Option<String>,
-    /// Flattened into the list's query, a value reads as text: parsed from it.
-    pub archived: Option<bool>,
+    /// The archived customers too; `false` by default.
+    pub include_archived: Option<bool>,
+    /// Only those changed after this moment (RFC 3339), to sync changes since a last read. A
+    /// change can commit under a time earlier than one already read: ask from the latest
+    /// `updated_at` read minus 5 minutes, and skip what reads again unchanged.
+    pub updated_after: Option<chrono::DateTime<chrono::Utc>>,
+    /// Only those created after this moment (RFC 3339).
+    pub created_after: Option<chrono::DateTime<chrono::Utc>>,
+    /// Only those created before this moment (RFC 3339).
+    pub created_before: Option<chrono::DateTime<chrono::Utc>>,
+    /// How many items, 1 to 100; 20 by default.
+    pub limit: Option<i32>,
+    /// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+    pub after: Option<String>,
+    /// `desc`, newest first (the default), or `asc`, oldest first.
+    pub order: Option<Order>,
 }
 
 impl CustomersListOptions {
@@ -25,54 +33,15 @@ impl CustomersListOptions {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            order_by: None,
-            page: None,
-            per_page: None,
             search: None,
-            archived: None,
+            include_archived: None,
+            updated_after: None,
+            created_after: None,
+            created_before: None,
+            limit: None,
+            after: None,
+            order: None,
         }
-    }
-
-    /// Sets the `order_by` query parameter.
-    #[must_use]
-    pub fn order_by(mut self, order_by: impl Into<String>) -> Self {
-        self.order_by = Some(order_by.into());
-        self
-    }
-
-    /// Sets the `order_by` query parameter, or unsets it with `None`.
-    #[must_use]
-    pub fn maybe_order_by(mut self, order_by: Option<String>) -> Self {
-        self.order_by = order_by;
-        self
-    }
-
-    /// Sets the `page` query parameter.
-    #[must_use]
-    pub fn page(mut self, page: impl Into<i32>) -> Self {
-        self.page = Some(page.into());
-        self
-    }
-
-    /// Sets the `page` query parameter, or unsets it with `None`.
-    #[must_use]
-    pub fn maybe_page(mut self, page: Option<i32>) -> Self {
-        self.page = page;
-        self
-    }
-
-    /// Sets the `per_page` query parameter.
-    #[must_use]
-    pub fn per_page(mut self, per_page: impl Into<i32>) -> Self {
-        self.per_page = Some(per_page.into());
-        self
-    }
-
-    /// Sets the `per_page` query parameter, or unsets it with `None`.
-    #[must_use]
-    pub fn maybe_per_page(mut self, per_page: Option<i32>) -> Self {
-        self.per_page = per_page;
-        self
     }
 
     /// Sets the `search` query parameter.
@@ -89,72 +58,263 @@ impl CustomersListOptions {
         self
     }
 
-    /// Sets the `archived` query parameter.
+    /// Sets the `include_archived` query parameter.
     #[must_use]
-    pub fn archived(mut self, archived: impl Into<bool>) -> Self {
-        self.archived = Some(archived.into());
+    pub fn include_archived(mut self, include_archived: impl Into<bool>) -> Self {
+        self.include_archived = Some(include_archived.into());
         self
     }
 
-    /// Sets the `archived` query parameter, or unsets it with `None`.
+    /// Sets the `include_archived` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_archived(mut self, archived: Option<bool>) -> Self {
-        self.archived = archived;
+    pub fn maybe_include_archived(mut self, include_archived: Option<bool>) -> Self {
+        self.include_archived = include_archived;
+        self
+    }
+
+    /// Sets the `updated_after` query parameter.
+    #[must_use]
+    pub fn updated_after(
+        mut self,
+        updated_after: impl Into<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.updated_after = Some(updated_after.into());
+        self
+    }
+
+    /// Sets the `updated_after` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_updated_after(
+        mut self,
+        updated_after: Option<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.updated_after = updated_after;
+        self
+    }
+
+    /// Sets the `created_after` query parameter.
+    #[must_use]
+    pub fn created_after(
+        mut self,
+        created_after: impl Into<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_after = Some(created_after.into());
+        self
+    }
+
+    /// Sets the `created_after` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_created_after(
+        mut self,
+        created_after: Option<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_after = created_after;
+        self
+    }
+
+    /// Sets the `created_before` query parameter.
+    #[must_use]
+    pub fn created_before(
+        mut self,
+        created_before: impl Into<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_before = Some(created_before.into());
+        self
+    }
+
+    /// Sets the `created_before` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_created_before(
+        mut self,
+        created_before: Option<chrono::DateTime<chrono::Utc>>,
+    ) -> Self {
+        self.created_before = created_before;
+        self
+    }
+
+    /// Sets the `limit` query parameter.
+    #[must_use]
+    pub fn limit(mut self, limit: impl Into<i32>) -> Self {
+        self.limit = Some(limit.into());
+        self
+    }
+
+    /// Sets the `limit` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_limit(mut self, limit: Option<i32>) -> Self {
+        self.limit = limit;
+        self
+    }
+
+    /// Sets the `after` query parameter.
+    #[must_use]
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// Sets the `after` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_after(mut self, after: Option<String>) -> Self {
+        self.after = after;
+        self
+    }
+
+    /// Sets the `order` query parameter.
+    #[must_use]
+    pub fn order(mut self, order: impl Into<Order>) -> Self {
+        self.order = Some(order.into());
+        self
+    }
+
+    /// Sets the `order` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_order(mut self, order: Option<Order>) -> Self {
+        self.order = order;
         self
     }
 }
 
-/// Query and header parameters of [`Customers::list_entitlements`].
+/// Query and header parameters of [`Customers::create`].
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
-pub struct CustomersListEntitlementsOptions {
-    /// At most one resource, as `resources[<key>]=<value>`
-    pub resources: Option<std::collections::HashMap<String, String>>,
-    /// The `ETag` of a previous answer
-    pub if_none_match: Option<String>,
+pub struct CustomersCreateOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
 }
 
-impl CustomersListEntitlementsOptions {
+impl CustomersCreateOptions {
     /// Options with no parameter set.
     #[must_use]
     pub fn new() -> Self {
         Self {
-            resources: None,
-            if_none_match: None,
+            idempotency_key: None,
         }
     }
 
-    /// Sets the `resources` query parameter.
+    /// Sets the `Idempotency-Key` header parameter.
     #[must_use]
-    pub fn resources(
-        mut self,
-        resources: impl Into<std::collections::HashMap<String, String>>,
-    ) -> Self {
-        self.resources = Some(resources.into());
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
         self
     }
 
-    /// Sets the `resources` query parameter, or unsets it with `None`.
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_resources(
-        mut self,
-        resources: Option<std::collections::HashMap<String, String>>,
-    ) -> Self {
-        self.resources = resources;
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`Customers::archive`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CustomersArchiveOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl CustomersArchiveOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
         self
     }
 
-    /// Sets the `If-None-Match` header parameter.
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
     #[must_use]
-    pub fn if_none_match(mut self, if_none_match: impl Into<String>) -> Self {
-        self.if_none_match = Some(if_none_match.into());
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`Customers::create_portal_token`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CustomersCreatePortalTokenOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl CustomersCreatePortalTokenOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
         self
     }
 
-    /// Sets the `If-None-Match` header parameter, or unsets it with `None`.
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_if_none_match(mut self, if_none_match: Option<String>) -> Self {
-        self.if_none_match = if_none_match;
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`Customers::unarchive`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CustomersUnarchiveOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl CustomersUnarchiveOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
         self
     }
 }
@@ -191,47 +351,62 @@ impl Customers {
         self
     }
 
+    /// The payment methods API, with the options of this one.
+    #[must_use]
+    pub fn payment_methods(&self) -> super::CustomersPaymentMethods {
+        super::CustomersPaymentMethods::new(self.cfg.clone()).with_options(self.options.clone())
+    }
+
     fn list_request(
         &self,
         options: impl Into<Option<CustomersListOptions>>,
-    ) -> crate::api::Call<crate::models::CustomerListResponse> {
+    ) -> crate::api::Call<crate::models::CustomerList> {
         let CustomersListOptions {
-            order_by,
-            page,
-            per_page,
             search,
-            archived,
+            include_archived,
+            updated_after,
+            created_after,
+            created_before,
+            limit,
+            after,
+            order,
         } = options.into().unwrap_or_default();
 
-        crate::request::Request::new(http::Method::GET, "/api/v1/customers")
-            .with_optional_query_param("order_by", order_by)
-            .with_optional_query_param("page", page)
-            .with_optional_query_param("per_page", per_page)
+        crate::request::Request::new(http::Method::GET, "/api/v2/customers")
             .with_optional_query_param("search", search)
-            .with_optional_query_param("archived", archived)
+            .with_optional_query_param("include_archived", include_archived)
+            .with_optional_query_param("updated_after", updated_after)
+            .with_optional_query_param("created_after", created_after)
+            .with_optional_query_param("created_before", created_before)
+            .with_optional_query_param("limit", limit)
+            .with_optional_query_param("after", after)
+            .with_optional_query_param("order", order)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// List customers with optional pagination and search filtering.
+    /// List customers
     ///
-    /// `GET /api/v1/customers`, a page at a time: awaiting the call gives the first
+    /// The tenant's live customers, newest first unless `order=asc`, paged by cursor; the archived
+    /// ones too with `include_archived=true`.
+    ///
+    /// `GET /api/v2/customers`, a page at a time: awaiting the call gives the first
     /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
     /// [`Customer`](crate::models::Customer) across pages
     /// and [`pages`](crate::api::PageCall::pages) every page.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 422, 429, 500, 503).
     pub fn list(
         &self,
         options: impl Into<Option<CustomersListOptions>>,
-    ) -> crate::api::PageCall<crate::models::CustomerListResponse, crate::models::Customer> {
+    ) -> crate::api::PageCall<crate::models::CustomerList, crate::models::Customer> {
         static WALK: crate::api::pagination::Walk<CustomersListOptions> =
-            crate::api::pagination::Walk::Page {
-                first: 0,
-                get: |options| options.page.map(i64::from),
-                set: |options, position| options.page = i32::try_from(position).ok(),
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.after.clone(),
+                set: |options, cursor| options.after = Some(cursor),
+                before: None,
             };
         let this = self.clone();
         let call = move |options: CustomersListOptions| this.list_request(options);
@@ -243,168 +418,155 @@ impl Customers {
         )
     }
 
-    /// Create customer
+    /// Create a customer
     ///
-    /// `POST /api/v1/customers`.
+    /// Answers the customer created. A company needs a `name`; an individual a `first_name`, a
+    /// `last_name` and a billing country, its `name` made of them. `currency` is one of the
+    /// tenant's, else set by the customer's first subscription, invoice or wallet credit, and fixed
+    /// once it has one of them; the invoicing entity is the tenant's default unless `invoicing.entity` names
+    /// another. An `external_id` another customer has is refused (`409 code_taken` at `/external_id`).
+    /// With `signup`, the customer is subscribed to a product family's sign-up plan in the same
+    /// transaction: a plan that cannot sign it up refuses the customer too (`422` under `/signup`).
+    ///
+    /// `POST /api/v2/customers`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 409, 422, 429, 500, 503).
     pub fn create(
         &self,
-        customer_create_request: crate::models::CustomerCreateRequest,
+        create_customer: crate::models::CreateCustomer,
+        options: impl Into<Option<CustomersCreateOptions>>,
     ) -> crate::api::Call<crate::models::Customer> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/customers")
-            .with_body_param(customer_create_request)
+        let CustomersCreateOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/customers")
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_body_param(create_customer)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Get customer
+    /// Get a customer
     ///
-    /// Retrieve a single customer by ID or alias.
+    /// By id or external id; an archived one too.
     ///
-    /// `GET /api/v1/customers/{id_or_alias}`.
+    /// `GET /api/v2/customers/{id_or_external_id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
-    pub fn retrieve(&self, id_or_alias: &str) -> crate::api::Call<crate::models::Customer> {
-        crate::request::Request::new(http::Method::GET, "/api/v1/customers/{id_or_alias}")
-            .with_path_param("id_or_alias", id_or_alias)
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn retrieve(&self, id_or_external_id: &str) -> crate::api::Call<crate::models::Customer> {
+        crate::request::Request::new(http::Method::GET, "/api/v2/customers/{id_or_external_id}")
+            .with_path_param("id_or_external_id", id_or_external_id)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Update customer
+    /// Update a customer
     ///
-    /// `PUT /api/v1/customers/{id_or_alias}`.
+    /// A JSON merge patch of the customer as written (`POST /customers`): a field left out is
+    /// unchanged, `null` clears it, an object (an address, `tax`, `invoicing`,
+    /// `custom_properties`) is merged field by field and a list is replaced.
+    ///
+    /// `PATCH /api/v2/customers/{id_or_external_id}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
-    pub fn replace(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn update(
         &self,
-        id_or_alias: &str,
-        customer_update_request: crate::models::CustomerUpdateRequest,
+        id_or_external_id: &str,
+        update_customer: crate::models::UpdateCustomer,
     ) -> crate::api::Call<crate::models::Customer> {
-        crate::request::Request::new(http::Method::PUT, "/api/v1/customers/{id_or_alias}")
-            .with_path_param("id_or_alias", id_or_alias)
-            .with_body_param(customer_update_request)
+        crate::request::Request::new(http::Method::PATCH, "/api/v2/customers/{id_or_external_id}")
+            .with_path_param("id_or_external_id", id_or_external_id)
+            .with_body_param(update_customer)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
     /// Archive a customer
     ///
-    /// No linked entity will be deleted. You need to terminate all active subscriptions before archiving a customer, or the call will fail.
+    /// Nothing linked to it is deleted. A customer with a subscription that is active, in trial or
+    /// waiting for its activation is refused: cancel them first.
     ///
-    /// `DELETE /api/v1/customers/{id_or_alias}`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
-    pub fn archive(&self, id_or_alias: &str) -> crate::api::Call<()> {
-        crate::request::Request::new(http::Method::DELETE, "/api/v1/customers/{id_or_alias}")
-            .with_path_param("id_or_alias", id_or_alias)
-            .with_options(&self.options)
-            .empty(&self.cfg)
-    }
-
-    /// Patch customer
-    ///
-    /// Partially update a customer. Only provided fields will be updated.
-    ///
-    /// `PATCH /api/v1/customers/{id_or_alias}`.
+    /// `POST /api/v2/customers/{id_or_external_id}/archive`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
-    pub fn update(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn archive(
         &self,
-        id_or_alias: &str,
-        customer_patch_request: crate::models::CustomerPatchRequest,
+        id_or_external_id: &str,
+        options: impl Into<Option<CustomersArchiveOptions>>,
     ) -> crate::api::Call<crate::models::Customer> {
-        crate::request::Request::new(http::Method::PATCH, "/api/v1/customers/{id_or_alias}")
-            .with_path_param("id_or_alias", id_or_alias)
-            .with_body_param(customer_patch_request)
-            .with_options(&self.options)
-            .json(&self.cfg)
-    }
-
-    /// List customer entitlements
-    ///
-    /// Every feature with a row in force, with its levels: the customer, and the resource named by
-    /// `resources`, each with its value, usage and policy. The `ETag` header changes with the values, not the usage: send it
-    /// back as `If-None-Match` to get a 304 while nothing changed. A level whose usage cannot be read
-    /// has no `used`, and the warning `usage_unavailable`.
-    ///
-    /// `GET /api/v1/customers/{id_or_alias}/entitlements`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
-    pub fn list_entitlements(
-        &self,
-        id_or_alias: &str,
-        options: impl Into<Option<CustomersListEntitlementsOptions>>,
-    ) -> crate::api::Call<crate::models::EntitlementSnapshot> {
-        let CustomersListEntitlementsOptions {
-            resources,
-            if_none_match,
-        } = options.into().unwrap_or_default();
+        let CustomersArchiveOptions { idempotency_key } = options.into().unwrap_or_default();
 
         crate::request::Request::new(
-            http::Method::GET,
-            "/api/v1/customers/{id_or_alias}/entitlements",
+            http::Method::POST,
+            "/api/v2/customers/{id_or_external_id}/archive",
         )
-        .with_path_param("id_or_alias", id_or_alias)
-        .with_structured_query_param("resources", resources, true, true)
-        .with_optional_header_param("If-None-Match", if_none_match)
+        .with_path_param("id_or_external_id", id_or_external_id)
+        .with_optional_header_param("Idempotency-Key", idempotency_key)
         .with_options(&self.options)
         .json(&self.cfg)
     }
 
-    /// Generate a portal token for a customer
+    /// Issue a portal token
     ///
-    /// Generates an opaque token that grants access to the customer portal. A call may return the
-    /// token of an earlier call with the same scopes, with up to 10% less lifetime: rely on `expires_at`.
-    /// The token can be used to access invoices, payment methods, and other portal features.
+    /// A token opening the customer portal, or reading the customer's billing state from a browser
+    /// with the read scope. The body may be left out: a day, every scope.
     ///
-    /// `POST /api/v1/customers/{id_or_alias}/portal-token`.
+    /// `POST /api/v2/customers/{id_or_external_id}/portal-token`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
     pub fn create_portal_token(
         &self,
-        id_or_alias: &str,
-        customer_portal_token_request: crate::models::CustomerPortalTokenRequest,
-    ) -> crate::api::Call<crate::models::CustomerPortalTokenResponse> {
+        id_or_external_id: &str,
+        create_portal_token: crate::models::CreatePortalToken,
+        options: impl Into<Option<CustomersCreatePortalTokenOptions>>,
+    ) -> crate::api::Call<crate::models::PortalToken> {
+        let CustomersCreatePortalTokenOptions { idempotency_key } =
+            options.into().unwrap_or_default();
+
         crate::request::Request::new(
             http::Method::POST,
-            "/api/v1/customers/{id_or_alias}/portal-token",
+            "/api/v2/customers/{id_or_external_id}/portal-token",
         )
-        .with_path_param("id_or_alias", id_or_alias)
-        .with_body_param(customer_portal_token_request)
+        .with_path_param("id_or_external_id", id_or_external_id)
+        .with_optional_header_param("Idempotency-Key", idempotency_key)
+        .with_body_param(create_portal_token)
         .with_options(&self.options)
         .json(&self.cfg)
     }
 
     /// Restore an archived customer
     ///
-    /// `POST /api/v1/customers/{id_or_alias}/unarchive`.
+    /// Brings the customer back into lists and new uses, and answers it. Restoring a live customer
+    /// changes nothing.
+    ///
+    /// `POST /api/v2/customers/{id_or_external_id}/unarchive`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, 500, 503, other statuses).
-    pub fn unarchive(&self, id_or_alias: &str) -> crate::api::Call<()> {
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn unarchive(
+        &self,
+        id_or_external_id: &str,
+        options: impl Into<Option<CustomersUnarchiveOptions>>,
+    ) -> crate::api::Call<crate::models::Customer> {
+        let CustomersUnarchiveOptions { idempotency_key } = options.into().unwrap_or_default();
+
         crate::request::Request::new(
             http::Method::POST,
-            "/api/v1/customers/{id_or_alias}/unarchive",
+            "/api/v2/customers/{id_or_external_id}/unarchive",
         )
-        .with_path_param("id_or_alias", id_or_alias)
+        .with_path_param("id_or_external_id", id_or_external_id)
+        .with_optional_header_param("Idempotency-Key", idempotency_key)
         .with_options(&self.options)
-        .empty(&self.cfg)
+        .json(&self.cfg)
     }
 }

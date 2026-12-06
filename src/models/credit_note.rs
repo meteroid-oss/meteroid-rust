@@ -1,61 +1,96 @@
 // this file is @generated
 use super::{
-    credit_note_id::CreditNoteId, credit_note_status::CreditNoteStatus, credit_type::CreditType,
-    currency::Currency, customer_id::CustomerId, invoice_id::InvoiceId,
-    invoice_line_item::InvoiceLineItem, plan_version_id::PlanVersionId,
-    subscription_id::SubscriptionId, tax_breakdown_item::TaxBreakdownItem,
+    credit_note_id::CreditNoteId, credit_note_origin::CreditNoteOrigin,
+    credit_note_status::CreditNoteStatus, credit_note_type::CreditNoteType,
+    customer_ref::CustomerRef, document_customer::DocumentCustomer, document_files::DocumentFiles,
+    document_line::DocumentLine, document_tax::DocumentTax, e_invoicing_status::EInvoicingStatus,
+    invoice_ref::InvoiceRef, subscription_ref::SubscriptionRef,
 };
 
+/// A credit note, its amounts in minor units of its currency and negative, as it gives back.
+/// Lists carry what the note itself holds; `lines` are read on a single one.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct CreditNote {
+    /// When it was created.
     pub created_at: chrono::DateTime<chrono::Utc>,
 
-    pub credit_note_number: String,
+    /// Of the total, what went to the customer's credit balance (positive).
+    pub credited: i64,
 
-    pub credit_type: CreditType,
+    /// ISO 4217, its invoice's.
+    pub currency: String,
 
-    pub credited_amount_cents: i64,
+    /// Values of the tenant's credit note properties, by key.
+    pub custom_properties: std::collections::HashMap<String, serde_json::Value>,
 
-    pub currency: Currency,
+    /// The customer credited.
+    pub customer: CustomerRef,
 
-    /// User-defined custom property values, keyed by definition `key`.
-    pub custom_properties: serde_json::Value,
+    /// The customer as the note prints it.
+    pub customer_details: DocumentCustomer,
 
-    pub customer_id: CustomerId,
+    /// Of the total, the invoice's debt it cancelled (positive).
+    pub debt_cancelled: i64,
 
+    /// Whether the structured e-invoice was produced; none when e-invoicing was off.
+    pub einvoicing_status: Option<EInvoicingStatus>,
+
+    /// Which of its files (PDF, e-invoice XML) are ready to download.
+    pub files: DocumentFiles,
+
+    /// When it was issued.
     pub finalized_at: Option<chrono::DateTime<chrono::Utc>>,
 
+    /// The credit note's id.
     pub id: CreditNoteId,
 
-    pub invoice_id: InvoiceId,
+    /// The invoice it credits: `GET /api/v2/invoices/{id}`.
+    pub invoice: InvoiceRef,
 
-    pub invoice_number: String,
+    /// Its lines, as issued; read on a single note, absent from lists.
+    pub lines: Option<Vec<DocumentLine>>,
 
-    pub line_items: Vec<InvoiceLineItem>,
-
+    /// A note printed on it.
     pub memo: Option<String>,
 
-    pub plan_version_id: Option<PlanVersionId>,
+    /// Its number as printed.
+    pub number: String,
 
+    /// Who issued it, and why.
+    pub origin: CreditNoteOrigin,
+
+    /// Why it was issued.
     pub reason: Option<String>,
 
-    pub refunded_amount_cents: i64,
+    /// Of the total, what was refunded in money (positive).
+    pub refunded: i64,
 
+    /// Where it is.
     pub status: CreditNoteStatus,
 
-    pub subscription_id: Option<SubscriptionId>,
+    /// The subscription its invoice bills; absent for a one-off invoice's.
+    pub subscription: Option<SubscriptionRef>,
 
+    /// Before tax.
     pub subtotal: i64,
 
-    pub tax_amount: i64,
+    /// The tax given back.
+    pub tax: i64,
 
-    pub tax_breakdown: Vec<TaxBreakdownItem>,
+    /// Its tax, one entry per rate.
+    pub taxes: Vec<DocumentTax>,
 
+    /// `subtotal + tax`.
     pub total: i64,
 
+    /// How the credited amount goes back to the customer.
+    pub r#type: CreditNoteType,
+
+    /// When it last changed.
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 
+    /// When it was voided.
     pub voided_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Properties this version of the SDK does not know, sent back as received.
@@ -67,46 +102,51 @@ impl CreditNote {
     #[must_use]
     pub fn new(
         created_at: chrono::DateTime<chrono::Utc>,
-        credit_note_number: impl Into<String>,
-        credit_type: impl Into<CreditType>,
-        credited_amount_cents: i64,
-        currency: impl Into<Currency>,
-        custom_properties: serde_json::Value,
-        customer_id: impl Into<CustomerId>,
+        credited: i64,
+        currency: impl Into<String>,
+        custom_properties: std::collections::HashMap<String, serde_json::Value>,
+        customer: CustomerRef,
+        customer_details: DocumentCustomer,
+        debt_cancelled: i64,
+        files: DocumentFiles,
         id: impl Into<CreditNoteId>,
-        invoice_id: impl Into<InvoiceId>,
-        invoice_number: impl Into<String>,
-        line_items: Vec<InvoiceLineItem>,
-        refunded_amount_cents: i64,
+        invoice: InvoiceRef,
+        number: impl Into<String>,
+        origin: impl Into<CreditNoteOrigin>,
+        refunded: i64,
         status: impl Into<CreditNoteStatus>,
         subtotal: i64,
-        tax_amount: i64,
-        tax_breakdown: Vec<TaxBreakdownItem>,
+        tax: i64,
+        taxes: Vec<DocumentTax>,
         total: i64,
+        r#type: impl Into<CreditNoteType>,
     ) -> Self {
         Self {
             created_at,
-            credit_note_number: credit_note_number.into(),
-            credit_type: credit_type.into(),
-            credited_amount_cents,
+            credited,
             currency: currency.into(),
             custom_properties,
-            customer_id: customer_id.into(),
+            customer,
+            customer_details,
+            debt_cancelled,
+            einvoicing_status: None,
+            files,
             finalized_at: None,
             id: id.into(),
-            invoice_id: invoice_id.into(),
-            invoice_number: invoice_number.into(),
-            line_items,
+            invoice,
+            lines: None,
             memo: None,
-            plan_version_id: None,
+            number: number.into(),
+            origin: origin.into(),
             reason: None,
-            refunded_amount_cents,
+            refunded,
             status: status.into(),
-            subscription_id: None,
+            subscription: None,
             subtotal,
-            tax_amount,
-            tax_breakdown,
+            tax,
+            taxes,
             total,
+            r#type: r#type.into(),
             updated_at: None,
             voided_at: None,
             extra: serde_json::Map::new(),
@@ -118,55 +158,61 @@ impl crate::models::codec::Decode for CreditNote {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
         let field_0 = fields.required("created_at")?;
-        let field_1 = fields.required("credit_note_number")?;
-        let field_2 = fields.required("credit_type")?;
-        let field_3 = fields.required("credited_amount_cents")?;
-        let field_4 = fields.required("currency")?;
-        let field_5 = fields.required("custom_properties")?;
-        let field_6 = fields.required("customer_id")?;
-        let field_7 = fields.optional("finalized_at")?;
-        let field_8 = fields.required("id")?;
-        let field_9 = fields.required("invoice_id")?;
-        let field_10 = fields.required("invoice_number")?;
-        let field_11 = fields.required("line_items")?;
-        let field_12 = fields.optional("memo")?;
-        let field_13 = fields.optional("plan_version_id")?;
-        let field_14 = fields.optional("reason")?;
-        let field_15 = fields.required("refunded_amount_cents")?;
-        let field_16 = fields.required("status")?;
-        let field_17 = fields.optional("subscription_id")?;
-        let field_18 = fields.required("subtotal")?;
-        let field_19 = fields.required("tax_amount")?;
-        let field_20 = fields.required("tax_breakdown")?;
-        let field_21 = fields.required("total")?;
-        let field_22 = fields.optional("updated_at")?;
-        let field_23 = fields.optional("voided_at")?;
+        let field_1 = fields.required("credited")?;
+        let field_2 = fields.required("currency")?;
+        let field_3 = fields.required("custom_properties")?;
+        let field_4 = fields.required("customer")?;
+        let field_5 = fields.required("customer_details")?;
+        let field_6 = fields.required("debt_cancelled")?;
+        let field_7 = fields.optional("einvoicing_status")?;
+        let field_8 = fields.required("files")?;
+        let field_9 = fields.optional("finalized_at")?;
+        let field_10 = fields.required("id")?;
+        let field_11 = fields.required("invoice")?;
+        let field_12 = fields.optional("lines")?;
+        let field_13 = fields.optional("memo")?;
+        let field_14 = fields.required("number")?;
+        let field_15 = fields.required("origin")?;
+        let field_16 = fields.optional("reason")?;
+        let field_17 = fields.required("refunded")?;
+        let field_18 = fields.required("status")?;
+        let field_19 = fields.optional("subscription")?;
+        let field_20 = fields.required("subtotal")?;
+        let field_21 = fields.required("tax")?;
+        let field_22 = fields.required("taxes")?;
+        let field_23 = fields.required("total")?;
+        let field_24 = fields.required("type")?;
+        let field_25 = fields.optional("updated_at")?;
+        let field_26 = fields.optional("voided_at")?;
         let rest = fields.rest()?;
         Ok(Self {
             created_at: field_0,
-            credit_note_number: field_1,
-            credit_type: field_2,
-            credited_amount_cents: field_3,
-            currency: field_4,
-            custom_properties: field_5,
-            customer_id: field_6,
-            finalized_at: field_7,
-            id: field_8,
-            invoice_id: field_9,
-            invoice_number: field_10,
-            line_items: field_11,
-            memo: field_12,
-            plan_version_id: field_13,
-            reason: field_14,
-            refunded_amount_cents: field_15,
-            status: field_16,
-            subscription_id: field_17,
-            subtotal: field_18,
-            tax_amount: field_19,
-            tax_breakdown: field_20,
-            total: field_21,
-            updated_at: field_22,
-            voided_at: field_23,
+            credited: field_1,
+            currency: field_2,
+            custom_properties: field_3,
+            customer: field_4,
+            customer_details: field_5,
+            debt_cancelled: field_6,
+            einvoicing_status: field_7,
+            files: field_8,
+            finalized_at: field_9,
+            id: field_10,
+            invoice: field_11,
+            lines: field_12,
+            memo: field_13,
+            number: field_14,
+            origin: field_15,
+            reason: field_16,
+            refunded: field_17,
+            status: field_18,
+            subscription: field_19,
+            subtotal: field_20,
+            tax: field_21,
+            taxes: field_22,
+            total: field_23,
+            r#type: field_24,
+            updated_at: field_25,
+            voided_at: field_26,
             extra: rest,
         })
     }
@@ -178,27 +224,30 @@ impl crate::models::codec::Encode for CreditNote {
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
         out.put("created_at", &self.created_at)?;
-        out.put("credit_note_number", &self.credit_note_number)?;
-        out.put("credit_type", &self.credit_type)?;
-        out.put("credited_amount_cents", &self.credited_amount_cents)?;
+        out.put("credited", &self.credited)?;
         out.put("currency", &self.currency)?;
         out.put("custom_properties", &self.custom_properties)?;
-        out.put("customer_id", &self.customer_id)?;
+        out.put("customer", &self.customer)?;
+        out.put("customer_details", &self.customer_details)?;
+        out.put("debt_cancelled", &self.debt_cancelled)?;
+        crate::models::codec::put_some(out, "einvoicing_status", &self.einvoicing_status)?;
+        out.put("files", &self.files)?;
         crate::models::codec::put_some(out, "finalized_at", &self.finalized_at)?;
         out.put("id", &self.id)?;
-        out.put("invoice_id", &self.invoice_id)?;
-        out.put("invoice_number", &self.invoice_number)?;
-        out.put("line_items", &self.line_items)?;
+        out.put("invoice", &self.invoice)?;
+        crate::models::codec::put_some(out, "lines", &self.lines)?;
         crate::models::codec::put_some(out, "memo", &self.memo)?;
-        crate::models::codec::put_some(out, "plan_version_id", &self.plan_version_id)?;
+        out.put("number", &self.number)?;
+        out.put("origin", &self.origin)?;
         crate::models::codec::put_some(out, "reason", &self.reason)?;
-        out.put("refunded_amount_cents", &self.refunded_amount_cents)?;
+        out.put("refunded", &self.refunded)?;
         out.put("status", &self.status)?;
-        crate::models::codec::put_some(out, "subscription_id", &self.subscription_id)?;
+        crate::models::codec::put_some(out, "subscription", &self.subscription)?;
         out.put("subtotal", &self.subtotal)?;
-        out.put("tax_amount", &self.tax_amount)?;
-        out.put("tax_breakdown", &self.tax_breakdown)?;
+        out.put("tax", &self.tax)?;
+        out.put("taxes", &self.taxes)?;
         out.put("total", &self.total)?;
+        out.put("type", &self.r#type)?;
         crate::models::codec::put_some(out, "updated_at", &self.updated_at)?;
         crate::models::codec::put_some(out, "voided_at", &self.voided_at)?;
         crate::models::codec::flatten(out, &self.extra)

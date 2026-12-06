@@ -4,12 +4,16 @@
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct LicensingEndpoints {
+    /// Where an installation activates a license with its activation code.
     pub activate_url: String,
 
+    /// Where an installation reports usage events with its license credentials.
     pub events_url: String,
 
+    /// The JWKS of the signing keys, to verify licenses with.
     pub jwks_url: String,
 
+    /// Where an installation refreshes its license.
     pub refresh_url: String,
 
     /// Properties this version of the SDK does not know, sent back as received.

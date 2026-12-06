@@ -1,22 +1,25 @@
 // this file is @generated
-use super::usage_cost::UsageCost;
+use super::event_cost::EventCost;
 
+/// A usage event a metric read, as metering keeps it.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct UsageEvent {
-    /// The event's cost at the price in force, unrounded. Present for per-unit and matrix pricing
-    /// only: absent for tiered, volume, package and capacity pricing, whose price depends on the
-    /// whole period's usage, and for a metric whose unit conversion rounds.
-    pub cost: Option<UsageCost>,
+    /// Per-unit prices and rates by dimension only: absent for prices depending on the whole
+    /// period's usage, and for a metric whose unit conversion rounds.
+    pub cost: Option<EventCost>,
 
+    /// The id the event was ingested with.
     pub id: String,
 
+    /// Its properties, each value as text.
     pub properties: std::collections::HashMap<String, String>,
 
-    /// Billed units the event adds. Absent when the metric's aggregation cannot be split per
-    /// event, or when the event does not count towards the metric.
+    /// The billed units it adds; absent when the aggregation cannot be split per event, or the
+    /// event does not count.
     pub quantity: Option<rust_decimal::Decimal>,
 
+    /// When it happened: the `timestamp` it was ingested with.
     pub timestamp: chrono::DateTime<chrono::Utc>,
 
     /// Properties this version of the SDK does not know, sent back as received.

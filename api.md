@@ -11,7 +11,7 @@ awaited, a `Page` that dereferences to the body (`page.field`) and lists `page.i
 `AsyncRead`, `tokio::io::copy` streams it to a file. Models are
 in [`src/models`](src/models), and the options structs next to their resource.
 
-[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -19,31 +19,61 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.add_ons().list(options: impl Into<Option<AddOnsListOptions>>) -> PageCall<AddOnListResponse, AddOn>` | `GET /api/v1/addons` | [`AddOnListResponse`](src/models/add_on_list_response.rs) page of [`AddOn`](src/models/add_on.rs) |
-| `client.add_ons().create(create_add_on_request: CreateAddOnRequest) -> Call<AddOn>` | `POST /api/v1/addons` | [`AddOn`](src/models/add_on.rs) |
-| `client.add_ons().retrieve(addon_id: &str) -> Call<AddOn>` | `GET /api/v1/addons/{addon_id}` | [`AddOn`](src/models/add_on.rs) |
-| `client.add_ons().update(addon_id: &str, update_add_on_request: UpdateAddOnRequest) -> Call<AddOn>` | `PATCH /api/v1/addons/{addon_id}` | [`AddOn`](src/models/add_on.rs) |
-| `client.add_ons().archive(addon_id: &str) -> Call<()>` | `POST /api/v1/addons/{addon_id}/archive` | nothing |
-| `client.add_ons().unarchive(addon_id: &str) -> Call<()>` | `POST /api/v1/addons/{addon_id}/unarchive` | nothing |
+| `client.add_ons().list(options: impl Into<Option<AddOnsListOptions>>) -> PageCall<AddOnList, AddOn>` | `GET /api/v2/add-ons` | [`AddOnList`](src/models/add_on_list.rs) page of [`AddOn`](src/models/add_on.rs) |
+| `client.add_ons().create(create_add_on: CreateAddOn, options: impl Into<Option<AddOnsCreateOptions>>) -> Call<AddOn>` | `POST /api/v2/add-ons` | [`AddOn`](src/models/add_on.rs) |
+| `client.add_ons().retrieve(id_or_code: &str) -> Call<AddOn>` | `GET /api/v2/add-ons/{id_or_code}` | [`AddOn`](src/models/add_on.rs) |
+| `client.add_ons().update(id_or_code: &str, update_add_on: UpdateAddOn) -> Call<AddOn>` | `PATCH /api/v2/add-ons/{id_or_code}` | [`AddOn`](src/models/add_on.rs) |
+| `client.add_ons().archive(id_or_code: &str, options: impl Into<Option<AddOnsArchiveOptions>>) -> Call<AddOn>` | `POST /api/v2/add-ons/{id_or_code}/archive` | [`AddOn`](src/models/add_on.rs) |
+| `client.add_ons().unarchive(id_or_code: &str, options: impl Into<Option<AddOnsUnarchiveOptions>>) -> Call<AddOn>` | `POST /api/v2/add-ons/{id_or_code}/unarchive` | [`AddOn`](src/models/add_on.rs) |
 
-### Add ons entitlements
+## Adoption
 
-[`client.add_ons().entitlements()`](src/api/add_ons_entitlements.rs)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.add_ons().entitlements().list(addon_id: &str) -> Call<ResolvedEntitlementListResponse>` | `GET /api/v1/addons/{addon_id}/entitlements` | [`ResolvedEntitlementListResponse`](src/models/resolved_entitlement_list_response.rs) |
-| `client.add_ons().entitlements().create(addon_id: &str, create_entitlements_request: CreateEntitlementsRequest) -> Call<EntitlementListResponse>` | `POST /api/v1/addons/{addon_id}/entitlements` | [`EntitlementListResponse`](src/models/entitlement_list_response.rs) |
-
-## Batch jobs
-
-[`client.batch_jobs()`](src/api/batch_jobs.rs)
+[`client.adoption()`](src/api/adoption.rs)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.batch_jobs().list(options: impl Into<Option<BatchJobsListOptions>>) -> PageCall<BatchJobListResponse, BatchJobResponse>` | `GET /api/v1/batch-jobs` | [`BatchJobListResponse`](src/models/batch_job_list_response.rs) page of [`BatchJobResponse`](src/models/batch_job_response.rs) |
-| `client.batch_jobs().retrieve(batch_job_id: &str) -> Call<BatchJobDetailResponse>` | `GET /api/v1/batch-jobs/{batch_job_id}` | [`BatchJobDetailResponse`](src/models/batch_job_detail_response.rs) |
-| `client.batch_jobs().list_failures(batch_job_id: &str, options: impl Into<Option<BatchJobsListFailuresOptions>>) -> PageCall<BatchJobFailuresResponse, BatchJobItemFailureResponse>` | `GET /api/v1/batch-jobs/{batch_job_id}/failures` | [`BatchJobFailuresResponse`](src/models/batch_job_failures_response.rs) page of [`BatchJobItemFailureResponse`](src/models/batch_job_item_failure_response.rs) |
+| `client.adoption().list_accounts(options: impl Into<Option<AdoptionListAccountsOptions>>) -> PageCall<AdoptionAccountList, AdoptionAccount>` | `GET /api/v2/adoption/accounts` | [`AdoptionAccountList`](src/models/adoption_account_list.rs) page of [`AdoptionAccount`](src/models/adoption_account.rs) |
+| `client.adoption().retrieve(id_or_external_id: &str) -> Call<CustomerAdoption>` | `GET /api/v2/customers/{id_or_external_id}/adoption` | [`CustomerAdoption`](src/models/customer_adoption.rs) |
+| `client.adoption().report_milestone(id_or_external_id: &str, report_milestone: ReportMilestone, options: impl Into<Option<AdoptionReportMilestoneOptions>>) -> Call<ReportedMilestone>` | `POST /api/v2/customers/{id_or_external_id}/milestones` | [`ReportedMilestone`](src/models/reported_milestone.rs) |
+| `client.adoption().delete_milestone(id_or_external_id: &str, code: &str) -> Call<()>` | `DELETE /api/v2/customers/{id_or_external_id}/milestones/{code}` | nothing |
+
+## Cancellation flow
+
+[`client.cancellation_flow()`](src/api/cancellation_flow.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.cancellation_flow().accept_offer(id: &str, options: impl Into<Option<CancellationFlowAcceptOfferOptions>>) -> Call<RetentionOfferAccepted>` | `POST /api/v2/cancellation-sessions/{id}/accept` | [`RetentionOfferAccepted`](src/models/retention_offer_accepted.rs) |
+| `client.cancellation_flow().confirm(id: &str, options: impl Into<Option<CancellationFlowConfirmOptions>>) -> Call<CancellationConfirmed>` | `POST /api/v2/cancellation-sessions/{id}/confirm` | [`CancellationConfirmed`](src/models/cancellation_confirmed.rs) |
+| `client.cancellation_flow().submit_reason(id: &str, cancellation_reason_input: CancellationReasonInput, options: impl Into<Option<CancellationFlowSubmitReasonOptions>>) -> Call<CancellationReasonRecorded>` | `POST /api/v2/cancellation-sessions/{id}/reason` | [`CancellationReasonRecorded`](src/models/cancellation_reason_recorded.rs) |
+| `client.cancellation_flow().retrieve_settings() -> Call<RetentionSettings>` | `GET /api/v2/retention-settings` | [`RetentionSettings`](src/models/retention_settings.rs) |
+| `client.cancellation_flow().update_settings(update_retention_settings: UpdateRetentionSettings) -> Call<RetentionSettings>` | `PATCH /api/v2/retention-settings` | [`RetentionSettings`](src/models/retention_settings.rs) |
+| `client.cancellation_flow().start(id_or_external_id: &str, options: impl Into<Option<CancellationFlowStartOptions>>) -> Call<CancellationSession>` | `POST /api/v2/subscriptions/{id_or_external_id}/cancellation-flow` | [`CancellationSession`](src/models/cancellation_session.rs) |
+
+### Cancellation flow retention offers
+
+[`client.cancellation_flow().retention_offers()`](src/api/cancellation_flow_retention_offers.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.cancellation_flow().retention_offers().list(options: impl Into<Option<CancellationFlowRetentionOffersListOptions>>) -> Call<RetentionOfferList>` | `GET /api/v2/retention-offers` | [`RetentionOfferList`](src/models/retention_offer_list.rs) |
+| `client.cancellation_flow().retention_offers().create(create_retention_offer: CreateRetentionOffer, options: impl Into<Option<CancellationFlowRetentionOffersCreateOptions>>) -> Call<RetentionOfferDefinition>` | `POST /api/v2/retention-offers` | [`RetentionOfferDefinition`](src/models/retention_offer_definition.rs) |
+| `client.cancellation_flow().retention_offers().retrieve(id: &str) -> Call<RetentionOfferDefinition>` | `GET /api/v2/retention-offers/{id}` | [`RetentionOfferDefinition`](src/models/retention_offer_definition.rs) |
+| `client.cancellation_flow().retention_offers().update(id: &str, update_retention_offer: UpdateRetentionOffer) -> Call<RetentionOfferDefinition>` | `PATCH /api/v2/retention-offers/{id}` | [`RetentionOfferDefinition`](src/models/retention_offer_definition.rs) |
+| `client.cancellation_flow().retention_offers().archive(id: &str, options: impl Into<Option<CancellationFlowRetentionOffersArchiveOptions>>) -> Call<RetentionOfferDefinition>` | `POST /api/v2/retention-offers/{id}/archive` | [`RetentionOfferDefinition`](src/models/retention_offer_definition.rs) |
+
+### Cancellation flow retention reasons
+
+[`client.cancellation_flow().retention_reasons()`](src/api/cancellation_flow_retention_reasons.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.cancellation_flow().retention_reasons().list(options: impl Into<Option<CancellationFlowRetentionReasonsListOptions>>) -> Call<RetentionReasonList>` | `GET /api/v2/retention-reasons` | [`RetentionReasonList`](src/models/retention_reason_list.rs) |
+| `client.cancellation_flow().retention_reasons().create(create_retention_reason: CreateRetentionReason, options: impl Into<Option<CancellationFlowRetentionReasonsCreateOptions>>) -> Call<RetentionReason>` | `POST /api/v2/retention-reasons` | [`RetentionReason`](src/models/retention_reason.rs) |
+| `client.cancellation_flow().retention_reasons().reorder(reorder_retention_reasons: ReorderRetentionReasons, options: impl Into<Option<CancellationFlowRetentionReasonsReorderOptions>>) -> Call<RetentionReasonList>` | `POST /api/v2/retention-reasons/reorder` | [`RetentionReasonList`](src/models/retention_reason_list.rs) |
+| `client.cancellation_flow().retention_reasons().retrieve(id: &str) -> Call<RetentionReason>` | `GET /api/v2/retention-reasons/{id}` | [`RetentionReason`](src/models/retention_reason.rs) |
+| `client.cancellation_flow().retention_reasons().update(id: &str, update_retention_reason: UpdateRetentionReason) -> Call<RetentionReason>` | `PATCH /api/v2/retention-reasons/{id}` | [`RetentionReason`](src/models/retention_reason.rs) |
+| `client.cancellation_flow().retention_reasons().archive(id: &str, options: impl Into<Option<CancellationFlowRetentionReasonsArchiveOptions>>) -> Call<RetentionReason>` | `POST /api/v2/retention-reasons/{id}/archive` | [`RetentionReason`](src/models/retention_reason.rs) |
 
 ## Checkout sessions
 
@@ -51,30 +81,23 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.checkout_sessions().list(options: impl Into<Option<CheckoutSessionsListOptions>>) -> Call<ListCheckoutSessionsResponse>` | `GET /api/v1/checkout-sessions` | [`ListCheckoutSessionsResponse`](src/models/list_checkout_sessions_response.rs) |
-| `client.checkout_sessions().create(create_checkout_session_request: CreateCheckoutSessionRequest) -> Call<CreateCheckoutSessionResponse>` | `POST /api/v1/checkout-sessions` | [`CreateCheckoutSessionResponse`](src/models/create_checkout_session_response.rs) |
-| `client.checkout_sessions().retrieve(id: &str) -> Call<GetCheckoutSessionResponse>` | `GET /api/v1/checkout-sessions/{id}` | [`GetCheckoutSessionResponse`](src/models/get_checkout_session_response.rs) |
-| `client.checkout_sessions().cancel(id: &str) -> Call<CancelCheckoutSessionResponse>` | `POST /api/v1/checkout-sessions/{id}/cancel` | [`CancelCheckoutSessionResponse`](src/models/cancel_checkout_session_response.rs) |
+| `client.checkout_sessions().list(options: impl Into<Option<CheckoutSessionsListOptions>>) -> PageCall<CheckoutSessionList, CheckoutSession>` | `GET /api/v2/checkout-sessions` | [`CheckoutSessionList`](src/models/checkout_session_list.rs) page of [`CheckoutSession`](src/models/checkout_session.rs) |
+| `client.checkout_sessions().create(create_checkout_session: CreateCheckoutSession, options: impl Into<Option<CheckoutSessionsCreateOptions>>) -> Call<CheckoutSession>` | `POST /api/v2/checkout-sessions` | [`CheckoutSession`](src/models/checkout_session.rs) |
+| `client.checkout_sessions().retrieve(id: &str) -> Call<CheckoutSession>` | `GET /api/v2/checkout-sessions/{id}` | [`CheckoutSession`](src/models/checkout_session.rs) |
+| `client.checkout_sessions().cancel(id: &str, options: impl Into<Option<CheckoutSessionsCancelOptions>>) -> Call<CheckoutSession>` | `POST /api/v2/checkout-sessions/{id}/cancel` | [`CheckoutSession`](src/models/checkout_session.rs) |
+| `client.checkout_sessions().complete(id: &str, options: impl Into<Option<CheckoutSessionsCompleteOptions>>) -> Call<CheckoutSession>` | `POST /api/v2/checkout-sessions/{id}/complete` | [`CheckoutSession`](src/models/checkout_session.rs) |
 
-## Checks
+## Connected accounts
 
-[`client.checks()`](src/api/checks.rs)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.checks().check_entitlement(id_or_alias: &str, feature_id_or_code: &str, options: impl Into<Option<ChecksCheckEntitlementOptions>>) -> Call<EntitlementCheck>` (beta) | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](src/models/entitlement_check.rs) |
-
-## Connect
-
-[`client.connect()`](src/api/connect.rs)
+[`client.connected_accounts()`](src/api/connected_accounts.rs)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.connect().list_connected_accounts() -> Call<ConnectedAccountsResponse>` | `GET /api/v1/connected-accounts` | [`ConnectedAccountsResponse`](src/models/connected_accounts_response.rs) |
-| `client.connect().create_connected_account(create_connected_account_request: CreateConnectedAccountRequest) -> Call<CreateConnectedAccountResponse>` | `POST /api/v1/connected-accounts` | [`CreateConnectedAccountResponse`](src/models/create_connected_account_response.rs) |
-| `client.connect().retrieve_connected_account(id: &str) -> Call<ConnectedAccount>` | `GET /api/v1/connected-accounts/{id}` | [`ConnectedAccount`](src/models/connected_account.rs) |
-| `client.connect().disconnect_account(id: &str) -> Call<()>` | `DELETE /api/v1/connected-accounts/{id}` | nothing |
-| `client.connect().create_onboarding_link(id: &str, create_onboarding_link_request: CreateOnboardingLinkRequest) -> Call<OnboardingLinkResponse>` | `POST /api/v1/connected-accounts/{id}/onboarding` | [`OnboardingLinkResponse`](src/models/onboarding_link_response.rs) |
+| `client.connected_accounts().list(options: impl Into<Option<ConnectedAccountsListOptions>>) -> PageCall<ConnectedAccountList, ConnectedAccount>` | `GET /api/v2/connected-accounts` | [`ConnectedAccountList`](src/models/connected_account_list.rs) page of [`ConnectedAccount`](src/models/connected_account.rs) |
+| `client.connected_accounts().create(create_connected_account: CreateConnectedAccount, options: impl Into<Option<ConnectedAccountsCreateOptions>>) -> Call<CreatedConnectedAccount>` | `POST /api/v2/connected-accounts` | [`CreatedConnectedAccount`](src/models/created_connected_account.rs) |
+| `client.connected_accounts().retrieve(id: &str) -> Call<ConnectedAccount>` | `GET /api/v2/connected-accounts/{id}` | [`ConnectedAccount`](src/models/connected_account.rs) |
+| `client.connected_accounts().disconnect(id: &str) -> Call<()>` | `DELETE /api/v2/connected-accounts/{id}` | nothing |
+| `client.connected_accounts().create_onboarding_link(id: &str, create_onboarding_link: CreateOnboardingLink, options: impl Into<Option<ConnectedAccountsCreateOnboardingLinkOptions>>) -> Call<OnboardingLink>` | `POST /api/v2/connected-accounts/{id}/onboarding-links` | [`OnboardingLink`](src/models/onboarding_link.rs) |
 
 ## Coupons
 
@@ -82,14 +105,15 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.coupons().list(options: impl Into<Option<CouponsListOptions>>) -> PageCall<CouponListResponse, Coupon>` | `GET /api/v1/coupons` | [`CouponListResponse`](src/models/coupon_list_response.rs) page of [`Coupon`](src/models/coupon.rs) |
-| `client.coupons().create(create_coupon_request: CreateCouponRequest) -> Call<Coupon>` | `POST /api/v1/coupons` | [`Coupon`](src/models/coupon.rs) |
-| `client.coupons().retrieve(coupon_id: &str) -> Call<Coupon>` | `GET /api/v1/coupons/{coupon_id}` | [`Coupon`](src/models/coupon.rs) |
-| `client.coupons().update(coupon_id: &str, update_coupon_request: UpdateCouponRequest) -> Call<Coupon>` | `PATCH /api/v1/coupons/{coupon_id}` | [`Coupon`](src/models/coupon.rs) |
-| `client.coupons().archive(coupon_id: &str) -> Call<()>` | `POST /api/v1/coupons/{coupon_id}/archive` | nothing |
-| `client.coupons().disable(coupon_id: &str) -> Call<()>` | `POST /api/v1/coupons/{coupon_id}/disable` | nothing |
-| `client.coupons().enable(coupon_id: &str) -> Call<()>` | `POST /api/v1/coupons/{coupon_id}/enable` | nothing |
-| `client.coupons().unarchive(coupon_id: &str) -> Call<()>` | `POST /api/v1/coupons/{coupon_id}/unarchive` | nothing |
+| `client.coupons().list(options: impl Into<Option<CouponsListOptions>>) -> PageCall<CouponList, Coupon>` | `GET /api/v2/coupons` | [`CouponList`](src/models/coupon_list.rs) page of [`Coupon`](src/models/coupon.rs) |
+| `client.coupons().create(create_coupon: CreateCoupon, options: impl Into<Option<CouponsCreateOptions>>) -> Call<Coupon>` | `POST /api/v2/coupons` | [`Coupon`](src/models/coupon.rs) |
+| `client.coupons().retrieve(id_or_code: &str) -> Call<Coupon>` | `GET /api/v2/coupons/{id_or_code}` | [`Coupon`](src/models/coupon.rs) |
+| `client.coupons().update(id_or_code: &str, update_coupon: UpdateCoupon) -> Call<Coupon>` | `PATCH /api/v2/coupons/{id_or_code}` | [`Coupon`](src/models/coupon.rs) |
+| `client.coupons().archive(id_or_code: &str, options: impl Into<Option<CouponsArchiveOptions>>) -> Call<Coupon>` | `POST /api/v2/coupons/{id_or_code}/archive` | [`Coupon`](src/models/coupon.rs) |
+| `client.coupons().check(id_or_code: &str, check_coupon: CheckCoupon) -> Call<CouponCheck>` | `POST /api/v2/coupons/{id_or_code}/check` | [`CouponCheck`](src/models/coupon_check.rs) |
+| `client.coupons().disable(id_or_code: &str, options: impl Into<Option<CouponsDisableOptions>>) -> Call<Coupon>` | `POST /api/v2/coupons/{id_or_code}/disable` | [`Coupon`](src/models/coupon.rs) |
+| `client.coupons().enable(id_or_code: &str, options: impl Into<Option<CouponsEnableOptions>>) -> Call<Coupon>` | `POST /api/v2/coupons/{id_or_code}/enable` | [`Coupon`](src/models/coupon.rs) |
+| `client.coupons().unarchive(id_or_code: &str, options: impl Into<Option<CouponsUnarchiveOptions>>) -> Call<Coupon>` | `POST /api/v2/coupons/{id_or_code}/unarchive` | [`Coupon`](src/models/coupon.rs) |
 
 ## Credit notes
 
@@ -97,11 +121,12 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credit_notes().list(options: impl Into<Option<CreditNotesListOptions>>) -> PageCall<CreditNoteListResponse, CreditNote>` | `GET /api/v1/credit-notes` | [`CreditNoteListResponse`](src/models/credit_note_list_response.rs) page of [`CreditNote`](src/models/credit_note.rs) |
-| `client.credit_notes().retrieve(credit_note_id: &str) -> Call<CreditNote>` | `GET /api/v1/credit-notes/{credit_note_id}` | [`CreditNote`](src/models/credit_note.rs) |
-| `client.credit_notes().update_custom_properties(credit_note_id: &str, credit_note_custom_properties_request: CreditNoteCustomPropertiesRequest) -> Call<CreditNote>` | `PATCH /api/v1/credit-notes/{credit_note_id}/custom-properties` | [`CreditNote`](src/models/credit_note.rs) |
-| `client.credit_notes().download(credit_note_id: &str) -> Call<BinaryResponse>` | `GET /api/v1/credit-notes/{credit_note_id}/download` | bytes, streamed |
-| `client.credit_notes().download_xml(credit_note_id: &str) -> Call<BinaryResponse>` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | bytes, streamed |
+| `client.credit_notes().list(options: impl Into<Option<CreditNotesListOptions>>) -> PageCall<CreditNoteList, CreditNote>` | `GET /api/v2/credit-notes` | [`CreditNoteList`](src/models/credit_note_list.rs) page of [`CreditNote`](src/models/credit_note.rs) |
+| `client.credit_notes().create(issue_credit_note: IssueCreditNote, options: CreditNotesCreateOptions) -> Call<CreditNote>` | `POST /api/v2/credit-notes` | [`CreditNote`](src/models/credit_note.rs) |
+| `client.credit_notes().retrieve(id: &str) -> Call<CreditNote>` | `GET /api/v2/credit-notes/{id}` | [`CreditNote`](src/models/credit_note.rs) |
+| `client.credit_notes().update(id: &str, update_credit_note: UpdateCreditNote) -> Call<CreditNote>` | `PATCH /api/v2/credit-notes/{id}` | [`CreditNote`](src/models/credit_note.rs) |
+| `client.credit_notes().download_pdf(id: &str) -> Call<BinaryResponse>` | `GET /api/v2/credit-notes/{id}/pdf` | bytes, streamed |
+| `client.credit_notes().download_xml(id: &str) -> Call<BinaryResponse>` | `GET /api/v2/credit-notes/{id}/xml` | bytes, streamed |
 
 ## Credit units
 
@@ -109,20 +134,12 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credit_units().list(options: impl Into<Option<CreditUnitsListOptions>>) -> Call<CreditUnitListResponse>` | `GET /api/v1/credit-units` | [`CreditUnitListResponse`](src/models/credit_unit_list_response.rs) |
-| `client.credit_units().create(credit_unit_create_request: CreditUnitCreateRequest) -> Call<CreditUnit>` | `POST /api/v1/credit-units` | [`CreditUnit`](src/models/credit_unit.rs) |
-| `client.credit_units().retrieve(id: &str) -> Call<CreditUnit>` | `GET /api/v1/credit-units/{id}` | [`CreditUnit`](src/models/credit_unit.rs) |
-| `client.credit_units().update(id: &str, credit_unit_update_request: CreditUnitUpdateRequest) -> Call<CreditUnit>` | `PATCH /api/v1/credit-units/{id}` | [`CreditUnit`](src/models/credit_unit.rs) |
-
-### Credit units prices
-
-[`client.credit_units().prices()`](src/api/credit_units_prices.rs)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.credit_units().prices().list(id: &str, options: impl Into<Option<CreditUnitsPricesListOptions>>) -> Call<CreditUnitPriceListResponse>` | `GET /api/v1/credit-units/{id}/prices` | [`CreditUnitPriceListResponse`](src/models/credit_unit_price_list_response.rs) |
-| `client.credit_units().prices().update(id: &str, currency: &str, credit_unit_price_set_request: CreditUnitPriceSetRequest) -> Call<CreditUnitPrice>` | `PUT /api/v1/credit-units/{id}/prices/{currency}` | [`CreditUnitPrice`](src/models/credit_unit_price.rs) |
-| `client.credit_units().prices().archive(id: &str, currency: &str) -> Call<CreditUnitPrice>` | `DELETE /api/v1/credit-units/{id}/prices/{currency}` | [`CreditUnitPrice`](src/models/credit_unit_price.rs) |
+| `client.credit_units().list(options: impl Into<Option<CreditUnitsListOptions>>) -> PageCall<CreditUnitList, CreditUnit>` | `GET /api/v2/credit-units` | [`CreditUnitList`](src/models/credit_unit_list.rs) page of [`CreditUnit`](src/models/credit_unit.rs) |
+| `client.credit_units().create(create_credit_unit: CreateCreditUnit, options: impl Into<Option<CreditUnitsCreateOptions>>) -> Call<CreditUnit>` | `POST /api/v2/credit-units` | [`CreditUnit`](src/models/credit_unit.rs) |
+| `client.credit_units().retrieve(id_or_code: &str) -> Call<CreditUnit>` | `GET /api/v2/credit-units/{id_or_code}` | [`CreditUnit`](src/models/credit_unit.rs) |
+| `client.credit_units().update(id_or_code: &str, update_credit_unit: UpdateCreditUnit) -> Call<CreditUnit>` | `PATCH /api/v2/credit-units/{id_or_code}` | [`CreditUnit`](src/models/credit_unit.rs) |
+| `client.credit_units().archive(id_or_code: &str, options: impl Into<Option<CreditUnitsArchiveOptions>>) -> Call<CreditUnit>` | `POST /api/v2/credit-units/{id_or_code}/archive` | [`CreditUnit`](src/models/credit_unit.rs) |
+| `client.credit_units().unarchive(id_or_code: &str, options: impl Into<Option<CreditUnitsUnarchiveOptions>>) -> Call<CreditUnit>` | `POST /api/v2/credit-units/{id_or_code}/unarchive` | [`CreditUnit`](src/models/credit_unit.rs) |
 
 ## Credits
 
@@ -130,8 +147,8 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credits().list_customer_credit_ledger(id_or_alias: &str, options: impl Into<Option<CreditsListCustomerCreditLedgerOptions>>) -> PageCall<LedgerListResponse, LedgerEntry>` | `GET /api/v1/customers/{id_or_alias}/credit-ledger` | [`LedgerListResponse`](src/models/ledger_list_response.rs) page of [`LedgerEntry`](src/models/ledger_entry.rs) |
-| `client.credits().create_customer_top_up(id_or_alias: &str, create_top_up_request: CreateTopUpRequest, options: CreditsCreateCustomerTopUpOptions) -> Call<TopUpResponse>` | `POST /api/v1/customers/{id_or_alias}/top-ups` | [`TopUpResponse`](src/models/top_up_response.rs) |
+| `client.credits().list_ledger(id_or_external_id: &str, options: impl Into<Option<CreditsListLedgerOptions>>) -> PageCall<LedgerEntryList, LedgerEntry>` | `GET /api/v2/customers/{id_or_external_id}/credit-ledger` | [`LedgerEntryList`](src/models/ledger_entry_list.rs) page of [`LedgerEntry`](src/models/ledger_entry.rs) |
+| `client.credits().create_top_up(id_or_external_id: &str, create_top_up: CreateTopUp, options: CreditsCreateTopUpOptions) -> Call<TopUp>` | `POST /api/v2/customers/{id_or_external_id}/top-ups` | [`TopUp`](src/models/top_up.rs) |
 
 ### Credits grants
 
@@ -139,8 +156,9 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credits().grants().list(id_or_alias: &str, options: impl Into<Option<CreditsGrantsListOptions>>) -> PageCall<CreditGrantListResponse, CreditGrant>` | `GET /api/v1/customers/{id_or_alias}/credit-grants` | [`CreditGrantListResponse`](src/models/credit_grant_list_response.rs) page of [`CreditGrant`](src/models/credit_grant.rs) |
-| `client.credits().grants().create(id_or_alias: &str, create_credit_grant_request: CreateCreditGrantRequest, options: CreditsGrantsCreateOptions) -> Call<CreditGrant>` | `POST /api/v1/customers/{id_or_alias}/credit-grants` | [`CreditGrant`](src/models/credit_grant.rs) |
+| `client.credits().grants().list(id_or_external_id: &str, options: impl Into<Option<CreditsGrantsListOptions>>) -> PageCall<CustomerCreditGrantList, CustomerCreditGrant>` | `GET /api/v2/customers/{id_or_external_id}/credit-grants` | [`CustomerCreditGrantList`](src/models/customer_credit_grant_list.rs) page of [`CustomerCreditGrant`](src/models/customer_credit_grant.rs) |
+| `client.credits().grants().create(id_or_external_id: &str, create_credit_grant: CreateCreditGrant, options: CreditsGrantsCreateOptions) -> Call<CustomerCreditGrant>` | `POST /api/v2/customers/{id_or_external_id}/credit-grants` | [`CustomerCreditGrant`](src/models/customer_credit_grant.rs) |
+| `client.credits().grants().retrieve(id_or_external_id: &str, id: &str) -> Call<CustomerCreditGrant>` | `GET /api/v2/customers/{id_or_external_id}/credit-grants/{id}` | [`CustomerCreditGrant`](src/models/customer_credit_grant.rs) |
 
 ### Credits wallets
 
@@ -148,21 +166,23 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credits().wallets().list(id_or_alias: &str, options: impl Into<Option<CreditsWalletsListOptions>>) -> Call<WalletListResponse>` | `GET /api/v1/customers/{id_or_alias}/wallets` | [`WalletListResponse`](src/models/wallet_list_response.rs) |
-| `client.credits().wallets().check(id_or_alias: &str, options: impl Into<Option<CreditsWalletsCheckOptions>>) -> Call<WalletCheck>` | `GET /api/v1/customers/{id_or_alias}/wallets/check` | [`WalletCheck`](src/models/wallet_check.rs) |
-| `client.credits().wallets().update(id_or_alias: &str, currency: &str, patch_wallet_request: PatchWalletRequest, options: CreditsWalletsUpdateOptions) -> Call<Wallet>` | `PATCH /api/v1/customers/{id_or_alias}/wallets/{currency}` | [`Wallet`](src/models/wallet.rs) |
+| `client.credits().wallets().list(id_or_external_id: &str) -> Call<WalletList>` | `GET /api/v2/customers/{id_or_external_id}/wallets` | [`WalletList`](src/models/wallet_list.rs) |
+| `client.credits().wallets().check(id_or_external_id: &str, options: impl Into<Option<CreditsWalletsCheckOptions>>) -> Call<WalletCheck>` | `GET /api/v2/customers/{id_or_external_id}/wallets/check` | [`WalletCheck`](src/models/wallet_check.rs) |
+| `client.credits().wallets().retrieve(id_or_external_id: &str, wallet: &str) -> Call<Wallet>` | `GET /api/v2/customers/{id_or_external_id}/wallets/{wallet}` | [`Wallet`](src/models/wallet.rs) |
+| `client.credits().wallets().update(id_or_external_id: &str, wallet: &str, update_wallet: UpdateWallet) -> Call<Wallet>` | `PATCH /api/v2/customers/{id_or_external_id}/wallets/{wallet}` | [`Wallet`](src/models/wallet.rs) |
 
-## Custom properties
+## Custom property definitions
 
-[`client.custom_properties()`](src/api/custom_properties.rs)
+[`client.custom_property_definitions()`](src/api/custom_property_definitions.rs)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.custom_properties().list_custom_property_definitions(options: impl Into<Option<CustomPropertiesListCustomPropertyDefinitionsOptions>>) -> PageCall<CustomPropertyDefinitionListResponse, CustomPropertyDefinition>` | `GET /api/v1/custom-property-definitions` | [`CustomPropertyDefinitionListResponse`](src/models/custom_property_definition_list_response.rs) page of [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
-| `client.custom_properties().create_custom_property_definition(custom_property_definition_create_request: CustomPropertyDefinitionCreateRequest) -> Call<CustomPropertyDefinition>` | `POST /api/v1/custom-property-definitions` | [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
-| `client.custom_properties().retrieve_custom_property_definition(id: &str) -> Call<CustomPropertyDefinition>` | `GET /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
-| `client.custom_properties().update_custom_property_definition(id: &str, custom_property_definition_update_request: CustomPropertyDefinitionUpdateRequest) -> Call<CustomPropertyDefinition>` | `PUT /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
-| `client.custom_properties().archive_definition(id: &str) -> Call<CustomPropertyDefinition>` | `DELETE /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
+| `client.custom_property_definitions().list(options: impl Into<Option<CustomPropertyDefinitionsListOptions>>) -> PageCall<CustomPropertyDefinitionList, CustomPropertyDefinition>` | `GET /api/v2/custom-property-definitions` | [`CustomPropertyDefinitionList`](src/models/custom_property_definition_list.rs) page of [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
+| `client.custom_property_definitions().create(create_custom_property_definition: CreateCustomPropertyDefinition, options: impl Into<Option<CustomPropertyDefinitionsCreateOptions>>) -> Call<CustomPropertyDefinition>` | `POST /api/v2/custom-property-definitions` | [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
+| `client.custom_property_definitions().retrieve(id: &str) -> Call<CustomPropertyDefinition>` | `GET /api/v2/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
+| `client.custom_property_definitions().update(id: &str, update_custom_property_definition: UpdateCustomPropertyDefinition) -> Call<CustomPropertyDefinition>` | `PATCH /api/v2/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
+| `client.custom_property_definitions().archive(id: &str, options: impl Into<Option<CustomPropertyDefinitionsArchiveOptions>>) -> Call<CustomPropertyDefinition>` | `POST /api/v2/custom-property-definitions/{id}/archive` | [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
+| `client.custom_property_definitions().unarchive(id: &str, options: impl Into<Option<CustomPropertyDefinitionsUnarchiveOptions>>) -> Call<CustomPropertyDefinition>` | `POST /api/v2/custom-property-definitions/{id}/unarchive` | [`CustomPropertyDefinition`](src/models/custom_property_definition.rs) |
 
 ## Customers
 
@@ -170,15 +190,22 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.customers().list(options: impl Into<Option<CustomersListOptions>>) -> PageCall<CustomerListResponse, Customer>` | `GET /api/v1/customers` | [`CustomerListResponse`](src/models/customer_list_response.rs) page of [`Customer`](src/models/customer.rs) |
-| `client.customers().create(customer_create_request: CustomerCreateRequest) -> Call<Customer>` | `POST /api/v1/customers` | [`Customer`](src/models/customer.rs) |
-| `client.customers().retrieve(id_or_alias: &str) -> Call<Customer>` | `GET /api/v1/customers/{id_or_alias}` | [`Customer`](src/models/customer.rs) |
-| `client.customers().replace(id_or_alias: &str, customer_update_request: CustomerUpdateRequest) -> Call<Customer>` | `PUT /api/v1/customers/{id_or_alias}` | [`Customer`](src/models/customer.rs) |
-| `client.customers().archive(id_or_alias: &str) -> Call<()>` | `DELETE /api/v1/customers/{id_or_alias}` | nothing |
-| `client.customers().update(id_or_alias: &str, customer_patch_request: CustomerPatchRequest) -> Call<Customer>` | `PATCH /api/v1/customers/{id_or_alias}` | [`Customer`](src/models/customer.rs) |
-| `client.customers().list_entitlements(id_or_alias: &str, options: impl Into<Option<CustomersListEntitlementsOptions>>) -> Call<EntitlementSnapshot>` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EntitlementSnapshot`](src/models/entitlement_snapshot.rs) |
-| `client.customers().create_portal_token(id_or_alias: &str, customer_portal_token_request: CustomerPortalTokenRequest) -> Call<CustomerPortalTokenResponse>` | `POST /api/v1/customers/{id_or_alias}/portal-token` | [`CustomerPortalTokenResponse`](src/models/customer_portal_token_response.rs) |
-| `client.customers().unarchive(id_or_alias: &str) -> Call<()>` | `POST /api/v1/customers/{id_or_alias}/unarchive` | nothing |
+| `client.customers().list(options: impl Into<Option<CustomersListOptions>>) -> PageCall<CustomerList, Customer>` | `GET /api/v2/customers` | [`CustomerList`](src/models/customer_list.rs) page of [`Customer`](src/models/customer.rs) |
+| `client.customers().create(create_customer: CreateCustomer, options: impl Into<Option<CustomersCreateOptions>>) -> Call<Customer>` | `POST /api/v2/customers` | [`Customer`](src/models/customer.rs) |
+| `client.customers().retrieve(id_or_external_id: &str) -> Call<Customer>` | `GET /api/v2/customers/{id_or_external_id}` | [`Customer`](src/models/customer.rs) |
+| `client.customers().update(id_or_external_id: &str, update_customer: UpdateCustomer) -> Call<Customer>` | `PATCH /api/v2/customers/{id_or_external_id}` | [`Customer`](src/models/customer.rs) |
+| `client.customers().archive(id_or_external_id: &str, options: impl Into<Option<CustomersArchiveOptions>>) -> Call<Customer>` | `POST /api/v2/customers/{id_or_external_id}/archive` | [`Customer`](src/models/customer.rs) |
+| `client.customers().create_portal_token(id_or_external_id: &str, create_portal_token: CreatePortalToken, options: impl Into<Option<CustomersCreatePortalTokenOptions>>) -> Call<PortalToken>` | `POST /api/v2/customers/{id_or_external_id}/portal-token` | [`PortalToken`](src/models/portal_token.rs) |
+| `client.customers().unarchive(id_or_external_id: &str, options: impl Into<Option<CustomersUnarchiveOptions>>) -> Call<Customer>` | `POST /api/v2/customers/{id_or_external_id}/unarchive` | [`Customer`](src/models/customer.rs) |
+
+### Customers payment methods
+
+[`client.customers().payment_methods()`](src/api/customers_payment_methods.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.customers().payment_methods().list(id_or_external_id: &str, options: impl Into<Option<CustomersPaymentMethodsListOptions>>) -> PageCall<PaymentMethodList, PaymentMethod>` | `GET /api/v2/customers/{id_or_external_id}/payment-methods` | [`PaymentMethodList`](src/models/payment_method_list.rs) page of [`PaymentMethod`](src/models/payment_method.rs) |
+| `client.customers().payment_methods().retrieve(id_or_external_id: &str, id: &str) -> Call<PaymentMethod>` | `GET /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | [`PaymentMethod`](src/models/payment_method.rs) |
 
 ## Entitlements
 
@@ -186,9 +213,27 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.entitlements().retrieve(entitlement_id: &str) -> Call<Entitlement>` | `GET /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](src/models/entitlement.rs) |
-| `client.entitlements().delete(entitlement_id: &str) -> Call<()>` | `DELETE /api/v1/entitlements/{entitlement_id}` | nothing |
-| `client.entitlements().update(entitlement_id: &str, update_entitlement_request: UpdateEntitlementRequest) -> Call<Entitlement>` | `PATCH /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](src/models/entitlement.rs) |
+| `client.entitlements().list_for_customer(id_or_external_id: &str, options: impl Into<Option<EntitlementsListForCustomerOptions>>) -> Call<EntitlementSnapshot>` | `GET /api/v2/customers/{id_or_external_id}/entitlements` | [`EntitlementSnapshot`](src/models/entitlement_snapshot.rs) |
+| `client.entitlements().check(id_or_external_id: &str, check_entitlement: CheckEntitlement) -> Call<EntitlementCheck>` | `POST /api/v2/customers/{id_or_external_id}/entitlements/check` | [`EntitlementCheck`](src/models/entitlement_check.rs) |
+| `client.entitlements().retrieve_for_customer(id_or_external_id: &str, feature: &str, options: impl Into<Option<EntitlementsRetrieveForCustomerOptions>>) -> Call<CustomerEntitlementRead>` | `GET /api/v2/customers/{id_or_external_id}/entitlements/{feature}` | [`CustomerEntitlementRead`](src/models/customer_entitlement_read.rs) |
+| `client.entitlements().check_by_query(id_or_external_id: &str, feature: &str, options: impl Into<Option<EntitlementsCheckByQueryOptions>>) -> Call<EntitlementCheck>` | `GET /api/v2/customers/{id_or_external_id}/entitlements/{feature}/check` | [`EntitlementCheck`](src/models/entitlement_check.rs) |
+| `client.entitlements().report_usage(id_or_external_id: &str, feature: &str, report_usage: ReportUsage, options: EntitlementsReportUsageOptions) -> Call<AppCount>` | `POST /api/v2/customers/{id_or_external_id}/entitlements/{feature}/usage` | [`AppCount`](src/models/app_count.rs) |
+| `client.entitlements().retrieve(id: &str) -> Call<Entitlement>` | `GET /api/v2/entitlements/{id}` | [`Entitlement`](src/models/entitlement.rs) |
+| `client.entitlements().list_history(id: &str, options: impl Into<Option<EntitlementsListHistoryOptions>>) -> PageCall<EntitlementHistory, Entitlement>` | `GET /api/v2/entitlements/{id}/history` | [`EntitlementHistory`](src/models/entitlement_history.rs) page of [`Entitlement`](src/models/entitlement.rs) |
+| `client.entitlements().list_for_subscription(id_or_external_id: &str) -> Call<SubscriptionEntitlementList>` | `GET /api/v2/subscriptions/{id_or_external_id}/entitlements` | [`SubscriptionEntitlementList`](src/models/subscription_entitlement_list.rs) |
+| `client.entitlements().retrieve_for_subscription(id_or_external_id: &str, feature: &str) -> Call<SubscriptionEntitlementList>` | `GET /api/v2/subscriptions/{id_or_external_id}/entitlements/{feature}` | [`SubscriptionEntitlementList`](src/models/subscription_entitlement_list.rs) |
+
+### Entitlements overrides
+
+[`client.entitlements().overrides()`](src/api/entitlements_overrides.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.entitlements().overrides().list(id_or_external_id: &str, options: impl Into<Option<EntitlementsOverridesListOptions>>) -> PageCall<EntitlementOverrideList, Entitlement>` | `GET /api/v2/customers/{id_or_external_id}/entitlement-overrides` | [`EntitlementOverrideList`](src/models/entitlement_override_list.rs) page of [`Entitlement`](src/models/entitlement.rs) |
+| `client.entitlements().overrides().create(id_or_external_id: &str, create_entitlement_override: CreateEntitlementOverride, options: impl Into<Option<EntitlementsOverridesCreateOptions>>) -> Call<Entitlement>` | `POST /api/v2/customers/{id_or_external_id}/entitlement-overrides` | [`Entitlement`](src/models/entitlement.rs) |
+| `client.entitlements().overrides().retrieve(id_or_external_id: &str, id: &str) -> Call<Entitlement>` | `GET /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | [`Entitlement`](src/models/entitlement.rs) |
+| `client.entitlements().overrides().delete(id_or_external_id: &str, id: &str) -> Call<()>` | `DELETE /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | nothing |
+| `client.entitlements().overrides().update(id_or_external_id: &str, id: &str, update_entitlement_override: UpdateEntitlementOverride) -> Call<Entitlement>` | `PATCH /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | [`Entitlement`](src/models/entitlement.rs) |
 
 ## Events
 
@@ -196,9 +241,22 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.events().ingest(ingest_events_request: IngestEventsRequest) -> Call<IngestEventsResponse>` | `POST /api/v1/events/ingest` | [`IngestEventsResponse`](src/models/ingest_events_response.rs) |
-| `client.events().amend(event_id: &str, amend_event_request: AmendEventRequest) -> Call<EventChangeResponse>` | `POST /api/v1/events/{event_id}/amend` | [`EventChangeResponse`](src/models/event_change_response.rs) |
-| `client.events().void(event_id: &str, void_event_request: VoidEventRequest) -> Call<EventChangeResponse>` | `POST /api/v1/events/{event_id}/void` | [`EventChangeResponse`](src/models/event_change_response.rs) |
+| `client.events().ingest(ingest_events: IngestEvents, options: impl Into<Option<EventsIngestOptions>>) -> Call<IngestEventsResult>` | `POST /api/v2/events/ingest` | [`IngestEventsResult`](src/models/ingest_events_result.rs) |
+| `client.events().ingest_segment(segment_track_event: Vec<SegmentTrackEvent>, options: impl Into<Option<EventsIngestSegmentOptions>>) -> Call<IngestEventsResult>` | `POST /api/v2/events/segment` | [`IngestEventsResult`](src/models/ingest_events_result.rs) |
+| `client.events().amend(id: &str, amend_event: AmendEvent, options: impl Into<Option<EventsAmendOptions>>) -> Call<EventChange>` | `POST /api/v2/events/{id}/amend` | [`EventChange`](src/models/event_change.rs) |
+| `client.events().void(id: &str, void_event: VoidEvent, options: impl Into<Option<EventsVoidOptions>>) -> Call<EventChange>` | `POST /api/v2/events/{id}/void` | [`EventChange`](src/models/event_change.rs) |
+
+## Feature requests
+
+[`client.feature_requests()`](src/api/feature_requests.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.feature_requests().list(options: impl Into<Option<FeatureRequestsListOptions>>) -> PageCall<FeatureRequestList, FeatureRequest>` | `GET /api/v2/feature-requests` | [`FeatureRequestList`](src/models/feature_request_list.rs) page of [`FeatureRequest`](src/models/feature_request.rs) |
+| `client.feature_requests().create(create_feature_request: CreateFeatureRequest, options: impl Into<Option<FeatureRequestsCreateOptions>>) -> Call<FeatureRequest>` | `POST /api/v2/feature-requests` | [`FeatureRequest`](src/models/feature_request.rs) |
+| `client.feature_requests().retrieve(id: &str) -> Call<FeatureRequest>` | `GET /api/v2/feature-requests/{id}` | [`FeatureRequest`](src/models/feature_request.rs) |
+| `client.feature_requests().accept(id: &str, accept_feature_request: AcceptFeatureRequest, options: impl Into<Option<FeatureRequestsAcceptOptions>>) -> Call<FeatureRequest>` | `POST /api/v2/feature-requests/{id}/accept` | [`FeatureRequest`](src/models/feature_request.rs) |
+| `client.feature_requests().decline(id: &str, decline_feature_request: DeclineFeatureRequest, options: impl Into<Option<FeatureRequestsDeclineOptions>>) -> Call<FeatureRequest>` | `POST /api/v2/feature-requests/{id}/decline` | [`FeatureRequest`](src/models/feature_request.rs) |
 
 ## Features
 
@@ -206,12 +264,14 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.features().list(options: impl Into<Option<FeaturesListOptions>>) -> PageCall<FeatureListResponse, Feature>` | `GET /api/v1/features` | [`FeatureListResponse`](src/models/feature_list_response.rs) page of [`Feature`](src/models/feature.rs) |
-| `client.features().create(create_feature_request: CreateFeatureRequest) -> Call<Feature>` | `POST /api/v1/features` | [`Feature`](src/models/feature.rs) |
-| `client.features().retrieve(id_or_code: &str) -> Call<Feature>` | `GET /api/v1/features/{id_or_code}` | [`Feature`](src/models/feature.rs) |
-| `client.features().update(id_or_code: &str, update_feature_request: UpdateFeatureRequest) -> Call<Feature>` | `PATCH /api/v1/features/{id_or_code}` | [`Feature`](src/models/feature.rs) |
-| `client.features().archive(id_or_code: &str) -> Call<()>` | `POST /api/v1/features/{id_or_code}/archive` | nothing |
-| `client.features().unarchive(id_or_code: &str) -> Call<()>` | `POST /api/v1/features/{id_or_code}/unarchive` | nothing |
+| `client.features().list(options: impl Into<Option<FeaturesListOptions>>) -> PageCall<FeatureList, Feature>` | `GET /api/v2/features` | [`FeatureList`](src/models/feature_list.rs) page of [`Feature`](src/models/feature.rs) |
+| `client.features().create(create_feature: CreateFeature, options: impl Into<Option<FeaturesCreateOptions>>) -> Call<Feature>` | `POST /api/v2/features` | [`Feature`](src/models/feature.rs) |
+| `client.features().retrieve(id_or_code: &str) -> Call<Feature>` | `GET /api/v2/features/{id_or_code}` | [`Feature`](src/models/feature.rs) |
+| `client.features().update(id_or_code: &str, update_feature: UpdateFeature) -> Call<Feature>` | `PATCH /api/v2/features/{id_or_code}` | [`Feature`](src/models/feature.rs) |
+| `client.features().archive(id_or_code: &str, options: impl Into<Option<FeaturesArchiveOptions>>) -> Call<Feature>` | `POST /api/v2/features/{id_or_code}/archive` | [`Feature`](src/models/feature.rs) |
+| `client.features().disable(id_or_code: &str, options: impl Into<Option<FeaturesDisableOptions>>) -> Call<Feature>` | `POST /api/v2/features/{id_or_code}/disable` | [`Feature`](src/models/feature.rs) |
+| `client.features().enable(id_or_code: &str, options: impl Into<Option<FeaturesEnableOptions>>) -> Call<Feature>` | `POST /api/v2/features/{id_or_code}/enable` | [`Feature`](src/models/feature.rs) |
+| `client.features().unarchive(id_or_code: &str, options: impl Into<Option<FeaturesUnarchiveOptions>>) -> Call<Feature>` | `POST /api/v2/features/{id_or_code}/unarchive` | [`Feature`](src/models/feature.rs) |
 
 ## Invoices
 
@@ -219,14 +279,18 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.invoices().list(options: impl Into<Option<InvoicesListOptions>>) -> PageCall<InvoiceListResponse, Invoice>` | `GET /api/v1/invoices` | [`InvoiceListResponse`](src/models/invoice_list_response.rs) page of [`Invoice`](src/models/invoice.rs) |
-| `client.invoices().retrieve(invoice_id: &str) -> Call<Invoice>` | `GET /api/v1/invoices/{invoice_id}` | [`Invoice`](src/models/invoice.rs) |
-| `client.invoices().update_custom_properties(invoice_id: &str, invoice_custom_properties_request: InvoiceCustomPropertiesRequest) -> Call<Invoice>` | `PATCH /api/v1/invoices/{invoice_id}/custom-properties` | [`Invoice`](src/models/invoice.rs) |
-| `client.invoices().download(invoice_id: &str) -> Call<BinaryResponse>` | `GET /api/v1/invoices/{invoice_id}/download` | bytes, streamed |
-| `client.invoices().mark_paid(invoice_id: &str, record_invoice_payment_request: RecordInvoicePaymentRequest, options: InvoicesMarkPaidOptions) -> Call<Transaction>` | `POST /api/v1/invoices/{invoice_id}/mark-paid` | [`Transaction`](src/models/transaction.rs) |
-| `client.invoices().mark_uncollectible(invoice_id: &str, options: InvoicesMarkUncollectibleOptions) -> Call<()>` | `POST /api/v1/invoices/{invoice_id}/mark-uncollectible` | nothing |
-| `client.invoices().refresh(invoice_id: &str) -> Call<Invoice>` | `POST /api/v1/invoices/{invoice_id}/refresh` | [`Invoice`](src/models/invoice.rs) |
-| `client.invoices().download_xml(invoice_id: &str) -> Call<BinaryResponse>` | `GET /api/v1/invoices/{invoice_id}/xml` | bytes, streamed |
+| `client.invoices().list(options: impl Into<Option<InvoicesListOptions>>) -> PageCall<InvoiceList, Invoice>` | `GET /api/v2/invoices` | [`InvoiceList`](src/models/invoice_list.rs) page of [`Invoice`](src/models/invoice.rs) |
+| `client.invoices().create(create_invoice: CreateInvoice, options: InvoicesCreateOptions) -> Call<Invoice>` | `POST /api/v2/invoices` | [`Invoice`](src/models/invoice.rs) |
+| `client.invoices().retrieve(id: &str) -> Call<Invoice>` | `GET /api/v2/invoices/{id}` | [`Invoice`](src/models/invoice.rs) |
+| `client.invoices().update(id: &str, update_invoice: UpdateInvoice) -> Call<Invoice>` | `PATCH /api/v2/invoices/{id}` | [`Invoice`](src/models/invoice.rs) |
+| `client.invoices().finalize(id: &str, options: impl Into<Option<InvoicesFinalizeOptions>>) -> Call<Invoice>` | `POST /api/v2/invoices/{id}/finalize` | [`Invoice`](src/models/invoice.rs) |
+| `client.invoices().mark_paid(id: &str, mark_paid: MarkPaid, options: impl Into<Option<InvoicesMarkPaidOptions>>) -> Call<Invoice>` | `POST /api/v2/invoices/{id}/mark-paid` | [`Invoice`](src/models/invoice.rs) |
+| `client.invoices().mark_uncollectible(id: &str, options: impl Into<Option<InvoicesMarkUncollectibleOptions>>) -> Call<Invoice>` | `POST /api/v2/invoices/{id}/mark-uncollectible` | [`Invoice`](src/models/invoice.rs) |
+| `client.invoices().create_payment_link(id: &str) -> Call<InvoicePaymentLink>` | `POST /api/v2/invoices/{id}/payment-link` | [`InvoicePaymentLink`](src/models/invoice_payment_link.rs) |
+| `client.invoices().download_pdf(id: &str) -> Call<BinaryResponse>` | `GET /api/v2/invoices/{id}/pdf` | bytes, streamed |
+| `client.invoices().refresh(id: &str, options: impl Into<Option<InvoicesRefreshOptions>>) -> Call<Invoice>` | `POST /api/v2/invoices/{id}/refresh` | [`Invoice`](src/models/invoice.rs) |
+| `client.invoices().void(id: &str, options: impl Into<Option<InvoicesVoidOptions>>) -> Call<Invoice>` | `POST /api/v2/invoices/{id}/void` | [`Invoice`](src/models/invoice.rs) |
+| `client.invoices().download_xml(id: &str) -> Call<BinaryResponse>` | `GET /api/v2/invoices/{id}/xml` | bytes, streamed |
 
 ### Invoices payments
 
@@ -234,8 +298,17 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.invoices().payments().create(invoice_id: &str, record_invoice_payment_request: RecordInvoicePaymentRequest, options: InvoicesPaymentsCreateOptions) -> Call<Transaction>` | `POST /api/v1/invoices/{invoice_id}/payments` | [`Transaction`](src/models/transaction.rs) |
-| `client.invoices().payments().reverse(invoice_id: &str, transaction_id: &str, reverse_invoice_payment_request: ReverseInvoicePaymentRequest, options: InvoicesPaymentsReverseOptions) -> Call<Transaction>` | `POST /api/v1/invoices/{invoice_id}/payments/{transaction_id}/reverse` | [`Transaction`](src/models/transaction.rs) |
+| `client.invoices().payments().create(id: &str, record_payment: RecordPayment, options: InvoicesPaymentsCreateOptions) -> Call<Invoice>` | `POST /api/v2/invoices/{id}/payments` | [`Invoice`](src/models/invoice.rs) |
+| `client.invoices().payments().reverse(id: &str, payment_id: &str, reverse_payment: ReversePayment, options: InvoicesPaymentsReverseOptions) -> Call<Invoice>` | `POST /api/v2/invoices/{id}/payments/{payment_id}/reverse` | [`Invoice`](src/models/invoice.rs) |
+
+## Invoicing entities
+
+[`client.invoicing_entities()`](src/api/invoicing_entities.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.invoicing_entities().list(options: impl Into<Option<InvoicingEntitiesListOptions>>) -> PageCall<InvoicingEntityList, InvoicingEntity>` | `GET /api/v2/invoicing-entities` | [`InvoicingEntityList`](src/models/invoicing_entity_list.rs) page of [`InvoicingEntity`](src/models/invoicing_entity.rs) |
+| `client.invoicing_entities().retrieve(id: &str) -> Call<InvoicingEntity>` | `GET /api/v2/invoicing-entities/{id}` | [`InvoicingEntity`](src/models/invoicing_entity.rs) |
 
 ## Licenses
 
@@ -243,13 +316,34 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.licenses().list(options: impl Into<Option<LicensesListOptions>>) -> Call<LicenseListResponse>` | `GET /api/v1/licenses` | [`LicenseListResponse`](src/models/license_list_response.rs) |
-| `client.licenses().create(issue_license_request: IssueLicenseRequest) -> Call<IssueLicenseResponse>` | `POST /api/v1/licenses` | [`IssueLicenseResponse`](src/models/issue_license_response.rs) |
-| `client.licenses().retrieve(license_id: &str) -> Call<License>` | `GET /api/v1/licenses/{license_id}` | [`License`](src/models/license.rs) |
-| `client.licenses().retrieve_activation_code(license_id: &str) -> Call<LicenseActivationCode>` | `GET /api/v1/licenses/{license_id}/activation-code` | [`LicenseActivationCode`](src/models/license_activation_code.rs) |
-| `client.licenses().offline(license_id: &str, issue_offline_license_request: IssueOfflineLicenseRequest) -> Call<OfflineLicense>` | `POST /api/v1/licenses/{license_id}/offline` | [`OfflineLicense`](src/models/offline_license.rs) |
-| `client.licenses().revoke(license_id: &str, revoke_license_request: RevokeLicenseRequest) -> Call<License>` | `POST /api/v1/licenses/{license_id}/revoke` | [`License`](src/models/license.rs) |
-| `client.licenses().list_licensing_signing_keys() -> Call<LicenseSigningKeysResponse>` | `GET /api/v1/licensing/signing-keys` | [`LicenseSigningKeysResponse`](src/models/license_signing_keys_response.rs) |
+| `client.licenses().list(options: impl Into<Option<LicensesListOptions>>) -> PageCall<LicenseList, License>` | `GET /api/v2/licenses` | [`LicenseList`](src/models/license_list.rs) page of [`License`](src/models/license.rs) |
+| `client.licenses().create(create_license: CreateLicense, options: impl Into<Option<LicensesCreateOptions>>) -> Call<IssuedLicenseResponse>` | `POST /api/v2/licenses` | [`IssuedLicenseResponse`](src/models/issued_license_response.rs) |
+| `client.licenses().retrieve(id: &str) -> Call<License>` | `GET /api/v2/licenses/{id}` | [`License`](src/models/license.rs) |
+| `client.licenses().retrieve_activation_code(id: &str) -> Call<ActivationCode>` | `GET /api/v2/licenses/{id}/activation-code` | [`ActivationCode`](src/models/activation_code.rs) |
+| `client.licenses().sign_offline(id: &str, sign_offline_license: SignOfflineLicense, options: impl Into<Option<LicensesSignOfflineOptions>>) -> Call<OfflineLicense>` | `POST /api/v2/licenses/{id}/offline` | [`OfflineLicense`](src/models/offline_license.rs) |
+| `client.licenses().revoke(id: &str, revoke_license: RevokeLicense, options: impl Into<Option<LicensesRevokeOptions>>) -> Call<License>` | `POST /api/v2/licenses/{id}/revoke` | [`License`](src/models/license.rs) |
+| `client.licenses().list_signing_keys() -> Call<SigningKeys>` | `GET /api/v2/licensing/signing-keys` | [`SigningKeys`](src/models/signing_keys.rs) |
+
+## Managed quantities
+
+[`client.managed_quantities()`](src/api/managed_quantities.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.managed_quantities().list(options: impl Into<Option<ManagedQuantitiesListOptions>>) -> PageCall<ManagedQuantityList, ManagedQuantity>` | `GET /api/v2/managed-quantities` | [`ManagedQuantityList`](src/models/managed_quantity_list.rs) page of [`ManagedQuantity`](src/models/managed_quantity.rs) |
+| `client.managed_quantities().create(create_managed_quantity: CreateManagedQuantity, options: impl Into<Option<ManagedQuantitiesCreateOptions>>) -> Call<ManagedQuantity>` | `POST /api/v2/managed-quantities` | [`ManagedQuantity`](src/models/managed_quantity.rs) |
+| `client.managed_quantities().retrieve(id_or_code: &str) -> Call<ManagedQuantity>` | `GET /api/v2/managed-quantities/{id_or_code}` | [`ManagedQuantity`](src/models/managed_quantity.rs) |
+| `client.managed_quantities().update(id_or_code: &str, update_managed_quantity: UpdateManagedQuantity) -> Call<ManagedQuantity>` | `PATCH /api/v2/managed-quantities/{id_or_code}` | [`ManagedQuantity`](src/models/managed_quantity.rs) |
+| `client.managed_quantities().archive(id_or_code: &str, options: impl Into<Option<ManagedQuantitiesArchiveOptions>>) -> Call<ManagedQuantity>` | `POST /api/v2/managed-quantities/{id_or_code}/archive` | [`ManagedQuantity`](src/models/managed_quantity.rs) |
+| `client.managed_quantities().unarchive(id_or_code: &str, options: impl Into<Option<ManagedQuantitiesUnarchiveOptions>>) -> Call<ManagedQuantity>` | `POST /api/v2/managed-quantities/{id_or_code}/unarchive` | [`ManagedQuantity`](src/models/managed_quantity.rs) |
+
+## Me
+
+[`client.me()`](src/api/me.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.me().retrieve() -> Call<Caller>` | `GET /api/v2/me` | [`Caller`](src/models/caller.rs) |
 
 ## Metrics
 
@@ -257,22 +351,13 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.metrics().list(options: impl Into<Option<MetricsListOptions>>) -> PageCall<MetricListResponse, MetricSummary>` | `GET /api/v1/metrics` | [`MetricListResponse`](src/models/metric_list_response.rs) page of [`MetricSummary`](src/models/metric_summary.rs) |
-| `client.metrics().create(create_metric_request: CreateMetricRequest) -> Call<Metric>` | `POST /api/v1/metrics` | [`Metric`](src/models/metric.rs) |
-| `client.metrics().retrieve(metric_id: &str) -> Call<Metric>` | `GET /api/v1/metrics/{metric_id}` | [`Metric`](src/models/metric.rs) |
-| `client.metrics().update(metric_id: &str, update_metric_request: UpdateMetricRequest) -> Call<Metric>` | `PATCH /api/v1/metrics/{metric_id}` | [`Metric`](src/models/metric.rs) |
-| `client.metrics().archive(metric_id: &str) -> Call<()>` | `POST /api/v1/metrics/{metric_id}/archive` | nothing |
-| `client.metrics().unarchive(metric_id: &str) -> Call<()>` | `POST /api/v1/metrics/{metric_id}/unarchive` | nothing |
-
-## Oauth
-
-[`client.oauth()`](src/api/oauth.rs)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.oauth().introspect(introspection_request: IntrospectionRequest) -> Call<TokenIntrospectionResponse>` | `POST /api/v1/oauth/introspect` | [`TokenIntrospectionResponse`](src/models/token_introspection_response.rs) |
-| `client.oauth().revoke(revocation_request: RevocationRequest) -> Call<()>` | `POST /api/v1/oauth/revoke` | nothing |
-| `client.oauth().token(token_request: TokenRequest) -> Call<TokenResponse>` | `POST /api/v1/oauth/token` | [`TokenResponse`](src/models/token_response.rs) |
+| `client.metrics().list(options: impl Into<Option<MetricsListOptions>>) -> PageCall<MetricList, Metric>` | `GET /api/v2/metrics` | [`MetricList`](src/models/metric_list.rs) page of [`Metric`](src/models/metric.rs) |
+| `client.metrics().create(create_metric: CreateMetric, options: impl Into<Option<MetricsCreateOptions>>) -> Call<Metric>` | `POST /api/v2/metrics` | [`Metric`](src/models/metric.rs) |
+| `client.metrics().retrieve(id_or_code: &str) -> Call<Metric>` | `GET /api/v2/metrics/{id_or_code}` | [`Metric`](src/models/metric.rs) |
+| `client.metrics().update(id_or_code: &str, update_metric: UpdateMetric) -> Call<Metric>` | `PATCH /api/v2/metrics/{id_or_code}` | [`Metric`](src/models/metric.rs) |
+| `client.metrics().archive(id_or_code: &str, options: impl Into<Option<MetricsArchiveOptions>>) -> Call<Metric>` | `POST /api/v2/metrics/{id_or_code}/archive` | [`Metric`](src/models/metric.rs) |
+| `client.metrics().preview_attribution(id_or_code: &str, preview_attribution: PreviewAttribution) -> Call<AttributionPreview>` | `POST /api/v2/metrics/{id_or_code}/attribution/preview` | [`AttributionPreview`](src/models/attribution_preview.rs) |
+| `client.metrics().unarchive(id_or_code: &str, options: impl Into<Option<MetricsUnarchiveOptions>>) -> Call<Metric>` | `POST /api/v2/metrics/{id_or_code}/unarchive` | [`Metric`](src/models/metric.rs) |
 
 ## Oauth apps
 
@@ -280,11 +365,24 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.oauth_apps().list() -> Call<OAuthAppsResponse>` | `GET /api/v1/oauth-apps` | [`OAuthAppsResponse`](src/models/o_auth_apps_response.rs) |
-| `client.oauth_apps().create(create_o_auth_app_request: CreateOAuthAppRequest) -> Call<OAuthAppWithSecret>` | `POST /api/v1/oauth-apps` | [`OAuthAppWithSecret`](src/models/o_auth_app_with_secret.rs) |
-| `client.oauth_apps().retrieve(id: &str) -> Call<OAuthApp>` | `GET /api/v1/oauth-apps/{id}` | [`OAuthApp`](src/models/o_auth_app.rs) |
-| `client.oauth_apps().delete(id: &str) -> Call<()>` | `DELETE /api/v1/oauth-apps/{id}` | nothing |
-| `client.oauth_apps().rotate(id: &str) -> Call<RotatedSecret>` | `POST /api/v1/oauth-apps/{id}/rotate` | [`RotatedSecret`](src/models/rotated_secret.rs) |
+| `client.oauth_apps().list(options: impl Into<Option<OauthAppsListOptions>>) -> PageCall<OAuthAppList, OAuthApp>` | `GET /api/v2/oauth-apps` | [`OAuthAppList`](src/models/o_auth_app_list.rs) page of [`OAuthApp`](src/models/o_auth_app.rs) |
+| `client.oauth_apps().create(create_o_auth_app: CreateOAuthApp, options: impl Into<Option<OauthAppsCreateOptions>>) -> Call<CreatedOAuthApp>` | `POST /api/v2/oauth-apps` | [`CreatedOAuthApp`](src/models/created_o_auth_app.rs) |
+| `client.oauth_apps().retrieve(id: &str) -> Call<OAuthApp>` | `GET /api/v2/oauth-apps/{id}` | [`OAuthApp`](src/models/o_auth_app.rs) |
+| `client.oauth_apps().delete(id: &str) -> Call<()>` | `DELETE /api/v2/oauth-apps/{id}` | nothing |
+| `client.oauth_apps().rotate_secret(id: &str, options: impl Into<Option<OauthAppsRotateSecretOptions>>) -> Call<OAuthAppSecret>` | `POST /api/v2/oauth-apps/{id}/rotate-secret` | [`OAuthAppSecret`](src/models/o_auth_app_secret.rs) |
+
+## Offers
+
+[`client.offers()`](src/api/offers.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.offers().list(options: impl Into<Option<OffersListOptions>>) -> PageCall<OfferList, Offer>` | `GET /api/v2/offers` | [`OfferList`](src/models/offer_list.rs) page of [`Offer`](src/models/offer.rs) |
+| `client.offers().create(create_offer: CreateOffer, options: impl Into<Option<OffersCreateOptions>>) -> Call<Offer>` | `POST /api/v2/offers` | [`Offer`](src/models/offer.rs) |
+| `client.offers().retrieve(id_or_code: &str) -> Call<Offer>` | `GET /api/v2/offers/{id_or_code}` | [`Offer`](src/models/offer.rs) |
+| `client.offers().update(id_or_code: &str, update_offer: UpdateOffer) -> Call<Offer>` | `PATCH /api/v2/offers/{id_or_code}` | [`Offer`](src/models/offer.rs) |
+| `client.offers().archive(id_or_code: &str, options: impl Into<Option<OffersArchiveOptions>>) -> Call<Offer>` | `POST /api/v2/offers/{id_or_code}/archive` | [`Offer`](src/models/offer.rs) |
+| `client.offers().unarchive(id_or_code: &str, options: impl Into<Option<OffersUnarchiveOptions>>) -> Call<Offer>` | `POST /api/v2/offers/{id_or_code}/unarchive` | [`Offer`](src/models/offer.rs) |
 
 ## Plans
 
@@ -292,26 +390,34 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.plans().list_plan_version_entitlements(plan_version_id: &str) -> Call<ResolvedEntitlementListResponse>` | `GET /api/v1/plan-versions/{plan_version_id}/entitlements` | [`ResolvedEntitlementListResponse`](src/models/resolved_entitlement_list_response.rs) |
-| `client.plans().create_plan_version_entitlement(plan_version_id: &str, create_entitlements_request: CreateEntitlementsRequest) -> Call<EntitlementListResponse>` | `POST /api/v1/plan-versions/{plan_version_id}/entitlements` | [`EntitlementListResponse`](src/models/entitlement_list_response.rs) |
-| `client.plans().list(options: impl Into<Option<PlansListOptions>>) -> PageCall<PlanListResponse, Plan>` | `GET /api/v1/plans` | [`PlanListResponse`](src/models/plan_list_response.rs) page of [`Plan`](src/models/plan.rs) |
-| `client.plans().create(create_plan_request: CreatePlanRequest) -> Call<Plan>` | `POST /api/v1/plans` | [`Plan`](src/models/plan.rs) |
-| `client.plans().retrieve(plan_id: &str, options: impl Into<Option<PlansRetrieveOptions>>) -> Call<Plan>` | `GET /api/v1/plans/{plan_id}` | [`Plan`](src/models/plan.rs) |
-| `client.plans().replace(plan_id: &str, replace_plan_request: ReplacePlanRequest) -> Call<Plan>` | `PUT /api/v1/plans/{plan_id}` | [`Plan`](src/models/plan.rs) |
-| `client.plans().update(plan_id: &str, patch_plan_request: PatchPlanRequest) -> Call<Plan>` | `PATCH /api/v1/plans/{plan_id}` | [`Plan`](src/models/plan.rs) |
-| `client.plans().archive(plan_id: &str) -> Call<()>` | `POST /api/v1/plans/{plan_id}/archive` | nothing |
-| `client.plans().publish(plan_id: &str) -> Call<Plan>` | `POST /api/v1/plans/{plan_id}/publish` | [`Plan`](src/models/plan.rs) |
-| `client.plans().unarchive(plan_id: &str) -> Call<()>` | `POST /api/v1/plans/{plan_id}/unarchive` | nothing |
+| `client.plans().list(options: impl Into<Option<PlansListOptions>>) -> PageCall<PlanList, Plan>` | `GET /api/v2/plans` | [`PlanList`](src/models/plan_list.rs) page of [`Plan`](src/models/plan.rs) |
+| `client.plans().create(create_plan: CreatePlan, options: impl Into<Option<PlansCreateOptions>>) -> Call<Plan>` | `POST /api/v2/plans` | [`Plan`](src/models/plan.rs) |
+| `client.plans().retrieve(id_or_code: &str, options: impl Into<Option<PlansRetrieveOptions>>) -> Call<Plan>` | `GET /api/v2/plans/{id_or_code}` | [`Plan`](src/models/plan.rs) |
+| `client.plans().update(id_or_code: &str, update_plan: UpdatePlan) -> Call<Plan>` | `PATCH /api/v2/plans/{id_or_code}` | [`Plan`](src/models/plan.rs) |
+| `client.plans().archive(id_or_code: &str, options: impl Into<Option<PlansArchiveOptions>>) -> Call<Plan>` | `POST /api/v2/plans/{id_or_code}/archive` | [`Plan`](src/models/plan.rs) |
+| `client.plans().unarchive(id_or_code: &str, options: impl Into<Option<PlansUnarchiveOptions>>) -> Call<Plan>` | `POST /api/v2/plans/{id_or_code}/unarchive` | [`Plan`](src/models/plan.rs) |
+| `client.plans().list_versions(id_or_code: &str, options: impl Into<Option<PlansListVersionsOptions>>) -> PageCall<PlanVersionList, PlanVersionSummary>` | `GET /api/v2/plans/{id_or_code}/versions` | [`PlanVersionList`](src/models/plan_version_list.rs) page of [`PlanVersionSummary`](src/models/plan_version_summary.rs) |
 
-### Plans versions
+### Plans draft
 
-[`client.plans().versions()`](src/api/plans_versions.rs)
+[`client.plans().draft()`](src/api/plans_draft.rs)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.plans().versions().update_minimum(plan_version_id: &str, minimum_commitment: MinimumCommitment) -> Call<MinimumCommitment>` | `PUT /api/v1/plans/versions/{plan_version_id}/minimum` | [`MinimumCommitment`](src/models/minimum_commitment.rs) |
-| `client.plans().versions().delete_minimum(plan_version_id: &str) -> Call<()>` | `DELETE /api/v1/plans/versions/{plan_version_id}/minimum` | nothing |
-| `client.plans().versions().list(plan_id: &str, options: impl Into<Option<PlansVersionsListOptions>>) -> PageCall<PlanVersionListResponse, PlanVersionSummary>` | `GET /api/v1/plans/{plan_id}/versions` | [`PlanVersionListResponse`](src/models/plan_version_list_response.rs) page of [`PlanVersionSummary`](src/models/plan_version_summary.rs) |
+| `client.plans().draft().update(id_or_code: &str, plan_draft: PlanDraft) -> Call<Plan>` | `PUT /api/v2/plans/{id_or_code}/draft` | [`Plan`](src/models/plan.rs) |
+| `client.plans().draft().delete(id_or_code: &str) -> Call<()>` | `DELETE /api/v2/plans/{id_or_code}/draft` | nothing |
+| `client.plans().draft().update_phases(id_or_code: &str, plan_phases_input: PlanPhasesInput) -> Call<Plan>` | `PUT /api/v2/plans/{id_or_code}/draft/phases` | [`Plan`](src/models/plan.rs) |
+| `client.plans().draft().publish(id_or_code: &str, options: impl Into<Option<PlansDraftPublishOptions>>) -> Call<Plan>` | `POST /api/v2/plans/{id_or_code}/draft/publish` | [`Plan`](src/models/plan.rs) |
+| `client.plans().draft().update_term(id_or_code: &str, quote_term: QuoteTerm) -> Call<Plan>` | `PUT /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](src/models/plan.rs) |
+| `client.plans().draft().delete_term(id_or_code: &str) -> Call<Plan>` | `DELETE /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](src/models/plan.rs) |
+
+## Pricing pages
+
+[`client.pricing_pages()`](src/api/pricing_pages.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.pricing_pages().retrieve(family: &str, options: impl Into<Option<PricingPagesRetrieveOptions>>) -> Call<PricingPage>` | `GET /api/v2/pricing-pages/{family}` | [`PricingPage`](src/models/pricing_page.rs) |
 
 ## Product families
 
@@ -319,9 +425,12 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.product_families().list(options: impl Into<Option<ProductFamiliesListOptions>>) -> PageCall<ProductFamilyListResponse, ProductFamily>` | `GET /api/v1/product_families` | [`ProductFamilyListResponse`](src/models/product_family_list_response.rs) page of [`ProductFamily`](src/models/product_family.rs) |
-| `client.product_families().create(product_family_create_request: ProductFamilyCreateRequest) -> Call<ProductFamily>` | `POST /api/v1/product_families` | [`ProductFamily`](src/models/product_family.rs) |
-| `client.product_families().retrieve(id_or_alias: &str) -> Call<ProductFamily>` | `GET /api/v1/product_families/{id_or_alias}` | [`ProductFamily`](src/models/product_family.rs) |
+| `client.product_families().list(options: impl Into<Option<ProductFamiliesListOptions>>) -> PageCall<ProductFamilyList, ProductFamily>` | `GET /api/v2/product-families` | [`ProductFamilyList`](src/models/product_family_list.rs) page of [`ProductFamily`](src/models/product_family.rs) |
+| `client.product_families().create(create_product_family: CreateProductFamily, options: impl Into<Option<ProductFamiliesCreateOptions>>) -> Call<ProductFamily>` | `POST /api/v2/product-families` | [`ProductFamily`](src/models/product_family.rs) |
+| `client.product_families().retrieve(id_or_code: &str) -> Call<ProductFamily>` | `GET /api/v2/product-families/{id_or_code}` | [`ProductFamily`](src/models/product_family.rs) |
+| `client.product_families().update(id_or_code: &str, update_product_family: UpdateProductFamily) -> Call<ProductFamily>` | `PATCH /api/v2/product-families/{id_or_code}` | [`ProductFamily`](src/models/product_family.rs) |
+| `client.product_families().archive(id_or_code: &str, options: impl Into<Option<ProductFamiliesArchiveOptions>>) -> Call<ProductFamily>` | `POST /api/v2/product-families/{id_or_code}/archive` | [`ProductFamily`](src/models/product_family.rs) |
+| `client.product_families().unarchive(id_or_code: &str, options: impl Into<Option<ProductFamiliesUnarchiveOptions>>) -> Call<ProductFamily>` | `POST /api/v2/product-families/{id_or_code}/unarchive` | [`ProductFamily`](src/models/product_family.rs) |
 
 ## Products
 
@@ -329,21 +438,96 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.products().list(options: impl Into<Option<ProductsListOptions>>) -> PageCall<ProductListResponse, Product>` | `GET /api/v1/products` | [`ProductListResponse`](src/models/product_list_response.rs) page of [`Product`](src/models/product.rs) |
-| `client.products().create(create_product_request: CreateProductRequest) -> Call<Product>` | `POST /api/v1/products` | [`Product`](src/models/product.rs) |
-| `client.products().retrieve(product_id: &str) -> Call<Product>` | `GET /api/v1/products/{product_id}` | [`Product`](src/models/product.rs) |
-| `client.products().update(product_id: &str, update_product_request: UpdateProductRequest) -> Call<Product>` | `PATCH /api/v1/products/{product_id}` | [`Product`](src/models/product.rs) |
-| `client.products().archive(product_id: &str) -> Call<()>` | `POST /api/v1/products/{product_id}/archive` | nothing |
-| `client.products().unarchive(product_id: &str) -> Call<()>` | `POST /api/v1/products/{product_id}/unarchive` | nothing |
+| `client.products().list(options: impl Into<Option<ProductsListOptions>>) -> PageCall<ProductList, Product>` | `GET /api/v2/products` | [`ProductList`](src/models/product_list.rs) page of [`Product`](src/models/product.rs) |
+| `client.products().create(create_product: CreateProduct, options: impl Into<Option<ProductsCreateOptions>>) -> Call<Product>` | `POST /api/v2/products` | [`Product`](src/models/product.rs) |
+| `client.products().retrieve(id_or_code: &str) -> Call<Product>` | `GET /api/v2/products/{id_or_code}` | [`Product`](src/models/product.rs) |
+| `client.products().update(id_or_code: &str, update_product: UpdateProduct) -> Call<Product>` | `PATCH /api/v2/products/{id_or_code}` | [`Product`](src/models/product.rs) |
+| `client.products().archive(id_or_code: &str, options: impl Into<Option<ProductsArchiveOptions>>) -> Call<Product>` | `POST /api/v2/products/{id_or_code}/archive` | [`Product`](src/models/product.rs) |
+| `client.products().unarchive(id_or_code: &str, options: impl Into<Option<ProductsUnarchiveOptions>>) -> Call<Product>` | `POST /api/v2/products/{id_or_code}/unarchive` | [`Product`](src/models/product.rs) |
 
-### Products entitlements
+## Quotes
 
-[`client.products().entitlements()`](src/api/products_entitlements.rs)
+[`client.quotes()`](src/api/quotes.rs)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.products().entitlements().list(product_id: &str) -> Call<ResolvedEntitlementListResponse>` | `GET /api/v1/products/{product_id}/entitlements` | [`ResolvedEntitlementListResponse`](src/models/resolved_entitlement_list_response.rs) |
-| `client.products().entitlements().create(product_id: &str, create_entitlements_request: CreateEntitlementsRequest) -> Call<EntitlementListResponse>` | `POST /api/v1/products/{product_id}/entitlements` | [`EntitlementListResponse`](src/models/entitlement_list_response.rs) |
+| `client.quotes().list(options: impl Into<Option<QuotesListOptions>>) -> PageCall<QuoteList, Quote>` | `GET /api/v2/quotes` | [`QuoteList`](src/models/quote_list.rs) page of [`Quote`](src/models/quote.rs) |
+| `client.quotes().create(create_quote: CreateQuote, options: impl Into<Option<QuotesCreateOptions>>) -> Call<Quote>` | `POST /api/v2/quotes` | [`Quote`](src/models/quote.rs) |
+| `client.quotes().retrieve(id: &str) -> Call<Quote>` | `GET /api/v2/quotes/{id}` | [`Quote`](src/models/quote.rs) |
+| `client.quotes().update(id: &str, create_quote: CreateQuote) -> Call<Quote>` | `PUT /api/v2/quotes/{id}` | [`Quote`](src/models/quote.rs) |
+| `client.quotes().accept(id: &str, accept_quote: AcceptQuote, options: impl Into<Option<QuotesAcceptOptions>>) -> Call<Quote>` | `POST /api/v2/quotes/{id}/accept` | [`Quote`](src/models/quote.rs) |
+| `client.quotes().cancel(id: &str, cancel_quote: CancelQuote, options: impl Into<Option<QuotesCancelOptions>>) -> Call<Quote>` | `POST /api/v2/quotes/{id}/cancel` | [`Quote`](src/models/quote.rs) |
+| `client.quotes().convert(id: &str, options: impl Into<Option<QuotesConvertOptions>>) -> Call<Quote>` | `POST /api/v2/quotes/{id}/convert` | [`Quote`](src/models/quote.rs) |
+| `client.quotes().duplicate(id: &str, duplicate_quote: DuplicateQuote, options: impl Into<Option<QuotesDuplicateOptions>>) -> Call<Quote>` | `POST /api/v2/quotes/{id}/duplicate` | [`Quote`](src/models/quote.rs) |
+| `client.quotes().send(id: &str, send_quote: SendQuote, options: impl Into<Option<QuotesSendOptions>>) -> Call<SentQuote>` | `POST /api/v2/quotes/{id}/send` | [`SentQuote`](src/models/sent_quote.rs) |
+
+## Rate cards
+
+[`client.rate_cards()`](src/api/rate_cards.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.rate_cards().list(options: impl Into<Option<RateCardsListOptions>>) -> PageCall<RateCardList, RateCardSummary>` (beta) | `GET /api/v2/rate-cards` | [`RateCardList`](src/models/rate_card_list.rs) page of [`RateCardSummary`](src/models/rate_card_summary.rs) |
+| `client.rate_cards().create(create_rate_card: CreateRateCard, options: impl Into<Option<RateCardsCreateOptions>>) -> Call<RateCard>` (beta) | `POST /api/v2/rate-cards` | [`RateCard`](src/models/rate_card.rs) |
+| `client.rate_cards().retrieve(id_or_code: &str, options: impl Into<Option<RateCardsRetrieveOptions>>) -> Call<RateCard>` (beta) | `GET /api/v2/rate-cards/{id_or_code}` | [`RateCard`](src/models/rate_card.rs) |
+| `client.rate_cards().update(id_or_code: &str, update_rate_card: UpdateRateCard) -> Call<RateCard>` (beta) | `PATCH /api/v2/rate-cards/{id_or_code}` | [`RateCard`](src/models/rate_card.rs) |
+| `client.rate_cards().archive(id_or_code: &str, options: impl Into<Option<RateCardsArchiveOptions>>) -> Call<RateCard>` (beta) | `POST /api/v2/rate-cards/{id_or_code}/archive` | [`RateCard`](src/models/rate_card.rs) |
+| `client.rate_cards().list_changes(id_or_code: &str, options: impl Into<Option<RateCardsListChangesOptions>>) -> PageCall<RateCardChangeList, RateCardChange>` (beta) | `GET /api/v2/rate-cards/{id_or_code}/changes` | [`RateCardChangeList`](src/models/rate_card_change_list.rs) page of [`RateCardChange`](src/models/rate_card_change.rs) |
+| `client.rate_cards().update_rates(id_or_code: &str, set_rates: SetRates, options: impl Into<Option<RateCardsUpdateRatesOptions>>) -> Call<RatesSet>` (beta) | `PATCH /api/v2/rate-cards/{id_or_code}/rates` | [`RatesSet`](src/models/rates_set.rs) |
+| `client.rate_cards().unarchive(id_or_code: &str, options: impl Into<Option<RateCardsUnarchiveOptions>>) -> Call<RateCard>` (beta) | `POST /api/v2/rate-cards/{id_or_code}/unarchive` | [`RateCard`](src/models/rate_card.rs) |
+
+## Resource types
+
+[`client.resource_types()`](src/api/resource_types.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.resource_types().list(options: impl Into<Option<ResourceTypesListOptions>>) -> Call<ResourceTypeList>` | `GET /api/v2/resource-types` | [`ResourceTypeList`](src/models/resource_type_list.rs) |
+| `client.resource_types().create(create_resource_type: CreateResourceType, options: impl Into<Option<ResourceTypesCreateOptions>>) -> Call<ResourceType>` | `POST /api/v2/resource-types` | [`ResourceType`](src/models/resource_type.rs) |
+| `client.resource_types().retrieve(id_or_code: &str) -> Call<ResourceType>` | `GET /api/v2/resource-types/{id_or_code}` | [`ResourceType`](src/models/resource_type.rs) |
+| `client.resource_types().update(id_or_code: &str, update_resource_type: UpdateResourceType) -> Call<ResourceType>` | `PATCH /api/v2/resource-types/{id_or_code}` | [`ResourceType`](src/models/resource_type.rs) |
+| `client.resource_types().archive(id_or_code: &str, options: impl Into<Option<ResourceTypesArchiveOptions>>) -> Call<ResourceType>` | `POST /api/v2/resource-types/{id_or_code}/archive` | [`ResourceType`](src/models/resource_type.rs) |
+| `client.resource_types().unarchive(id_or_code: &str, options: impl Into<Option<ResourceTypesUnarchiveOptions>>) -> Call<ResourceType>` | `POST /api/v2/resource-types/{id_or_code}/unarchive` | [`ResourceType`](src/models/resource_type.rs) |
+
+## Resources
+
+[`client.resources()`](src/api/resources.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.resources().list(id_or_external_id: &str, options: impl Into<Option<ResourcesListOptions>>) -> PageCall<ResourceList, Resource>` | `GET /api/v2/customers/{id_or_external_id}/resources` | [`ResourceList`](src/models/resource_list.rs) page of [`Resource`](src/models/resource.rs) |
+| `client.resources().retrieve(id_or_external_id: &str, r#type: &str, key: &str) -> Call<Resource>` | `GET /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | [`Resource`](src/models/resource.rs) |
+| `client.resources().update(id_or_external_id: &str, r#type: &str, key: &str, put_resource: PutResource) -> Call<Resource>` | `PUT /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | [`Resource`](src/models/resource.rs) |
+| `client.resources().delete(id_or_external_id: &str, r#type: &str, key: &str) -> Call<()>` | `DELETE /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | nothing |
+| `client.resources().archive(id_or_external_id: &str, r#type: &str, key: &str, options: impl Into<Option<ResourcesArchiveOptions>>) -> Call<Resource>` | `POST /api/v2/customers/{id_or_external_id}/resources/{type}/{key}/archive` | [`Resource`](src/models/resource.rs) |
+| `client.resources().unarchive(id_or_external_id: &str, r#type: &str, key: &str, options: impl Into<Option<ResourcesUnarchiveOptions>>) -> Call<Resource>` | `POST /api/v2/customers/{id_or_external_id}/resources/{type}/{key}/unarchive` | [`Resource`](src/models/resource.rs) |
+
+## Rollouts
+
+[`client.rollouts()`](src/api/rollouts.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.rollouts().list(options: impl Into<Option<RolloutsListOptions>>) -> PageCall<RolloutList, Rollout>` | `GET /api/v2/rollouts` | [`RolloutList`](src/models/rollout_list.rs) page of [`Rollout`](src/models/rollout.rs) |
+| `client.rollouts().create(create_rollout: CreateRollout, options: impl Into<Option<RolloutsCreateOptions>>) -> Call<Rollout>` | `POST /api/v2/rollouts` | [`Rollout`](src/models/rollout.rs) |
+| `client.rollouts().retrieve(id: &str) -> Call<Rollout>` | `GET /api/v2/rollouts/{id}` | [`Rollout`](src/models/rollout.rs) |
+| `client.rollouts().cancel(id: &str, cancel_rollout: CancelRollout, options: impl Into<Option<RolloutsCancelOptions>>) -> Call<Rollout>` | `POST /api/v2/rollouts/{id}/cancel` | [`Rollout`](src/models/rollout.rs) |
+| `client.rollouts().schedule(id: &str, schedule_rollout: ScheduleRollout, options: impl Into<Option<RolloutsScheduleOptions>>) -> Call<Rollout>` | `POST /api/v2/rollouts/{id}/schedule` | [`Rollout`](src/models/rollout.rs) |
+| `client.rollouts().list_subscriptions(id: &str, options: impl Into<Option<RolloutsListSubscriptionsOptions>>) -> PageCall<RolloutSubscriptionList, RolloutSubscription>` | `GET /api/v2/rollouts/{id}/subscriptions` | [`RolloutSubscriptionList`](src/models/rollout_subscription_list.rs) page of [`RolloutSubscription`](src/models/rollout_subscription.rs) |
+| `client.rollouts().list_subscription_price_changes(id_or_external_id: &str) -> Call<PriceChangeList>` | `GET /api/v2/subscriptions/{id_or_external_id}/price-changes` | [`PriceChangeList`](src/models/price_change_list.rs) |
+
+## Spend limits
+
+[`client.spend_limits()`](src/api/spend_limits.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.spend_limits().list(id_or_external_id: &str, options: impl Into<Option<SpendLimitsListOptions>>) -> PageCall<SpendLimitList, SpendLimit>` | `GET /api/v2/customers/{id_or_external_id}/spend-limits` | [`SpendLimitList`](src/models/spend_limit_list.rs) page of [`SpendLimit`](src/models/spend_limit.rs) |
+| `client.spend_limits().create(id_or_external_id: &str, create_spend_limit: CreateSpendLimit, options: impl Into<Option<SpendLimitsCreateOptions>>) -> Call<SpendLimit>` | `POST /api/v2/customers/{id_or_external_id}/spend-limits` | [`SpendLimit`](src/models/spend_limit.rs) |
+| `client.spend_limits().retrieve(id_or_external_id: &str, id: &str) -> Call<SpendLimit>` | `GET /api/v2/customers/{id_or_external_id}/spend-limits/{id}` | [`SpendLimit`](src/models/spend_limit.rs) |
+| `client.spend_limits().update(id_or_external_id: &str, id: &str, update_spend_limit: UpdateSpendLimit) -> Call<SpendLimit>` | `PATCH /api/v2/customers/{id_or_external_id}/spend-limits/{id}` | [`SpendLimit`](src/models/spend_limit.rs) |
+| `client.spend_limits().archive(id_or_external_id: &str, id: &str, options: impl Into<Option<SpendLimitsArchiveOptions>>) -> Call<SpendLimit>` | `POST /api/v2/customers/{id_or_external_id}/spend-limits/{id}/archive` | [`SpendLimit`](src/models/spend_limit.rs) |
+| `client.spend_limits().unarchive(id_or_external_id: &str, id: &str, options: impl Into<Option<SpendLimitsUnarchiveOptions>>) -> Call<SpendLimit>` | `POST /api/v2/customers/{id_or_external_id}/spend-limits/{id}/unarchive` | [`SpendLimit`](src/models/spend_limit.rs) |
 
 ## Subscriptions
 
@@ -351,13 +535,91 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.subscriptions().list(options: impl Into<Option<SubscriptionsListOptions>>) -> PageCall<SubscriptionListResponse, Subscription>` | `GET /api/v1/subscriptions` | [`SubscriptionListResponse`](src/models/subscription_list_response.rs) page of [`Subscription`](src/models/subscription.rs) |
-| `client.subscriptions().create(subscription_create_request: SubscriptionCreateRequest) -> Call<SubscriptionDetails>` | `POST /api/v1/subscriptions` | [`SubscriptionDetails`](src/models/subscription_details.rs) |
-| `client.subscriptions().retrieve(subscription_id: &str) -> Call<SubscriptionDetails>` | `GET /api/v1/subscriptions/{subscription_id}` | [`SubscriptionDetails`](src/models/subscription_details.rs) |
-| `client.subscriptions().update(subscription_id: &str, subscription_update_request: SubscriptionUpdateRequest) -> Call<SubscriptionUpdateResponse>` | `PATCH /api/v1/subscriptions/{subscription_id}` | [`SubscriptionUpdateResponse`](src/models/subscription_update_response.rs) |
-| `client.subscriptions().cancel(subscription_id: &str, cancel_subscription_request: CancelSubscriptionRequest) -> Call<CancelSubscriptionResponse>` | `POST /api/v1/subscriptions/{subscription_id}/cancel` | [`CancelSubscriptionResponse`](src/models/cancel_subscription_response.rs) |
-| `client.subscriptions().list_entitlements(subscription_id: &str) -> Call<EffectiveEntitlementListResponse>` | `GET /api/v1/subscriptions/{subscription_id}/entitlements` | [`EffectiveEntitlementListResponse`](src/models/effective_entitlement_list_response.rs) |
-| `client.subscriptions().retrieve_summary(subscription_id: &str) -> Call<Subscription>` | `GET /api/v1/subscriptions/{subscription_id}/summary` | [`Subscription`](src/models/subscription.rs) |
+| `client.subscriptions().list(options: impl Into<Option<SubscriptionsListOptions>>) -> PageCall<SubscriptionList, SubscriptionSummary>` | `GET /api/v2/subscriptions` | [`SubscriptionList`](src/models/subscription_list.rs) page of [`SubscriptionSummary`](src/models/subscription_summary.rs) |
+| `client.subscriptions().create(create_subscription: CreateSubscription, options: SubscriptionsCreateOptions) -> Call<Subscription>` | `POST /api/v2/subscriptions` | [`Subscription`](src/models/subscription.rs) |
+| `client.subscriptions().retrieve(id_or_external_id: &str) -> Call<Subscription>` | `GET /api/v2/subscriptions/{id_or_external_id}` | [`Subscription`](src/models/subscription.rs) |
+| `client.subscriptions().update(id_or_external_id: &str, update_subscription: UpdateSubscription) -> Call<Subscription>` | `PATCH /api/v2/subscriptions/{id_or_external_id}` | [`Subscription`](src/models/subscription.rs) |
+| `client.subscriptions().activate(id_or_external_id: &str, options: SubscriptionsActivateOptions) -> Call<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/activate` | [`ChangeResult`](src/models/change_result.rs) |
+| `client.subscriptions().cancel(id_or_external_id: &str, cancel_subscription: CancelSubscription, options: SubscriptionsCancelOptions) -> Call<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel` | [`ChangeResult`](src/models/change_result.rs) |
+| `client.subscriptions().preview_cancellation(id_or_external_id: &str, cancel_subscription: CancelSubscription) -> Call<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel/preview` | [`ChangePreview`](src/models/change_preview.rs) |
+| `client.subscriptions().revoke_cancellation(id_or_external_id: &str, options: impl Into<Option<SubscriptionsRevokeCancellationOptions>>) -> Call<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel/revoke` | [`Subscription`](src/models/subscription.rs) |
+| `client.subscriptions().end_grant(id_or_external_id: &str, id: &str, options: impl Into<Option<SubscriptionsEndGrantOptions>>) -> Call<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/grants/{id}/end` | [`Subscription`](src/models/subscription.rs) |
+| `client.subscriptions().apply_offer(id_or_external_id: &str, apply_offer: ApplyOffer, options: SubscriptionsApplyOfferOptions) -> Call<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/offers` | [`Subscription`](src/models/subscription.rs) |
+| `client.subscriptions().retrieve_upcoming_invoice(id_or_external_id: &str) -> Call<UpcomingInvoice>` | `GET /api/v2/subscriptions/{id_or_external_id}/upcoming-invoice` | [`UpcomingInvoice`](src/models/upcoming_invoice.rs) |
+
+### Subscriptions amendments
+
+[`client.subscriptions().amendments()`](src/api/subscriptions_amendments.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions().amendments().create(id_or_external_id: &str, amend_subscription: AmendSubscription, options: SubscriptionsAmendmentsCreateOptions) -> Call<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/amendments` | [`ChangeResult`](src/models/change_result.rs) |
+| `client.subscriptions().amendments().preview(id_or_external_id: &str, amend_subscription: AmendSubscription) -> Call<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/amendments/preview` | [`ChangePreview`](src/models/change_preview.rs) |
+
+### Subscriptions coupons
+
+[`client.subscriptions().coupons()`](src/api/subscriptions_coupons.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions().coupons().redeem(id_or_external_id: &str, redeem_coupon: RedeemCoupon, options: SubscriptionsCouponsRedeemOptions) -> Call<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/coupons` | [`Subscription`](src/models/subscription.rs) |
+| `client.subscriptions().coupons().end(id_or_external_id: &str, coupon: &str, options: impl Into<Option<SubscriptionsCouponsEndOptions>>) -> Call<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/coupons/{coupon}/end` | [`Subscription`](src/models/subscription.rs) |
+
+### Subscriptions levels
+
+[`client.subscriptions().levels()`](src/api/subscriptions_levels.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions().levels().update(id_or_external_id: &str, product: &str, change_level: ChangeLevel, options: SubscriptionsLevelsUpdateOptions) -> Call<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}` | [`ChangeResult`](src/models/change_result.rs) |
+| `client.subscriptions().levels().preview(id_or_external_id: &str, product: &str, change_level: ChangeLevel) -> Call<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}/preview` | [`ChangePreview`](src/models/change_preview.rs) |
+
+### Subscriptions phases
+
+[`client.subscriptions().phases()`](src/api/subscriptions_phases.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions().phases().retrieve(id_or_external_id: &str, options: impl Into<Option<SubscriptionsPhasesRetrieveOptions>>) -> Call<Timeline>` | `GET /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](src/models/timeline.rs) |
+| `client.subscriptions().phases().edit(id_or_external_id: &str, timeline_edit: TimelineEdit, options: impl Into<Option<SubscriptionsPhasesEditOptions>>) -> Call<Timeline>` | `POST /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](src/models/timeline.rs) |
+| `client.subscriptions().phases().preview(id_or_external_id: &str, timeline_edit: TimelineEdit) -> Call<TimelinePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview` | [`TimelinePreview`](src/models/timeline_preview.rs) |
+
+### Subscriptions plan change
+
+[`client.subscriptions().plan_change()`](src/api/subscriptions_plan_change.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions().plan_change().create(id_or_external_id: &str, change_plan: ChangePlan, options: SubscriptionsPlanChangeCreateOptions) -> Call<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/plan-change` | [`ChangeResult`](src/models/change_result.rs) |
+| `client.subscriptions().plan_change().preview(id_or_external_id: &str, change_plan: ChangePlan) -> Call<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/plan-change/preview` | [`ChangePreview`](src/models/change_preview.rs) |
+
+### Subscriptions quantities
+
+[`client.subscriptions().quantities()`](src/api/subscriptions_quantities.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions().quantities().update(id_or_external_id: &str, quantity: &str, change_quantity: ChangeQuantity, options: SubscriptionsQuantitiesUpdateOptions) -> Call<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}` | [`ChangeResult`](src/models/change_result.rs) |
+| `client.subscriptions().quantities().preview(id_or_external_id: &str, quantity: &str, change_quantity: ChangeQuantity) -> Call<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}/preview` | [`ChangePreview`](src/models/change_preview.rs) |
+
+### Subscriptions schedule
+
+[`client.subscriptions().schedule()`](src/api/subscriptions_schedule.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions().schedule().retrieve(id_or_external_id: &str) -> Call<Schedule>` | `GET /api/v2/subscriptions/{id_or_external_id}/schedule` | [`Schedule`](src/models/schedule.rs) |
+| `client.subscriptions().schedule().revoke(id_or_external_id: &str, id: &str) -> Call<Subscription>` | `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}` | [`Subscription`](src/models/subscription.rs) |
+
+### Subscriptions trial
+
+[`client.subscriptions().trial()`](src/api/subscriptions_trial.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions().trial().end(id_or_external_id: &str, options: SubscriptionsTrialEndOptions) -> Call<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/end` | [`Subscription`](src/models/subscription.rs) |
+| `client.subscriptions().trial().preview_end(id_or_external_id: &str) -> Call<TrialEndPreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/end/preview` | [`TrialEndPreview`](src/models/trial_end_preview.rs) |
+| `client.subscriptions().trial().extend(id_or_external_id: &str, extend_trial: ExtendTrial, options: impl Into<Option<SubscriptionsTrialExtendOptions>>) -> Call<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/extend` | [`Subscription`](src/models/subscription.rs) |
 
 ## Usage
 
@@ -365,62 +627,67 @@ in [`src/models`](src/models), and the options structs next to their resource.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usage().retrieve_subscription(subscription_id: &str, options: impl Into<Option<UsageRetrieveSubscriptionOptions>>) -> Call<UsageResponse>` | `GET /api/v1/usage/subscription/{subscription_id}` | [`UsageResponse`](src/models/usage_response.rs) |
-| `client.usage().retrieve_summary(options: UsageRetrieveSummaryOptions) -> Call<UsageResponse>` | `GET /api/v1/usage/summary` | [`UsageResponse`](src/models/usage_response.rs) |
+| `client.usage().retrieve_for_customer(id_or_external_id: &str, options: UsageRetrieveForCustomerOptions) -> Call<UsageReport>` | `GET /api/v2/customers/{id_or_external_id}/usage` | [`UsageReport`](src/models/usage_report.rs) |
+| `client.usage().retrieve_unattributed(id_or_external_id: &str, options: impl Into<Option<UsageRetrieveUnattributedOptions>>) -> Call<UnattributedUsage>` | `GET /api/v2/customers/{id_or_external_id}/usage/unattributed` | [`UnattributedUsage`](src/models/unattributed_usage.rs) |
+| `client.usage().retrieve_for_subscription(id_or_external_id: &str, options: impl Into<Option<UsageRetrieveForSubscriptionOptions>>) -> Call<UsageReport>` | `GET /api/v2/subscriptions/{id_or_external_id}/usage` | [`UsageReport`](src/models/usage_report.rs) |
+| `client.usage().estimate(id_or_external_id: &str, estimate_usage: EstimateUsage) -> Call<UsageEstimate>` | `POST /api/v2/subscriptions/{id_or_external_id}/usage/estimate` | [`UsageEstimate`](src/models/usage_estimate.rs) |
+| `client.usage().retrieve_summary(options: UsageRetrieveSummaryOptions) -> Call<UsageReport>` | `GET /api/v2/usage/summary` | [`UsageReport`](src/models/usage_report.rs) |
 
-### Usage customer
+### Usage costs api
 
-[`client.usage().customer()`](src/api/usage_customer.rs)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.usage().customer().retrieve(customer_id: &str, options: UsageCustomerRetrieveOptions) -> Call<UsageResponse>` | `GET /api/v1/usage/customer/{customer_id}` | [`UsageResponse`](src/models/usage_response.rs) |
-| `client.usage().customer().retrieve_unattributed(customer_id: &str, options: impl Into<Option<UsageCustomerRetrieveUnattributedOptions>>) -> Call<UnattributedUsageResponse>` | `GET /api/v1/usage/customer/{customer_id}/unattributed` | [`UnattributedUsageResponse`](src/models/unattributed_usage_response.rs) |
-
-## Usage costs
-
-[`client.usage_costs()`](src/api/usage_costs.rs)
+[`client.usage().costs()`](src/api/usage_costs_api.rs)
 
 | Method | Request | Returns |
 | --- | --- | --- |
+| `client.usage().costs().list_for_customer(id_or_external_id: &str, options: UsageCostsApiListForCustomerOptions) -> Call<UsageCosts>` | `GET /api/v2/customers/{id_or_external_id}/usage/costs` | [`UsageCosts`](src/models/usage_costs.rs) |
+| `client.usage().costs().list_for_subscription(id_or_external_id: &str, options: UsageCostsApiListForSubscriptionOptions) -> Call<UsageCosts>` | `GET /api/v2/subscriptions/{id_or_external_id}/usage/costs` | [`UsageCosts`](src/models/usage_costs.rs) |
 
-### Usage costs customer
+### Usage events
 
-[`client.usage_costs().customer()`](src/api/usage_costs_customer.rs)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.usage_costs().customer().list_costs(customer_id: &str, options: UsageCostsCustomerListCostsOptions) -> Call<UsageCostListResponse>` (beta) | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](src/models/usage_cost_list_response.rs) |
-| `client.usage_costs().customer().list_events(customer_id: &str, options: UsageCostsCustomerListEventsOptions) -> PageCall<UsageEventListResponse, UsageEvent>` (beta) | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](src/models/usage_event_list_response.rs) page of [`UsageEvent`](src/models/usage_event.rs) |
-
-### Usage costs subscription
-
-[`client.usage_costs().subscription()`](src/api/usage_costs_subscription.rs)
+[`client.usage().events()`](src/api/usage_events.rs)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usage_costs().subscription().list_costs(subscription_id: &str, options: UsageCostsSubscriptionListCostsOptions) -> Call<UsageCostListResponse>` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](src/models/usage_cost_list_response.rs) |
-| `client.usage_costs().subscription().list_events(subscription_id: &str, options: UsageCostsSubscriptionListEventsOptions) -> PageCall<UsageEventListResponse, UsageEvent>` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](src/models/usage_event_list_response.rs) page of [`UsageEvent`](src/models/usage_event.rs) |
+| `client.usage().events().list_for_customer(id_or_external_id: &str, options: UsageEventsListForCustomerOptions) -> PageCall<UsageEventList, UsageEvent>` | `GET /api/v2/customers/{id_or_external_id}/usage/events` | [`UsageEventList`](src/models/usage_event_list.rs) page of [`UsageEvent`](src/models/usage_event.rs) |
+| `client.usage().events().list_for_subscription(id_or_external_id: &str, options: UsageEventsListForSubscriptionOptions) -> PageCall<UsageEventList, UsageEvent>` | `GET /api/v2/subscriptions/{id_or_external_id}/usage/events` | [`UsageEventList`](src/models/usage_event_list.rs) page of [`UsageEvent`](src/models/usage_event.rs) |
 
-## Webhook endpoints
+## Webhooks
 
-[`client.webhook_endpoints()`](src/api/webhook_endpoints.rs)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.webhook_endpoints().resend_webhook_delivery(delivery_id: &str) -> Call<WebhookDelivery>` | `POST /api/v1/webhooks/deliveries/{delivery_id}/resend` | [`WebhookDelivery`](src/models/webhook_delivery.rs) |
-
-### Webhook endpoints endpoints
-
-[`client.webhook_endpoints().endpoints()`](src/api/webhook_endpoints_endpoints.rs)
+[`client.webhooks()`](src/api/webhooks.rs)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.webhook_endpoints().endpoints().list() -> Call<WebhookEndpointListResponse>` | `GET /api/v1/webhooks/endpoints` | [`WebhookEndpointListResponse`](src/models/webhook_endpoint_list_response.rs) |
-| `client.webhook_endpoints().endpoints().create(create_webhook_endpoint_request: CreateWebhookEndpointRequest) -> Call<CreatedWebhookEndpoint>` | `POST /api/v1/webhooks/endpoints` | [`CreatedWebhookEndpoint`](src/models/created_webhook_endpoint.rs) |
-| `client.webhook_endpoints().endpoints().retrieve(endpoint_id: &str) -> Call<WebhookEndpoint>` | `GET /api/v1/webhooks/endpoints/{endpoint_id}` | [`WebhookEndpoint`](src/models/webhook_endpoint.rs) |
-| `client.webhook_endpoints().endpoints().delete(endpoint_id: &str) -> Call<()>` | `DELETE /api/v1/webhooks/endpoints/{endpoint_id}` | nothing |
-| `client.webhook_endpoints().endpoints().update(endpoint_id: &str, update_webhook_endpoint_request: UpdateWebhookEndpointRequest) -> Call<WebhookEndpoint>` | `PATCH /api/v1/webhooks/endpoints/{endpoint_id}` | [`WebhookEndpoint`](src/models/webhook_endpoint.rs) |
-| `client.webhook_endpoints().endpoints().list_deliveries(endpoint_id: &str, options: impl Into<Option<WebhookEndpointsEndpointsListDeliveriesOptions>>) -> PageCall<WebhookDeliveryListResponse, WebhookDelivery>` | `GET /api/v1/webhooks/endpoints/{endpoint_id}/deliveries` | [`WebhookDeliveryListResponse`](src/models/webhook_delivery_list_response.rs) page of [`WebhookDelivery`](src/models/webhook_delivery.rs) |
-| `client.webhook_endpoints().endpoints().rotate_secret(endpoint_id: &str) -> Call<WebhookEndpointSecret>` | `POST /api/v1/webhooks/endpoints/{endpoint_id}/rotate-secret` | [`WebhookEndpointSecret`](src/models/webhook_endpoint_secret.rs) |
-| `client.webhook_endpoints().endpoints().retrieve_secret(endpoint_id: &str) -> Call<WebhookEndpointSecret>` | `GET /api/v1/webhooks/endpoints/{endpoint_id}/secret` | [`WebhookEndpointSecret`](src/models/webhook_endpoint_secret.rs) |
+
+### Webhooks deliveries
+
+[`client.webhooks().deliveries()`](src/api/webhooks_deliveries.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.webhooks().deliveries().retrieve(id: &str) -> Call<WebhookDelivery>` | `GET /api/v2/webhooks/deliveries/{id}` | [`WebhookDelivery`](src/models/webhook_delivery.rs) |
+| `client.webhooks().deliveries().resend(id: &str, options: impl Into<Option<WebhooksDeliveriesResendOptions>>) -> Call<WebhookDelivery>` | `POST /api/v2/webhooks/deliveries/{id}/resend` | [`WebhookDelivery`](src/models/webhook_delivery.rs) |
+
+### Webhooks endpoints
+
+[`client.webhooks().endpoints()`](src/api/webhooks_endpoints.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.webhooks().endpoints().list(options: impl Into<Option<WebhooksEndpointsListOptions>>) -> PageCall<WebhookEndpointList, WebhookEndpoint>` | `GET /api/v2/webhooks/endpoints` | [`WebhookEndpointList`](src/models/webhook_endpoint_list.rs) page of [`WebhookEndpoint`](src/models/webhook_endpoint.rs) |
+| `client.webhooks().endpoints().create(create_webhook_endpoint: CreateWebhookEndpoint, options: impl Into<Option<WebhooksEndpointsCreateOptions>>) -> Call<CreatedWebhookEndpoint>` | `POST /api/v2/webhooks/endpoints` | [`CreatedWebhookEndpoint`](src/models/created_webhook_endpoint.rs) |
+| `client.webhooks().endpoints().retrieve(id: &str) -> Call<WebhookEndpoint>` | `GET /api/v2/webhooks/endpoints/{id}` | [`WebhookEndpoint`](src/models/webhook_endpoint.rs) |
+| `client.webhooks().endpoints().update(id: &str, update_webhook_endpoint: UpdateWebhookEndpoint) -> Call<WebhookEndpoint>` | `PATCH /api/v2/webhooks/endpoints/{id}` | [`WebhookEndpoint`](src/models/webhook_endpoint.rs) |
+| `client.webhooks().endpoints().archive(id: &str, options: impl Into<Option<WebhooksEndpointsArchiveOptions>>) -> Call<WebhookEndpoint>` | `POST /api/v2/webhooks/endpoints/{id}/archive` | [`WebhookEndpoint`](src/models/webhook_endpoint.rs) |
+| `client.webhooks().endpoints().list_deliveries(id: &str, options: impl Into<Option<WebhooksEndpointsListDeliveriesOptions>>) -> PageCall<WebhookDeliveryList, WebhookDelivery>` | `GET /api/v2/webhooks/endpoints/{id}/deliveries` | [`WebhookDeliveryList`](src/models/webhook_delivery_list.rs) page of [`WebhookDelivery`](src/models/webhook_delivery.rs) |
+| `client.webhooks().endpoints().rotate_secret(id: &str, options: impl Into<Option<WebhooksEndpointsRotateSecretOptions>>) -> Call<WebhookSecret>` | `POST /api/v2/webhooks/endpoints/{id}/rotate-secret` | [`WebhookSecret`](src/models/webhook_secret.rs) |
+| `client.webhooks().endpoints().retrieve_secret(id: &str) -> Call<WebhookSecret>` | `GET /api/v2/webhooks/endpoints/{id}/secret` | [`WebhookSecret`](src/models/webhook_secret.rs) |
+| `client.webhooks().endpoints().test(id: &str, options: impl Into<Option<WebhooksEndpointsTestOptions>>) -> Call<WebhookDelivery>` | `POST /api/v2/webhooks/endpoints/{id}/test` | [`WebhookDelivery`](src/models/webhook_delivery.rs) |
+
+### Webhooks events
+
+[`client.webhooks().events()`](src/api/webhooks_events.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.webhooks().events().list(options: impl Into<Option<WebhooksEventsListOptions>>) -> PageCall<WebhookEventList, WebhookEvent>` | `GET /api/v2/webhooks/events` | [`WebhookEventList`](src/models/webhook_event_list.rs) page of [`WebhookEvent`](src/models/webhook_event.rs) |
+| `client.webhooks().events().retrieve(id: &str) -> Call<WebhookEvent>` | `GET /api/v2/webhooks/events/{id}` | [`WebhookEvent`](src/models/webhook_event.rs) |

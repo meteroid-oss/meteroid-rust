@@ -3,6 +3,9 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// What a property's value is: `text`, `number`, `boolean`, `date` (`YYYY-MM-DD`), `datetime`
+/// (RFC 3339), `single_select` (one of `config.options`), `multi_select` (some of them), `json`
+/// (any JSON value), `url` or `email`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum CustomPropertyType {
@@ -25,16 +28,16 @@ impl CustomPropertyType {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Text => "TEXT",
-            Self::Number => "NUMBER",
-            Self::Boolean => "BOOLEAN",
-            Self::Date => "DATE",
-            Self::Datetime => "DATETIME",
-            Self::SingleSelect => "SINGLE_SELECT",
-            Self::MultiSelect => "MULTI_SELECT",
-            Self::Json => "JSON",
-            Self::Url => "URL",
-            Self::Email => "EMAIL",
+            Self::Text => "text",
+            Self::Number => "number",
+            Self::Boolean => "boolean",
+            Self::Date => "date",
+            Self::Datetime => "datetime",
+            Self::SingleSelect => "single_select",
+            Self::MultiSelect => "multi_select",
+            Self::Json => "json",
+            Self::Url => "url",
+            Self::Email => "email",
             Self::Unknown(value) => value,
         }
     }
@@ -43,16 +46,16 @@ impl CustomPropertyType {
 impl From<&str> for CustomPropertyType {
     fn from(value: &str) -> Self {
         match value {
-            "TEXT" => Self::Text,
-            "NUMBER" => Self::Number,
-            "BOOLEAN" => Self::Boolean,
-            "DATE" => Self::Date,
-            "DATETIME" => Self::Datetime,
-            "SINGLE_SELECT" => Self::SingleSelect,
-            "MULTI_SELECT" => Self::MultiSelect,
-            "JSON" => Self::Json,
-            "URL" => Self::Url,
-            "EMAIL" => Self::Email,
+            "text" => Self::Text,
+            "number" => Self::Number,
+            "boolean" => Self::Boolean,
+            "date" => Self::Date,
+            "datetime" => Self::Datetime,
+            "single_select" => Self::SingleSelect,
+            "multi_select" => Self::MultiSelect,
+            "json" => Self::Json,
+            "url" => Self::Url,
+            "email" => Self::Email,
             other => Self::Unknown(other.to_owned()),
         }
     }

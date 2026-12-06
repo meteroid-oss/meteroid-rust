@@ -8,20 +8,19 @@ use crate::{error::Result, models::*, Configuration};
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct PlansListOptions {
-    /// The `product_family_id` query parameter.
-    pub product_family_id: Option<ProductFamilyId>,
-    /// Search by plan name
-    pub search: Option<String>,
-    /// Filter by plan status (can be repeated)
-    pub status: Option<Vec<PlanStatusEnum>>,
-    /// Filter by plan type (can be repeated)
-    pub plan_type: Option<Vec<PlanTypeEnum>>,
-    /// Sort order. Format: `column.direction`. Allowed columns: `name`, `status`, `plan_type`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-    pub order_by: Option<String>,
-    /// Page number (0-indexed)
-    pub page: Option<i32>,
-    /// Number of items per page
-    pub per_page: Option<i32>,
+    /// Only the plans of this family, by code or id.
+    pub family: Option<String>,
+    /// Only the plans in one of these statuses (repeat the parameter for several); left out,
+    /// every plan but the archived ones.
+    pub status: Option<Vec<PlanStatus>>,
+    /// The archived plans too; refused with `status`, which lists `archived` itself.
+    pub include_archived: Option<bool>,
+    /// How many items, 1 to 100; 20 by default.
+    pub limit: Option<i32>,
+    /// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+    pub after: Option<String>,
+    /// `desc`, newest first (the default), or `asc`, oldest first.
+    pub order: Option<Order>,
 }
 
 impl PlansListOptions {
@@ -29,111 +28,132 @@ impl PlansListOptions {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            product_family_id: None,
-            search: None,
+            family: None,
             status: None,
-            plan_type: None,
-            order_by: None,
-            page: None,
-            per_page: None,
+            include_archived: None,
+            limit: None,
+            after: None,
+            order: None,
         }
     }
 
-    /// Sets the `product_family_id` query parameter.
+    /// Sets the `family` query parameter.
     #[must_use]
-    pub fn product_family_id(mut self, product_family_id: impl Into<ProductFamilyId>) -> Self {
-        self.product_family_id = Some(product_family_id.into());
+    pub fn family(mut self, family: impl Into<String>) -> Self {
+        self.family = Some(family.into());
         self
     }
 
-    /// Sets the `product_family_id` query parameter, or unsets it with `None`.
+    /// Sets the `family` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_product_family_id(mut self, product_family_id: Option<ProductFamilyId>) -> Self {
-        self.product_family_id = product_family_id;
-        self
-    }
-
-    /// Sets the `search` query parameter.
-    #[must_use]
-    pub fn search(mut self, search: impl Into<String>) -> Self {
-        self.search = Some(search.into());
-        self
-    }
-
-    /// Sets the `search` query parameter, or unsets it with `None`.
-    #[must_use]
-    pub fn maybe_search(mut self, search: Option<String>) -> Self {
-        self.search = search;
+    pub fn maybe_family(mut self, family: Option<String>) -> Self {
+        self.family = family;
         self
     }
 
     /// Sets the `status` query parameter.
     #[must_use]
-    pub fn status(mut self, status: impl Into<Vec<PlanStatusEnum>>) -> Self {
+    pub fn status(mut self, status: impl Into<Vec<PlanStatus>>) -> Self {
         self.status = Some(status.into());
         self
     }
 
     /// Sets the `status` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_status(mut self, status: Option<Vec<PlanStatusEnum>>) -> Self {
+    pub fn maybe_status(mut self, status: Option<Vec<PlanStatus>>) -> Self {
         self.status = status;
         self
     }
 
-    /// Sets the `plan_type` query parameter.
+    /// Sets the `include_archived` query parameter.
     #[must_use]
-    pub fn plan_type(mut self, plan_type: impl Into<Vec<PlanTypeEnum>>) -> Self {
-        self.plan_type = Some(plan_type.into());
+    pub fn include_archived(mut self, include_archived: impl Into<bool>) -> Self {
+        self.include_archived = Some(include_archived.into());
         self
     }
 
-    /// Sets the `plan_type` query parameter, or unsets it with `None`.
+    /// Sets the `include_archived` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_plan_type(mut self, plan_type: Option<Vec<PlanTypeEnum>>) -> Self {
-        self.plan_type = plan_type;
+    pub fn maybe_include_archived(mut self, include_archived: Option<bool>) -> Self {
+        self.include_archived = include_archived;
         self
     }
 
-    /// Sets the `order_by` query parameter.
+    /// Sets the `limit` query parameter.
     #[must_use]
-    pub fn order_by(mut self, order_by: impl Into<String>) -> Self {
-        self.order_by = Some(order_by.into());
+    pub fn limit(mut self, limit: impl Into<i32>) -> Self {
+        self.limit = Some(limit.into());
         self
     }
 
-    /// Sets the `order_by` query parameter, or unsets it with `None`.
+    /// Sets the `limit` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_order_by(mut self, order_by: Option<String>) -> Self {
-        self.order_by = order_by;
+    pub fn maybe_limit(mut self, limit: Option<i32>) -> Self {
+        self.limit = limit;
         self
     }
 
-    /// Sets the `page` query parameter.
+    /// Sets the `after` query parameter.
     #[must_use]
-    pub fn page(mut self, page: impl Into<i32>) -> Self {
-        self.page = Some(page.into());
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
         self
     }
 
-    /// Sets the `page` query parameter, or unsets it with `None`.
+    /// Sets the `after` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_page(mut self, page: Option<i32>) -> Self {
-        self.page = page;
+    pub fn maybe_after(mut self, after: Option<String>) -> Self {
+        self.after = after;
         self
     }
 
-    /// Sets the `per_page` query parameter.
+    /// Sets the `order` query parameter.
     #[must_use]
-    pub fn per_page(mut self, per_page: impl Into<i32>) -> Self {
-        self.per_page = Some(per_page.into());
+    pub fn order(mut self, order: impl Into<Order>) -> Self {
+        self.order = Some(order.into());
         self
     }
 
-    /// Sets the `per_page` query parameter, or unsets it with `None`.
+    /// Sets the `order` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_per_page(mut self, per_page: Option<i32>) -> Self {
-        self.per_page = per_page;
+    pub fn maybe_order(mut self, order: Option<Order>) -> Self {
+        self.order = order;
+        self
+    }
+}
+
+/// Query and header parameters of [`Plans::create`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct PlansCreateOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl PlansCreateOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
         self
     }
 }
@@ -142,8 +162,8 @@ impl PlansListOptions {
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct PlansRetrieveOptions {
-    /// Filter by version: "draft", a version number, or omitted for active
-    pub version: Option<String>,
+    /// The `version` query parameter.
+    pub version: Option<GetPlanVersion>,
 }
 
 impl PlansRetrieveOptions {
@@ -155,15 +175,154 @@ impl PlansRetrieveOptions {
 
     /// Sets the `version` query parameter.
     #[must_use]
-    pub fn version(mut self, version: impl Into<String>) -> Self {
+    pub fn version(mut self, version: impl Into<GetPlanVersion>) -> Self {
         self.version = Some(version.into());
         self
     }
 
     /// Sets the `version` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_version(mut self, version: Option<String>) -> Self {
+    pub fn maybe_version(mut self, version: Option<GetPlanVersion>) -> Self {
         self.version = version;
+        self
+    }
+}
+
+/// Query and header parameters of [`Plans::archive`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct PlansArchiveOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl PlansArchiveOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`Plans::unarchive`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct PlansUnarchiveOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl PlansUnarchiveOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`Plans::list_versions`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct PlansListVersionsOptions {
+    /// How many items, 1 to 100; 20 by default.
+    pub limit: Option<i32>,
+    /// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+    pub after: Option<String>,
+    /// `desc`, newest first (the default), or `asc`, oldest first. Send the same one with each
+    /// page's cursor.
+    pub order: Option<Order>,
+}
+
+impl PlansListVersionsOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            limit: None,
+            after: None,
+            order: None,
+        }
+    }
+
+    /// Sets the `limit` query parameter.
+    #[must_use]
+    pub fn limit(mut self, limit: impl Into<i32>) -> Self {
+        self.limit = Some(limit.into());
+        self
+    }
+
+    /// Sets the `limit` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_limit(mut self, limit: Option<i32>) -> Self {
+        self.limit = limit;
+        self
+    }
+
+    /// Sets the `after` query parameter.
+    #[must_use]
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// Sets the `after` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_after(mut self, after: Option<String>) -> Self {
+        self.after = after;
+        self
+    }
+
+    /// Sets the `order` query parameter.
+    #[must_use]
+    pub fn order(mut self, order: impl Into<Order>) -> Self {
+        self.order = Some(order.into());
+        self
+    }
+
+    /// Sets the `order` query parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_order(mut self, order: Option<Order>) -> Self {
+        self.order = order;
         self
     }
 }
@@ -200,107 +359,58 @@ impl Plans {
         self
     }
 
-    /// The versions API, with the options of this one.
+    /// The draft API, with the options of this one.
     #[must_use]
-    pub fn versions(&self) -> super::PlansVersions {
-        super::PlansVersions::new(self.cfg.clone()).with_options(self.options.clone())
-    }
-
-    /// List plan version entitlements
-    ///
-    /// `GET /api/v1/plan-versions/{plan_version_id}/entitlements`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
-    pub fn list_plan_version_entitlements(
-        &self,
-        plan_version_id: impl Into<crate::models::PlanVersionId>,
-    ) -> crate::api::Call<crate::models::ResolvedEntitlementListResponse> {
-        crate::request::Request::new(
-            http::Method::GET,
-            "/api/v1/plan-versions/{plan_version_id}/entitlements",
-        )
-        .with_path_param(
-            "plan_version_id",
-            Into::<crate::models::PlanVersionId>::into(plan_version_id),
-        )
-        .with_options(&self.options)
-        .json(&self.cfg)
-    }
-
-    /// Create plan version entitlements
-    ///
-    /// Entitlements already present on this plan version are skipped.
-    ///
-    /// `POST /api/v1/plan-versions/{plan_version_id}/entitlements`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 409, 429, other statuses).
-    pub fn create_plan_version_entitlement(
-        &self,
-        plan_version_id: impl Into<crate::models::PlanVersionId>,
-        create_entitlements_request: crate::models::CreateEntitlementsRequest,
-    ) -> crate::api::Call<crate::models::EntitlementListResponse> {
-        crate::request::Request::new(
-            http::Method::POST,
-            "/api/v1/plan-versions/{plan_version_id}/entitlements",
-        )
-        .with_path_param(
-            "plan_version_id",
-            Into::<crate::models::PlanVersionId>::into(plan_version_id),
-        )
-        .with_body_param(create_entitlements_request)
-        .with_options(&self.options)
-        .json(&self.cfg)
+    pub fn draft(&self) -> super::PlansDraft {
+        super::PlansDraft::new(self.cfg.clone()).with_options(self.options.clone())
     }
 
     fn list_request(
         &self,
         options: impl Into<Option<PlansListOptions>>,
-    ) -> crate::api::Call<crate::models::PlanListResponse> {
+    ) -> crate::api::Call<crate::models::PlanList> {
         let PlansListOptions {
-            product_family_id,
-            search,
+            family,
             status,
-            plan_type,
-            order_by,
-            page,
-            per_page,
+            include_archived,
+            limit,
+            after,
+            order,
         } = options.into().unwrap_or_default();
 
-        crate::request::Request::new(http::Method::GET, "/api/v1/plans")
-            .with_optional_query_param("product_family_id", product_family_id)
-            .with_optional_query_param("search", search)
+        crate::request::Request::new(http::Method::GET, "/api/v2/plans")
+            .with_optional_query_param("family", family)
             .with_optional_exploded_query_param("status", status)
-            .with_optional_exploded_query_param("plan_type", plan_type)
-            .with_optional_query_param("order_by", order_by)
-            .with_optional_query_param("page", page)
-            .with_optional_query_param("per_page", per_page)
+            .with_optional_query_param("include_archived", include_archived)
+            .with_optional_query_param("limit", limit)
+            .with_optional_query_param("after", after)
+            .with_optional_query_param("order", order)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
     /// List plans
     ///
-    /// `GET /api/v1/plans`, a page at a time: awaiting the call gives the first
+    /// The tenant's plans newest first unless `order=asc`, paged by cursor, each without its versions
+    /// (read one with `GET /plans/{id_or_code}`). Archived plans are left out unless `status=archived`.
+    ///
+    /// `GET /api/v2/plans`, a page at a time: awaiting the call gives the first
     /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
     /// [`Plan`](crate::models::Plan) across pages
     /// and [`pages`](crate::api::PageCall::pages) every page.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 422, 429, 500, 503).
     pub fn list(
         &self,
         options: impl Into<Option<PlansListOptions>>,
-    ) -> crate::api::PageCall<crate::models::PlanListResponse, crate::models::Plan> {
+    ) -> crate::api::PageCall<crate::models::PlanList, crate::models::Plan> {
         static WALK: crate::api::pagination::Walk<PlansListOptions> =
-            crate::api::pagination::Walk::Page {
-                first: 0,
-                get: |options| options.page.map(i64::from),
-                set: |options, position| options.page = i32::try_from(position).ok(),
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.after.clone(),
+                set: |options, cursor| options.after = Some(cursor),
+                before: None,
             };
         let this = self.clone();
         let call = move |options: PlansListOptions| this.list_request(options);
@@ -314,139 +424,175 @@ impl Plans {
 
     /// Create a plan
     ///
-    /// Create a new plan with components and pricing. Set `status` to `ACTIVE` to
-    /// publish immediately, or `DRAFT` to stage for review.
+    /// The plan with its first version, a draft, in one transaction. Publish it with
+    /// `POST /api/v2/plans/{id_or_code}/draft/publish`.
     ///
-    /// `POST /api/v1/plans`.
+    /// `POST /api/v2/plans`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 409, 422, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 409, 422, 429, 500, 503).
     pub fn create(
         &self,
-        create_plan_request: crate::models::CreatePlanRequest,
+        create_plan: crate::models::CreatePlan,
+        options: impl Into<Option<PlansCreateOptions>>,
     ) -> crate::api::Call<crate::models::Plan> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/plans")
-            .with_body_param(create_plan_request)
+        let PlansCreateOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/plans")
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_body_param(create_plan)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Get plan details
+    /// Get a plan
     ///
-    /// Retrieve a specific plan. Use `?version=draft` for the draft version,
-    /// `?version=2` for a specific version number, or omit for the active version.
+    /// The plan's live fields with one of its versions: the active one by default (the draft of a
+    /// plan never published), `?version=draft`, or `?version=<number>`.
     ///
-    /// `GET /api/v1/plans/{plan_id}`.
+    /// `GET /api/v2/plans/{id_or_code}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 422, 429, 500, 503).
     pub fn retrieve(
         &self,
-        plan_id: impl Into<crate::models::PlanId>,
+        id_or_code: &str,
         options: impl Into<Option<PlansRetrieveOptions>>,
     ) -> crate::api::Call<crate::models::Plan> {
         let PlansRetrieveOptions { version } = options.into().unwrap_or_default();
 
-        crate::request::Request::new(http::Method::GET, "/api/v1/plans/{plan_id}")
-            .with_path_param("plan_id", Into::<crate::models::PlanId>::into(plan_id))
+        crate::request::Request::new(http::Method::GET, "/api/v2/plans/{id_or_code}")
+            .with_path_param("id_or_code", id_or_code)
             .with_optional_query_param("version", version)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Replace a plan
+    /// Update a plan
     ///
-    /// Full replacement of a plan's version. On a draft plan, updates in-place.
-    /// On a published plan, creates a new version. Set `status` to `DRAFT` to
-    /// stage as a new draft without publishing. A usage or capacity component priced in a credit
-    /// unit must be sent with its `credit_unit`, or the request is refused: omitting it would bill
-    /// its credits as money.
+    /// A JSON merge patch of its live fields: name, description, what it is sold for, listing and
+    /// start offer, written together or not at all. Versions are written through the draft, the status by `…/archive` and `…/unarchive`.
     ///
-    /// `PUT /api/v1/plans/{plan_id}`.
+    /// `PATCH /api/v2/plans/{id_or_code}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 422, 429, other statuses).
-    pub fn replace(
-        &self,
-        plan_id: impl Into<crate::models::PlanId>,
-        replace_plan_request: crate::models::ReplacePlanRequest,
-    ) -> crate::api::Call<crate::models::Plan> {
-        crate::request::Request::new(http::Method::PUT, "/api/v1/plans/{plan_id}")
-            .with_path_param("plan_id", Into::<crate::models::PlanId>::into(plan_id))
-            .with_body_param(replace_plan_request)
-            .with_options(&self.options)
-            .json(&self.cfg)
-    }
-
-    /// Update plan metadata
-    ///
-    /// Partially update plan-level fields (name, description, self_service_rank, sold for).
-    /// Does not modify version-level configuration or components.
-    ///
-    /// `PATCH /api/v1/plans/{plan_id}`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
     pub fn update(
         &self,
-        plan_id: impl Into<crate::models::PlanId>,
-        patch_plan_request: crate::models::PatchPlanRequest,
+        id_or_code: &str,
+        update_plan: crate::models::UpdatePlan,
     ) -> crate::api::Call<crate::models::Plan> {
-        crate::request::Request::new(http::Method::PATCH, "/api/v1/plans/{plan_id}")
-            .with_path_param("plan_id", Into::<crate::models::PlanId>::into(plan_id))
-            .with_body_param(patch_plan_request)
+        crate::request::Request::new(http::Method::PATCH, "/api/v2/plans/{id_or_code}")
+            .with_path_param("id_or_code", id_or_code)
+            .with_body_param(update_plan)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
     /// Archive a plan
     ///
-    /// `POST /api/v1/plans/{plan_id}/archive`.
+    /// No longer sold, and off the self-serve ladder; its subscriptions keep it.
+    ///
+    /// `POST /api/v2/plans/{id_or_code}/archive`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
-    pub fn archive(&self, plan_id: impl Into<crate::models::PlanId>) -> crate::api::Call<()> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/plans/{plan_id}/archive")
-            .with_path_param("plan_id", Into::<crate::models::PlanId>::into(plan_id))
-            .with_options(&self.options)
-            .empty(&self.cfg)
-    }
-
-    /// Publish a draft plan version
-    ///
-    /// Publishes the current draft version, making it the active version.
-    ///
-    /// `POST /api/v1/plans/{plan_id}/publish`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 409, 429, other statuses).
-    pub fn publish(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn archive(
         &self,
-        plan_id: impl Into<crate::models::PlanId>,
+        id_or_code: &str,
+        options: impl Into<Option<PlansArchiveOptions>>,
     ) -> crate::api::Call<crate::models::Plan> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/plans/{plan_id}/publish")
-            .with_path_param("plan_id", Into::<crate::models::PlanId>::into(plan_id))
+        let PlansArchiveOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/plans/{id_or_code}/archive")
+            .with_path_param("id_or_code", id_or_code)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
     /// Unarchive a plan
     ///
-    /// `POST /api/v1/plans/{plan_id}/unarchive`.
+    /// Sold again; it does not return to the self-serve ladder by itself.
+    ///
+    /// `POST /api/v2/plans/{id_or_code}/unarchive`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
-    pub fn unarchive(&self, plan_id: impl Into<crate::models::PlanId>) -> crate::api::Call<()> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/plans/{plan_id}/unarchive")
-            .with_path_param("plan_id", Into::<crate::models::PlanId>::into(plan_id))
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn unarchive(
+        &self,
+        id_or_code: &str,
+        options: impl Into<Option<PlansUnarchiveOptions>>,
+    ) -> crate::api::Call<crate::models::Plan> {
+        let PlansUnarchiveOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/plans/{id_or_code}/unarchive")
+            .with_path_param("id_or_code", id_or_code)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
             .with_options(&self.options)
-            .empty(&self.cfg)
+            .json(&self.cfg)
+    }
+
+    fn list_versions_request(
+        &self,
+        id_or_code: &str,
+        options: impl Into<Option<PlansListVersionsOptions>>,
+    ) -> crate::api::Call<crate::models::PlanVersionList> {
+        let PlansListVersionsOptions {
+            limit,
+            after,
+            order,
+        } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::GET, "/api/v2/plans/{id_or_code}/versions")
+            .with_path_param("id_or_code", id_or_code)
+            .with_optional_query_param("limit", limit)
+            .with_optional_query_param("after", after)
+            .with_optional_query_param("order", order)
+            .with_options(&self.options)
+            .json(&self.cfg)
+    }
+
+    /// List a plan's versions
+    ///
+    /// Every version of the plan, newest first unless `order=asc`, paged by cursor: the published
+    /// ones and the draft, each without its charges.
+    ///
+    /// `GET /api/v2/plans/{id_or_code}/versions`, a page at a time: awaiting the call gives the first
+    /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
+    /// [`PlanVersionSummary`](crate::models::PlanVersionSummary) across pages
+    /// and [`pages`](crate::api::PageCall::pages) every page.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 422, 429, 500, 503).
+    pub fn list_versions(
+        &self,
+        id_or_code: &str,
+        options: impl Into<Option<PlansListVersionsOptions>>,
+    ) -> crate::api::PageCall<crate::models::PlanVersionList, crate::models::PlanVersionSummary>
+    {
+        static WALK: crate::api::pagination::Walk<PlansListVersionsOptions> =
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.after.clone(),
+                set: |options, cursor| options.after = Some(cursor),
+                before: None,
+            };
+        let id_or_code = id_or_code.to_string();
+        let this = self.clone();
+        let call = move |options: PlansListVersionsOptions| {
+            this.list_versions_request(&id_or_code, options)
+        };
+        crate::api::PageCall::new(
+            options.into().unwrap_or_default(),
+            WALK,
+            crate::api::pages::PLANS_LIST_VERSIONS,
+            call,
+        )
     }
 }

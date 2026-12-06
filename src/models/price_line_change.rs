@@ -20,10 +20,10 @@ impl PriceLineChange {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Repriced => "REPRICED",
-            Self::Kept => "KEPT",
-            Self::Added => "ADDED",
-            Self::Removed => "REMOVED",
+            Self::Repriced => "repriced",
+            Self::Kept => "kept",
+            Self::Added => "added",
+            Self::Removed => "removed",
             Self::Unknown(value) => value,
         }
     }
@@ -32,10 +32,10 @@ impl PriceLineChange {
 impl From<&str> for PriceLineChange {
     fn from(value: &str) -> Self {
         match value {
-            "REPRICED" => Self::Repriced,
-            "KEPT" => Self::Kept,
-            "ADDED" => Self::Added,
-            "REMOVED" => Self::Removed,
+            "repriced" => Self::Repriced,
+            "kept" => Self::Kept,
+            "added" => Self::Added,
+            "removed" => Self::Removed,
             other => Self::Unknown(other.to_owned()),
         }
     }

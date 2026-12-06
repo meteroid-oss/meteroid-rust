@@ -3,6 +3,8 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// Where a credit note is: `draft`, not issued yet, its credit not applied; `finalized`, issued,
+/// its credit applied as its `type` says; `voided`, cancelled.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum CreditNoteStatus {
@@ -18,9 +20,9 @@ impl CreditNoteStatus {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Draft => "DRAFT",
-            Self::Finalized => "FINALIZED",
-            Self::Voided => "VOIDED",
+            Self::Draft => "draft",
+            Self::Finalized => "finalized",
+            Self::Voided => "voided",
             Self::Unknown(value) => value,
         }
     }
@@ -29,9 +31,9 @@ impl CreditNoteStatus {
 impl From<&str> for CreditNoteStatus {
     fn from(value: &str) -> Self {
         match value {
-            "DRAFT" => Self::Draft,
-            "FINALIZED" => Self::Finalized,
-            "VOIDED" => Self::Voided,
+            "draft" => Self::Draft,
+            "finalized" => Self::Finalized,
+            "voided" => Self::Voided,
             other => Self::Unknown(other.to_owned()),
         }
     }

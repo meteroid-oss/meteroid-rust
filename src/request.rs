@@ -28,9 +28,9 @@ use crate::{error::Error, Configuration};
 
 const IDEMPOTENCY_KEY: &str = "idempotency-key";
 /// Whether the API deduplicates POSTs by `Idempotency-Key`, so that each gets one to be retried.
-const AUTO_IDEMPOTENCY_KEY: bool = false;
+const AUTO_IDEMPOTENCY_KEY: bool = true;
 /// Sent with every request unless the client or the call sets them, such as the API version.
-const FIXED_HEADERS: &[(&str, &str)] = &[];
+const FIXED_HEADERS: &[(&str, &str)] = &[("meteroid-version", "2026-12-04")];
 const MAX_RETRY_AFTER: Duration = Duration::from_secs(60);
 
 /// A request that got no usable API response. The crate's `Error` is built from it.
