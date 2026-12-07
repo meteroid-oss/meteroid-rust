@@ -35,6 +35,7 @@ pub type ErrorBody = crate::models::Problem;
 
 mod add_ons;
 mod adoption;
+mod ai;
 mod cancellation_flow;
 mod cancellation_flow_retention_offers;
 mod cancellation_flow_retention_reasons;
@@ -65,6 +66,7 @@ mod oauth_apps;
 mod offers;
 mod plans;
 mod plans_draft;
+mod plans_entitlements;
 mod pricing_pages;
 mod product_families;
 mod products;
@@ -97,6 +99,7 @@ pub use self::{
         AddOnsUnarchiveOptions,
     },
     adoption::{Adoption, AdoptionListAccountsOptions, AdoptionReportMilestoneOptions},
+    ai::{Ai, AiExportTracesOptions, AiIngestLitellmLogsOptions},
     cancellation_flow::{
         CancellationFlow, CancellationFlowAcceptOfferOptions, CancellationFlowConfirmOptions,
         CancellationFlowStartOptions, CancellationFlowSubmitReasonOptions,
@@ -195,6 +198,9 @@ pub use self::{
         PlansRetrieveOptions, PlansUnarchiveOptions,
     },
     plans_draft::{PlansDraft, PlansDraftPublishOptions},
+    plans_entitlements::{
+        PlansEntitlements, PlansEntitlementsCreateOptions, PlansEntitlementsListOptions,
+    },
     pricing_pages::{PricingPages, PricingPagesRetrieveOptions},
     product_families::{
         ProductFamilies, ProductFamiliesArchiveOptions, ProductFamiliesCreateOptions,
@@ -502,6 +508,17 @@ pub(crate) mod pages {
     pub(crate) static PLANS_LIST_VERSIONS: Fields<
         models::PlanVersionList,
         models::PlanVersionSummary,
+    > = Fields {
+        items: |page| Some(&page.data),
+        items_mut: |page| Some(&mut page.data),
+        next_cursor: Some(|page| page.next_cursor.as_deref()),
+        item_cursor: None,
+        has_more: Some(|page| Some(page.has_more)),
+        total: None,
+    };
+    pub(crate) static PLANS_ENTITLEMENTS_LIST: Fields<
+        models::PlanEntitlementList,
+        models::Entitlement,
     > = Fields {
         items: |page| Some(&page.data),
         items_mut: |page| Some(&mut page.data),

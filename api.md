@@ -11,7 +11,7 @@ awaited, a `Page` that dereferences to the body (`page.field`) and lists `page.i
 `AsyncRead`, `tokio::io::copy` streams it to a file. Models are
 in [`src/models`](src/models), and the options structs next to their resource.
 
-[Add ons](#add-ons) · [Adoption](#adoption) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -36,6 +36,15 @@ in [`src/models`](src/models), and the options structs next to their resource.
 | `client.adoption().retrieve(id_or_external_id: &str) -> Call<CustomerAdoption>` | `GET /api/v2/customers/{id_or_external_id}/adoption` | [`CustomerAdoption`](src/models/customer_adoption.rs) |
 | `client.adoption().report_milestone(id_or_external_id: &str, report_milestone: ReportMilestone, options: impl Into<Option<AdoptionReportMilestoneOptions>>) -> Call<ReportedMilestone>` | `POST /api/v2/customers/{id_or_external_id}/milestones` | [`ReportedMilestone`](src/models/reported_milestone.rs) |
 | `client.adoption().delete_milestone(id_or_external_id: &str, code: &str) -> Call<()>` | `DELETE /api/v2/customers/{id_or_external_id}/milestones/{code}` | nothing |
+
+## Ai
+
+[`client.ai()`](src/api/ai.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.ai().ingest_litellm_logs(body: Vec<HashMap<String, serde_json::Value>>, options: impl Into<Option<AiIngestLitellmLogsOptions>>) -> Call<LitellmIngestResult>` | `POST /api/v2/events/litellm` | [`LitellmIngestResult`](src/models/litellm_ingest_result.rs) |
+| `client.ai().export_traces(otlp_traces: OtlpTraces, options: impl Into<Option<AiExportTracesOptions>>) -> Call<OtlpTracesResponse>` | `POST /api/v2/events/otlp/v1/traces` | [`OtlpTracesResponse`](src/models/otlp_traces_response.rs) |
 
 ## Cancellation flow
 
@@ -410,6 +419,18 @@ in [`src/models`](src/models), and the options structs next to their resource.
 | `client.plans().draft().publish(id_or_code: &str, options: impl Into<Option<PlansDraftPublishOptions>>) -> Call<Plan>` | `POST /api/v2/plans/{id_or_code}/draft/publish` | [`Plan`](src/models/plan.rs) |
 | `client.plans().draft().update_term(id_or_code: &str, quote_term: QuoteTerm) -> Call<Plan>` | `PUT /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](src/models/plan.rs) |
 | `client.plans().draft().delete_term(id_or_code: &str) -> Call<Plan>` | `DELETE /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](src/models/plan.rs) |
+
+### Plans entitlements
+
+[`client.plans().entitlements()`](src/api/plans_entitlements.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.plans().entitlements().list(id_or_code: &str, options: impl Into<Option<PlansEntitlementsListOptions>>) -> PageCall<PlanEntitlementList, Entitlement>` | `GET /api/v2/plans/{id_or_code}/entitlements` | [`PlanEntitlementList`](src/models/plan_entitlement_list.rs) page of [`Entitlement`](src/models/entitlement.rs) |
+| `client.plans().entitlements().create(id_or_code: &str, create_plan_entitlement: CreatePlanEntitlement, options: impl Into<Option<PlansEntitlementsCreateOptions>>) -> Call<Entitlement>` | `POST /api/v2/plans/{id_or_code}/entitlements` | [`Entitlement`](src/models/entitlement.rs) |
+| `client.plans().entitlements().retrieve(id_or_code: &str, id: &str) -> Call<Entitlement>` | `GET /api/v2/plans/{id_or_code}/entitlements/{id}` | [`Entitlement`](src/models/entitlement.rs) |
+| `client.plans().entitlements().delete(id_or_code: &str, id: &str) -> Call<()>` | `DELETE /api/v2/plans/{id_or_code}/entitlements/{id}` | nothing |
+| `client.plans().entitlements().update(id_or_code: &str, id: &str, update_plan_entitlement: UpdatePlanEntitlement) -> Call<Entitlement>` | `PATCH /api/v2/plans/{id_or_code}/entitlements/{id}` | [`Entitlement`](src/models/entitlement.rs) |
 
 ## Pricing pages
 
