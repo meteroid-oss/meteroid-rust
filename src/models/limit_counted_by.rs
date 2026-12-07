@@ -3,6 +3,7 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// What counts a limit's usage.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum LimitCountedBy {
@@ -18,9 +19,9 @@ impl LimitCountedBy {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Events => "EVENTS",
-            Self::App => "APP",
-            Self::Credits => "CREDITS",
+            Self::Events => "events",
+            Self::App => "app",
+            Self::Credits => "credits",
             Self::Unknown(value) => value,
         }
     }
@@ -29,9 +30,9 @@ impl LimitCountedBy {
 impl From<&str> for LimitCountedBy {
     fn from(value: &str) -> Self {
         match value {
-            "EVENTS" => Self::Events,
-            "APP" => Self::App,
-            "CREDITS" => Self::Credits,
+            "events" => Self::Events,
+            "app" => Self::App,
+            "credits" => Self::Credits,
             other => Self::Unknown(other.to_owned()),
         }
     }

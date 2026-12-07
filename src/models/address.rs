@@ -1,19 +1,26 @@
 // this file is @generated
 use super::country_code::CountryCode;
 
+/// A postal address; every part may be left out.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Address {
+    /// The city or locality.
     pub city: Option<String>,
 
+    /// ISO 3166-1 alpha-2.
     pub country: Option<CountryCode>,
 
+    /// The street and number.
     pub line1: Option<String>,
 
+    /// The rest of the street address: a building, a suite, a floor.
     pub line2: Option<String>,
 
-    pub state: Option<String>,
+    /// The postal or ZIP code.
+    pub postal_code: Option<String>,
 
-    pub zip_code: Option<String>,
+    /// State, province or region.
+    pub state: Option<String>,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -28,8 +35,8 @@ impl Address {
             country: None,
             line1: None,
             line2: None,
+            postal_code: None,
             state: None,
-            zip_code: None,
             extra: serde_json::Map::new(),
         }
     }
@@ -62,17 +69,17 @@ impl Address {
         self
     }
 
+    /// Sets `postal_code`.
+    #[must_use]
+    pub fn postal_code(mut self, postal_code: impl Into<String>) -> Self {
+        self.postal_code = Some(postal_code.into());
+        self
+    }
+
     /// Sets `state`.
     #[must_use]
     pub fn state(mut self, state: impl Into<String>) -> Self {
         self.state = Some(state.into());
-        self
-    }
-
-    /// Sets `zip_code`.
-    #[must_use]
-    pub fn zip_code(mut self, zip_code: impl Into<String>) -> Self {
-        self.zip_code = Some(zip_code.into());
         self
     }
 }
@@ -84,16 +91,16 @@ impl crate::models::codec::Decode for Address {
         let field_1 = fields.optional("country")?;
         let field_2 = fields.optional("line1")?;
         let field_3 = fields.optional("line2")?;
-        let field_4 = fields.optional("state")?;
-        let field_5 = fields.optional("zip_code")?;
+        let field_4 = fields.optional("postal_code")?;
+        let field_5 = fields.optional("state")?;
         let rest = fields.rest()?;
         Ok(Self {
             city: field_0,
             country: field_1,
             line1: field_2,
             line2: field_3,
-            state: field_4,
-            zip_code: field_5,
+            postal_code: field_4,
+            state: field_5,
             extra: rest,
         })
     }
@@ -108,8 +115,8 @@ impl crate::models::codec::Encode for Address {
         crate::models::codec::put_some(out, "country", &self.country)?;
         crate::models::codec::put_some(out, "line1", &self.line1)?;
         crate::models::codec::put_some(out, "line2", &self.line2)?;
+        crate::models::codec::put_some(out, "postal_code", &self.postal_code)?;
         crate::models::codec::put_some(out, "state", &self.state)?;
-        crate::models::codec::put_some(out, "zip_code", &self.zip_code)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

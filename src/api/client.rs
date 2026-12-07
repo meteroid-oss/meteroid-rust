@@ -92,10 +92,16 @@ impl Meteroid {
         super::AddOns::new(self.cfg.clone())
     }
 
-    /// The batch jobs API.
+    /// The adoption API.
     #[must_use]
-    pub fn batch_jobs(&self) -> super::BatchJobs {
-        super::BatchJobs::new(self.cfg.clone())
+    pub fn adoption(&self) -> super::Adoption {
+        super::Adoption::new(self.cfg.clone())
+    }
+
+    /// The cancellation flow API.
+    #[must_use]
+    pub fn cancellation_flow(&self) -> super::CancellationFlow {
+        super::CancellationFlow::new(self.cfg.clone())
     }
 
     /// The checkout sessions API.
@@ -104,16 +110,10 @@ impl Meteroid {
         super::CheckoutSessions::new(self.cfg.clone())
     }
 
-    /// The checks API.
+    /// The connected accounts API.
     #[must_use]
-    pub fn checks(&self) -> super::Checks {
-        super::Checks::new(self.cfg.clone())
-    }
-
-    /// The connect API.
-    #[must_use]
-    pub fn connect(&self) -> super::Connect {
-        super::Connect::new(self.cfg.clone())
+    pub fn connected_accounts(&self) -> super::ConnectedAccounts {
+        super::ConnectedAccounts::new(self.cfg.clone())
     }
 
     /// The coupons API.
@@ -140,10 +140,10 @@ impl Meteroid {
         super::Credits::new(self.cfg.clone())
     }
 
-    /// The custom properties API.
+    /// The custom property definitions API.
     #[must_use]
-    pub fn custom_properties(&self) -> super::CustomProperties {
-        super::CustomProperties::new(self.cfg.clone())
+    pub fn custom_property_definitions(&self) -> super::CustomPropertyDefinitions {
+        super::CustomPropertyDefinitions::new(self.cfg.clone())
     }
 
     /// The customers API.
@@ -164,6 +164,12 @@ impl Meteroid {
         super::Events::new(self.cfg.clone())
     }
 
+    /// The feature requests API.
+    #[must_use]
+    pub fn feature_requests(&self) -> super::FeatureRequests {
+        super::FeatureRequests::new(self.cfg.clone())
+    }
+
     /// The features API.
     #[must_use]
     pub fn features(&self) -> super::Features {
@@ -176,10 +182,28 @@ impl Meteroid {
         super::Invoices::new(self.cfg.clone())
     }
 
+    /// The invoicing entities API.
+    #[must_use]
+    pub fn invoicing_entities(&self) -> super::InvoicingEntities {
+        super::InvoicingEntities::new(self.cfg.clone())
+    }
+
     /// The licenses API.
     #[must_use]
     pub fn licenses(&self) -> super::Licenses {
         super::Licenses::new(self.cfg.clone())
+    }
+
+    /// The managed quantities API.
+    #[must_use]
+    pub fn managed_quantities(&self) -> super::ManagedQuantities {
+        super::ManagedQuantities::new(self.cfg.clone())
+    }
+
+    /// The me API.
+    #[must_use]
+    pub fn me(&self) -> super::Me {
+        super::Me::new(self.cfg.clone())
     }
 
     /// The metrics API.
@@ -188,22 +212,28 @@ impl Meteroid {
         super::Metrics::new(self.cfg.clone())
     }
 
-    /// The oauth API.
-    #[must_use]
-    pub fn oauth(&self) -> super::Oauth {
-        super::Oauth::new(self.cfg.clone())
-    }
-
     /// The oauth apps API.
     #[must_use]
     pub fn oauth_apps(&self) -> super::OauthApps {
         super::OauthApps::new(self.cfg.clone())
     }
 
+    /// The offers API.
+    #[must_use]
+    pub fn offers(&self) -> super::Offers {
+        super::Offers::new(self.cfg.clone())
+    }
+
     /// The plans API.
     #[must_use]
     pub fn plans(&self) -> super::Plans {
         super::Plans::new(self.cfg.clone())
+    }
+
+    /// The pricing pages API.
+    #[must_use]
+    pub fn pricing_pages(&self) -> super::PricingPages {
+        super::PricingPages::new(self.cfg.clone())
     }
 
     /// The product families API.
@@ -218,6 +248,42 @@ impl Meteroid {
         super::Products::new(self.cfg.clone())
     }
 
+    /// The quotes API.
+    #[must_use]
+    pub fn quotes(&self) -> super::Quotes {
+        super::Quotes::new(self.cfg.clone())
+    }
+
+    /// The rate cards API.
+    #[must_use]
+    pub fn rate_cards(&self) -> super::RateCards {
+        super::RateCards::new(self.cfg.clone())
+    }
+
+    /// The resource types API.
+    #[must_use]
+    pub fn resource_types(&self) -> super::ResourceTypes {
+        super::ResourceTypes::new(self.cfg.clone())
+    }
+
+    /// The resources API.
+    #[must_use]
+    pub fn resources(&self) -> super::Resources {
+        super::Resources::new(self.cfg.clone())
+    }
+
+    /// The rollouts API.
+    #[must_use]
+    pub fn rollouts(&self) -> super::Rollouts {
+        super::Rollouts::new(self.cfg.clone())
+    }
+
+    /// The spend limits API.
+    #[must_use]
+    pub fn spend_limits(&self) -> super::SpendLimits {
+        super::SpendLimits::new(self.cfg.clone())
+    }
+
     /// The subscriptions API.
     #[must_use]
     pub fn subscriptions(&self) -> super::Subscriptions {
@@ -230,16 +296,10 @@ impl Meteroid {
         super::Usage::new(self.cfg.clone())
     }
 
-    /// The usage costs API.
+    /// The webhooks API.
     #[must_use]
-    pub fn usage_costs(&self) -> super::UsageCosts {
-        super::UsageCosts::new(self.cfg.clone())
-    }
-
-    /// The webhook endpoints API.
-    #[must_use]
-    pub fn webhook_endpoints(&self) -> super::WebhookEndpoints {
-        super::WebhookEndpoints::new(self.cfg.clone())
+    pub fn webhooks(&self) -> super::Webhooks {
+        super::Webhooks::new(self.cfg.clone())
     }
 }
 
@@ -306,7 +366,7 @@ impl MeteroidBuilder {
 
     /// How many times a failed request is retried: on connection errors, timeouts, and
     /// 408, 429 and 5xx responses. Only idempotent requests are retried, or those
-    /// with an `Idempotency-Key`,
+    /// with an `Idempotency-Key`, which POST requests get automatically,
     /// except on a 429, which every request retries.
     /// `Retry-After` is honored up to a minute, otherwise delays grow from 500ms to 8s with jitter.
     ///

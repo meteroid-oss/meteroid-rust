@@ -19,10 +19,10 @@ impl RetentionOfferKind {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Coupon => "COUPON",
-            Self::PlanChange => "PLAN_CHANGE",
-            Self::Contact => "CONTACT",
-            Self::CatalogOffer => "CATALOG_OFFER",
+            Self::Coupon => "coupon",
+            Self::PlanChange => "plan_change",
+            Self::Contact => "contact",
+            Self::CatalogOffer => "catalog_offer",
             Self::Unknown(value) => value,
         }
     }
@@ -31,10 +31,10 @@ impl RetentionOfferKind {
 impl From<&str> for RetentionOfferKind {
     fn from(value: &str) -> Self {
         match value {
-            "COUPON" => Self::Coupon,
-            "PLAN_CHANGE" => Self::PlanChange,
-            "CONTACT" => Self::Contact,
-            "CATALOG_OFFER" => Self::CatalogOffer,
+            "coupon" => Self::Coupon,
+            "plan_change" => Self::PlanChange,
+            "contact" => Self::Contact,
+            "catalog_offer" => Self::CatalogOffer,
             other => Self::Unknown(other.to_owned()),
         }
     }

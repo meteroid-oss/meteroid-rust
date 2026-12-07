@@ -3,6 +3,9 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// Where a top-up stands: `succeeded` (paid, the credit granted), `pending` (the charge is
+/// settling), `requires_customer_action` (the customer authenticates or pays at `checkout_url`)
+/// or `awaiting_payment` (the invoice is issued; the credit is granted once it is paid).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum TopUpStatus {
@@ -19,10 +22,10 @@ impl TopUpStatus {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Succeeded => "SUCCEEDED",
-            Self::Pending => "PENDING",
-            Self::RequiresCustomerAction => "REQUIRES_CUSTOMER_ACTION",
-            Self::AwaitingPayment => "AWAITING_PAYMENT",
+            Self::Succeeded => "succeeded",
+            Self::Pending => "pending",
+            Self::RequiresCustomerAction => "requires_customer_action",
+            Self::AwaitingPayment => "awaiting_payment",
             Self::Unknown(value) => value,
         }
     }
@@ -31,10 +34,10 @@ impl TopUpStatus {
 impl From<&str> for TopUpStatus {
     fn from(value: &str) -> Self {
         match value {
-            "SUCCEEDED" => Self::Succeeded,
-            "PENDING" => Self::Pending,
-            "REQUIRES_CUSTOMER_ACTION" => Self::RequiresCustomerAction,
-            "AWAITING_PAYMENT" => Self::AwaitingPayment,
+            "succeeded" => Self::Succeeded,
+            "pending" => Self::Pending,
+            "requires_customer_action" => Self::RequiresCustomerAction,
+            "awaiting_payment" => Self::AwaitingPayment,
             other => Self::Unknown(other.to_owned()),
         }
     }

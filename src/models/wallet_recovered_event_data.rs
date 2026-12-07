@@ -1,26 +1,17 @@
 // this file is @generated
-use super::customer_id::CustomerId;
+use super::{customer_ref::CustomerRef, wallet::Wallet};
 
-/// A wallet's balance (credit that pays any charge of any of the customer's subscriptions, net of
-/// unbilled usage) came back above zero.
+/// A wallet's balance came back above zero.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct WalletRecoveredEventData {
-    /// The balance (credit on account that pays any charge of any of the customer's subscriptions,
-    /// net of unbilled usage) now that it is back above zero, in
-    /// minor units.
+    /// The balance it came back to, in minor units of the wallet.
     pub balance: i64,
 
-    /// The credit unit (its code) the amounts are in; absent for a currency.
-    pub credit_unit: Option<String>,
+    pub customer: CustomerRef,
 
-    /// Decimal places of `credit_unit`: amounts are integers of 10^-precision credit.
-    pub credit_unit_precision: Option<i32>,
-
-    /// Absent when the amounts are in a credit unit.
-    pub currency: Option<String>,
-
-    pub customer_id: CustomerId,
+    /// The wallet, as `GET /customers/{id}/wallets/{wallet}` reads it.
+    pub wallet: Wallet,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -29,13 +20,11 @@ pub struct WalletRecoveredEventData {
 impl WalletRecoveredEventData {
     /// Creates a value from its required fields.
     #[must_use]
-    pub fn new(balance: i64, customer_id: impl Into<CustomerId>) -> Self {
+    pub fn new(balance: i64, customer: CustomerRef, wallet: Wallet) -> Self {
         Self {
             balance,
-            credit_unit: None,
-            credit_unit_precision: None,
-            currency: None,
-            customer_id: customer_id.into(),
+            customer,
+            wallet,
             extra: serde_json::Map::new(),
         }
     }
@@ -45,17 +34,13 @@ impl crate::models::codec::Decode for WalletRecoveredEventData {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
         let field_0 = fields.required("balance")?;
-        let field_1 = fields.optional("credit_unit")?;
-        let field_2 = fields.optional("credit_unit_precision")?;
-        let field_3 = fields.optional("currency")?;
-        let field_4 = fields.required("customer_id")?;
+        let field_1 = fields.required("customer")?;
+        let field_2 = fields.required("wallet")?;
         let rest = fields.rest()?;
         Ok(Self {
             balance: field_0,
-            credit_unit: field_1,
-            credit_unit_precision: field_2,
-            currency: field_3,
-            customer_id: field_4,
+            customer: field_1,
+            wallet: field_2,
             extra: rest,
         })
     }
@@ -67,10 +52,8 @@ impl crate::models::codec::Encode for WalletRecoveredEventData {
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
         out.put("balance", &self.balance)?;
-        crate::models::codec::put_some(out, "credit_unit", &self.credit_unit)?;
-        crate::models::codec::put_some(out, "credit_unit_precision", &self.credit_unit_precision)?;
-        crate::models::codec::put_some(out, "currency", &self.currency)?;
-        out.put("customer_id", &self.customer_id)?;
+        out.put("customer", &self.customer)?;
+        out.put("wallet", &self.wallet)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

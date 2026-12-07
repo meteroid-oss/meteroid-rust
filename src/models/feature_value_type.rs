@@ -3,6 +3,7 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// A value feature's type: a `number`, a `text`, one of a `select`'s options, or `json`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum FeatureValueType {
@@ -19,10 +20,10 @@ impl FeatureValueType {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Number => "NUMBER",
-            Self::Text => "TEXT",
-            Self::Select => "SELECT",
-            Self::Json => "JSON",
+            Self::Number => "number",
+            Self::Text => "text",
+            Self::Select => "select",
+            Self::Json => "json",
             Self::Unknown(value) => value,
         }
     }
@@ -31,10 +32,10 @@ impl FeatureValueType {
 impl From<&str> for FeatureValueType {
     fn from(value: &str) -> Self {
         match value {
-            "NUMBER" => Self::Number,
-            "TEXT" => Self::Text,
-            "SELECT" => Self::Select,
-            "JSON" => Self::Json,
+            "number" => Self::Number,
+            "text" => Self::Text,
+            "select" => Self::Select,
+            "json" => Self::Json,
             other => Self::Unknown(other.to_owned()),
         }
     }

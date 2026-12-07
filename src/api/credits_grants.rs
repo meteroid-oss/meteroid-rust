@@ -8,22 +8,19 @@ use crate::{error::Result, models::*, Configuration};
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct CreditsGrantsListOptions {
-    /// Only grants in this currency.
-    pub currency: Option<Currency>,
-    /// Only grants in this credit unit (its code); excludes `currency`.
+    /// Only the grants in this currency (ISO 4217).
+    pub currency: Option<String>,
+    /// Only the grants in this credit unit (its code); excludes `currency`.
     pub credit_unit: Option<String>,
-    /// The `status` query parameter.
-    pub status: Option<CreditGrantStatus>,
-    /// Only the grants that belong to this subscription (`sub_…`); excludes
-    /// `usable_by_subscription_id`.
-    pub subscription_id: Option<String>,
-    /// Only the credit this subscription (`sub_…`) can use: its own grants and the customer's
-    /// grants that belong to no subscription. Excludes `subscription_id`.
-    pub usable_by_subscription_id: Option<String>,
-    /// Page number (0-indexed)
-    pub page: Option<i32>,
-    /// Number of items per page
-    pub per_page: Option<i32>,
+    /// Only the grants in one of these statuses: repeat the parameter for several
+    /// (`?status=pending&status=active`).
+    pub status: Option<Vec<GrantStatus>>,
+    /// Only the grants that belong to this subscription, by id or external id.
+    pub subscription: Option<String>,
+    /// How many items, 1 to 100; 20 by default.
+    pub limit: Option<i32>,
+    /// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+    pub after: Option<String>,
 }
 
 impl CreditsGrantsListOptions {
@@ -34,23 +31,22 @@ impl CreditsGrantsListOptions {
             currency: None,
             credit_unit: None,
             status: None,
-            subscription_id: None,
-            usable_by_subscription_id: None,
-            page: None,
-            per_page: None,
+            subscription: None,
+            limit: None,
+            after: None,
         }
     }
 
     /// Sets the `currency` query parameter.
     #[must_use]
-    pub fn currency(mut self, currency: impl Into<Currency>) -> Self {
+    pub fn currency(mut self, currency: impl Into<String>) -> Self {
         self.currency = Some(currency.into());
         self
     }
 
     /// Sets the `currency` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_currency(mut self, currency: Option<Currency>) -> Self {
+    pub fn maybe_currency(mut self, currency: Option<String>) -> Self {
         self.currency = currency;
         self
     }
@@ -71,77 +67,57 @@ impl CreditsGrantsListOptions {
 
     /// Sets the `status` query parameter.
     #[must_use]
-    pub fn status(mut self, status: impl Into<CreditGrantStatus>) -> Self {
+    pub fn status(mut self, status: impl Into<Vec<GrantStatus>>) -> Self {
         self.status = Some(status.into());
         self
     }
 
     /// Sets the `status` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_status(mut self, status: Option<CreditGrantStatus>) -> Self {
+    pub fn maybe_status(mut self, status: Option<Vec<GrantStatus>>) -> Self {
         self.status = status;
         self
     }
 
-    /// Sets the `subscription_id` query parameter.
+    /// Sets the `subscription` query parameter.
     #[must_use]
-    pub fn subscription_id(mut self, subscription_id: impl Into<String>) -> Self {
-        self.subscription_id = Some(subscription_id.into());
+    pub fn subscription(mut self, subscription: impl Into<String>) -> Self {
+        self.subscription = Some(subscription.into());
         self
     }
 
-    /// Sets the `subscription_id` query parameter, or unsets it with `None`.
+    /// Sets the `subscription` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_subscription_id(mut self, subscription_id: Option<String>) -> Self {
-        self.subscription_id = subscription_id;
+    pub fn maybe_subscription(mut self, subscription: Option<String>) -> Self {
+        self.subscription = subscription;
         self
     }
 
-    /// Sets the `usable_by_subscription_id` query parameter.
+    /// Sets the `limit` query parameter.
     #[must_use]
-    pub fn usable_by_subscription_id(
-        mut self,
-        usable_by_subscription_id: impl Into<String>,
-    ) -> Self {
-        self.usable_by_subscription_id = Some(usable_by_subscription_id.into());
+    pub fn limit(mut self, limit: impl Into<i32>) -> Self {
+        self.limit = Some(limit.into());
         self
     }
 
-    /// Sets the `usable_by_subscription_id` query parameter, or unsets it with `None`.
+    /// Sets the `limit` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_usable_by_subscription_id(
-        mut self,
-        usable_by_subscription_id: Option<String>,
-    ) -> Self {
-        self.usable_by_subscription_id = usable_by_subscription_id;
+    pub fn maybe_limit(mut self, limit: Option<i32>) -> Self {
+        self.limit = limit;
         self
     }
 
-    /// Sets the `page` query parameter.
+    /// Sets the `after` query parameter.
     #[must_use]
-    pub fn page(mut self, page: impl Into<i32>) -> Self {
-        self.page = Some(page.into());
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
         self
     }
 
-    /// Sets the `page` query parameter, or unsets it with `None`.
+    /// Sets the `after` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_page(mut self, page: Option<i32>) -> Self {
-        self.page = page;
-        self
-    }
-
-    /// Sets the `per_page` query parameter.
-    #[must_use]
-    pub fn per_page(mut self, per_page: impl Into<i32>) -> Self {
-        self.per_page = Some(per_page.into());
-        self
-    }
-
-    /// Sets the `per_page` query parameter, or unsets it with `None`.
-    #[must_use]
-    pub fn maybe_per_page(mut self, per_page: Option<i32>) -> Self {
-        self.per_page = per_page;
+    pub fn maybe_after(mut self, after: Option<String>) -> Self {
+        self.after = after;
         self
     }
 }
@@ -151,7 +127,11 @@ impl CreditsGrantsListOptions {
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct CreditsGrantsCreateOptions {
-    /// Required; reuse it only to retry the same request
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
     pub idempotency_key: String,
 }
 
@@ -199,63 +179,64 @@ impl CreditsGrants {
 
     fn list_request(
         &self,
-        id_or_alias: &str,
+        id_or_external_id: &str,
         options: impl Into<Option<CreditsGrantsListOptions>>,
-    ) -> crate::api::Call<crate::models::CreditGrantListResponse> {
+    ) -> crate::api::Call<crate::models::CustomerCreditGrantList> {
         let CreditsGrantsListOptions {
             currency,
             credit_unit,
             status,
-            subscription_id,
-            usable_by_subscription_id,
-            page,
-            per_page,
+            subscription,
+            limit,
+            after,
         } = options.into().unwrap_or_default();
 
         crate::request::Request::new(
             http::Method::GET,
-            "/api/v1/customers/{id_or_alias}/credit-grants",
+            "/api/v2/customers/{id_or_external_id}/credit-grants",
         )
-        .with_path_param("id_or_alias", id_or_alias)
+        .with_path_param("id_or_external_id", id_or_external_id)
         .with_optional_query_param("currency", currency)
         .with_optional_query_param("credit_unit", credit_unit)
-        .with_optional_query_param("status", status)
-        .with_optional_query_param("subscription_id", subscription_id)
-        .with_optional_query_param("usable_by_subscription_id", usable_by_subscription_id)
-        .with_optional_query_param("page", page)
-        .with_optional_query_param("per_page", per_page)
+        .with_optional_exploded_query_param("status", status)
+        .with_optional_query_param("subscription", subscription)
+        .with_optional_query_param("limit", limit)
+        .with_optional_query_param("after", after)
         .with_options(&self.options)
         .json(&self.cfg)
     }
 
-    /// List credit grants
+    /// List a customer's credit grants
     ///
-    /// A customer's credit grants, newest first, in every currency and credit unit unless filtered.
+    /// Newest first, in every currency and credit unit unless filtered. Paged by cursor: a grant
+    /// recorded meanwhile is on the first page, and shifts none of the others.
     ///
-    /// `GET /api/v1/customers/{id_or_alias}/credit-grants`, a page at a time: awaiting the call gives the first
+    /// `GET /api/v2/customers/{id_or_external_id}/credit-grants`, a page at a time: awaiting the call gives the first
     /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
-    /// [`CreditGrant`](crate::models::CreditGrant) across pages
+    /// [`CustomerCreditGrant`](crate::models::CustomerCreditGrant) across pages
     /// and [`pages`](crate::api::PageCall::pages) every page.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 422, 429, 500, 503).
     pub fn list(
         &self,
-        id_or_alias: &str,
+        id_or_external_id: &str,
         options: impl Into<Option<CreditsGrantsListOptions>>,
-    ) -> crate::api::PageCall<crate::models::CreditGrantListResponse, crate::models::CreditGrant>
-    {
+    ) -> crate::api::PageCall<
+        crate::models::CustomerCreditGrantList,
+        crate::models::CustomerCreditGrant,
+    > {
         static WALK: crate::api::pagination::Walk<CreditsGrantsListOptions> =
-            crate::api::pagination::Walk::Page {
-                first: 0,
-                get: |options| options.page.map(i64::from),
-                set: |options, position| options.page = i32::try_from(position).ok(),
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.after.clone(),
+                set: |options, cursor| options.after = Some(cursor),
+                before: None,
             };
-        let id_or_alias = id_or_alias.to_string();
+        let id_or_external_id = id_or_external_id.to_string();
         let this = self.clone();
         let call =
-            move |options: CreditsGrantsListOptions| this.list_request(&id_or_alias, options);
+            move |options: CreditsGrantsListOptions| this.list_request(&id_or_external_id, options);
         crate::api::PageCall::new(
             options.into().unwrap_or_default(),
             WALK,
@@ -264,36 +245,57 @@ impl CreditsGrants {
         )
     }
 
-    /// Create a credit grant
+    /// Grant credit
     ///
-    /// Grants credit without charging or invoicing: PROMOTIONAL credit for free, or PAID credit the
-    /// customer paid for outside Meteroid ("Paid outside Meteroid"). A PAID currency grant whose
-    /// `cost` is below its `amount` is split into a PAID grant for the cost and a PROMOTIONAL bonus
-    /// grant for the rest, returned as `bonus_grant_id`; a `cost` above the `amount` is refused.
-    /// For a customer of a French invoicing entity, PAID credit that cost more than zero needs a
-    /// `reference` to the invoice or receipt of its payment. Sell credit through Meteroid with a
-    /// top-up.
+    /// Credit given (`promotional`), or paid for outside of Meteroid (`paid`), without charging or
+    /// invoicing. Credit pays usage from when it takes effect: usage of a period that ended before it,
+    /// back-billed later, stays due (back-billed fixed fees are paid). An `Idempotency-Key` is
+    /// required.
     ///
-    /// `POST /api/v1/customers/{id_or_alias}/credit-grants`.
+    /// `POST /api/v2/customers/{id_or_external_id}/credit-grants`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 409, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
     pub fn create(
         &self,
-        id_or_alias: &str,
-        create_credit_grant_request: crate::models::CreateCreditGrantRequest,
+        id_or_external_id: &str,
+        create_credit_grant: crate::models::CreateCreditGrant,
         options: CreditsGrantsCreateOptions,
-    ) -> crate::api::Call<crate::models::CreditGrant> {
+    ) -> crate::api::Call<crate::models::CustomerCreditGrant> {
         let CreditsGrantsCreateOptions { idempotency_key } = options;
 
         crate::request::Request::new(
             http::Method::POST,
-            "/api/v1/customers/{id_or_alias}/credit-grants",
+            "/api/v2/customers/{id_or_external_id}/credit-grants",
         )
-        .with_path_param("id_or_alias", id_or_alias)
+        .with_path_param("id_or_external_id", id_or_external_id)
         .with_header_param("Idempotency-Key", &idempotency_key)
-        .with_body_param(create_credit_grant_request)
+        .with_body_param(create_credit_grant)
+        .with_options(&self.options)
+        .json(&self.cfg)
+    }
+
+    /// Get a customer's credit grant
+    ///
+    /// As the customer's credit grants list it: what is left of it, its state now, what it pays.
+    ///
+    /// `GET /api/v2/customers/{id_or_external_id}/credit-grants/{id}`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn retrieve(
+        &self,
+        id_or_external_id: &str,
+        id: &str,
+    ) -> crate::api::Call<crate::models::CustomerCreditGrant> {
+        crate::request::Request::new(
+            http::Method::GET,
+            "/api/v2/customers/{id_or_external_id}/credit-grants/{id}",
+        )
+        .with_path_param("id_or_external_id", id_or_external_id)
+        .with_path_param("id", id)
         .with_options(&self.options)
         .json(&self.cfg)
     }

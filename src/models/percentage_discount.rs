@@ -1,9 +1,12 @@
 // this file is @generated
 
+/// A percentage off each invoice it discounts.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PercentageDiscount {
-    pub percentage: String,
+    /// Above 0, at most 100: `"20"` is 20%.
+    pub percent: rust_decimal::Decimal,
 
+    /// `percentage`: names this variant of `CouponDiscount`.
     pub r#type: String,
 
     /// Properties this version of the SDK does not know, sent back as received.
@@ -13,10 +16,10 @@ pub struct PercentageDiscount {
 impl PercentageDiscount {
     /// Creates a value from its required fields.
     #[must_use]
-    pub fn new(percentage: impl Into<String>) -> Self {
+    pub fn new(percent: rust_decimal::Decimal) -> Self {
         Self {
-            percentage: percentage.into(),
-            r#type: "PERCENTAGE".into(),
+            percent,
+            r#type: "percentage".into(),
             extra: serde_json::Map::new(),
         }
     }
@@ -25,11 +28,11 @@ impl PercentageDiscount {
 impl crate::models::codec::Decode for PercentageDiscount {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.required("percentage")?;
+        let field_0 = fields.required("percent")?;
         let field_1 = fields.required("type")?;
         let rest = fields.rest()?;
         Ok(Self {
-            percentage: field_0,
+            percent: field_0,
             r#type: field_1,
             extra: rest,
         })
@@ -41,7 +44,7 @@ impl crate::models::codec::Encode for PercentageDiscount {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
-        out.put("percentage", &self.percentage)?;
+        out.put("percent", &self.percent)?;
         out.put("type", &self.r#type)?;
         crate::models::codec::flatten(out, &self.extra)
     }

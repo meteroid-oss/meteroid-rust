@@ -1,0 +1,63 @@
+// this file is @generated
+
+/// What a credit grant costs the customer, net of tax.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CostInput {
+    /// In minor units of `currency`; zero or more.
+    pub amount: i64,
+
+    /// The currency it was paid in (ISO 4217).
+    pub currency: String,
+
+    /// Properties this version of the SDK does not know, sent back as received.
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+impl CostInput {
+    /// Creates a value from its required fields.
+    #[must_use]
+    pub fn new(amount: i64, currency: impl Into<String>) -> Self {
+        Self {
+            amount,
+            currency: currency.into(),
+            extra: serde_json::Map::new(),
+        }
+    }
+}
+
+impl crate::models::codec::Decode for CostInput {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.required("amount")?;
+        let field_1 = fields.required("currency")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            amount: field_0,
+            currency: field_1,
+            extra: rest,
+        })
+    }
+}
+
+impl crate::models::codec::Encode for CostInput {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        out.put("amount", &self.amount)?;
+        out.put("currency", &self.currency)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for CostInput {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for CostInput {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
+    }
+}

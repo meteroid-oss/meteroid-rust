@@ -3,6 +3,10 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// Where an invoice is in its life: `draft`, still computed, its lines following the usage until
+/// it is finalized; `finalized`, issued; `uncollectible`, issued then written off; `void`, issued
+/// then cancelled; `closed`, never issued (a period that settled with nothing to bill, or a draft
+/// deleted).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum InvoiceStatus {
@@ -20,11 +24,11 @@ impl InvoiceStatus {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Draft => "DRAFT",
-            Self::Finalized => "FINALIZED",
-            Self::Uncollectible => "UNCOLLECTIBLE",
-            Self::Void => "VOID",
-            Self::Closed => "CLOSED",
+            Self::Draft => "draft",
+            Self::Finalized => "finalized",
+            Self::Uncollectible => "uncollectible",
+            Self::Void => "void",
+            Self::Closed => "closed",
             Self::Unknown(value) => value,
         }
     }
@@ -33,11 +37,11 @@ impl InvoiceStatus {
 impl From<&str> for InvoiceStatus {
     fn from(value: &str) -> Self {
         match value {
-            "DRAFT" => Self::Draft,
-            "FINALIZED" => Self::Finalized,
-            "UNCOLLECTIBLE" => Self::Uncollectible,
-            "VOID" => Self::Void,
-            "CLOSED" => Self::Closed,
+            "draft" => Self::Draft,
+            "finalized" => Self::Finalized,
+            "uncollectible" => Self::Uncollectible,
+            "void" => Self::Void,
+            "closed" => Self::Closed,
             other => Self::Unknown(other.to_owned()),
         }
     }

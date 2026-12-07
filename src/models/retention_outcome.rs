@@ -3,6 +3,7 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// How a portal cancel flow ended.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum RetentionOutcome {
@@ -18,9 +19,9 @@ impl RetentionOutcome {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Saved => "SAVED",
-            Self::ContactRequested => "CONTACT_REQUESTED",
-            Self::Cancelled => "CANCELLED",
+            Self::Saved => "saved",
+            Self::ContactRequested => "contact_requested",
+            Self::Cancelled => "cancelled",
             Self::Unknown(value) => value,
         }
     }
@@ -29,9 +30,9 @@ impl RetentionOutcome {
 impl From<&str> for RetentionOutcome {
     fn from(value: &str) -> Self {
         match value {
-            "SAVED" => Self::Saved,
-            "CONTACT_REQUESTED" => Self::ContactRequested,
-            "CANCELLED" => Self::Cancelled,
+            "saved" => Self::Saved,
+            "contact_requested" => Self::ContactRequested,
+            "cancelled" => Self::Cancelled,
             other => Self::Unknown(other.to_owned()),
         }
     }

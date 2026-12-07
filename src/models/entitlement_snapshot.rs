@@ -1,17 +1,20 @@
 // this file is @generated
-use super::snapshot_entitlement::SnapshotEntitlement;
+use super::{customer_entitlement::CustomerEntitlement, snapshot_resource::SnapshotResource};
 
-/// Every feature with its levels. `etag` is also the `ETag` header: send it back as
-/// `If-None-Match` to get a 304 while nothing changed.
+/// Every feature with its levels. `etag` is also the `ETag` header: sent back as
+/// `If-None-Match`, it answers `304` while the values are the same (usage is not part of it).
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct EntitlementSnapshot {
-    /// Asserted attributes the stored resource's own overrode.
+    /// Attributes the request asserted that the stored resource holds other values of: the
+    /// stored ones were used.
     pub attributes_ignored: Vec<String>,
 
-    pub data: Vec<SnapshotEntitlement>,
+    pub entitlements: Vec<CustomerEntitlement>,
 
     pub etag: String,
+
+    pub resource: Option<SnapshotResource>,
 
     /// `usage_unavailable`: a level's usage could not be read, its `used` is absent.
     pub warnings: Vec<String>,
@@ -25,14 +28,15 @@ impl EntitlementSnapshot {
     #[must_use]
     pub fn new(
         attributes_ignored: Vec<String>,
-        data: Vec<SnapshotEntitlement>,
+        entitlements: Vec<CustomerEntitlement>,
         etag: impl Into<String>,
         warnings: Vec<String>,
     ) -> Self {
         Self {
             attributes_ignored,
-            data,
+            entitlements,
             etag: etag.into(),
+            resource: None,
             warnings,
             extra: serde_json::Map::new(),
         }
@@ -43,15 +47,17 @@ impl crate::models::codec::Decode for EntitlementSnapshot {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
         let field_0 = fields.required("attributes_ignored")?;
-        let field_1 = fields.required("data")?;
+        let field_1 = fields.required("entitlements")?;
         let field_2 = fields.required("etag")?;
-        let field_3 = fields.required("warnings")?;
+        let field_3 = fields.optional("resource")?;
+        let field_4 = fields.required("warnings")?;
         let rest = fields.rest()?;
         Ok(Self {
             attributes_ignored: field_0,
-            data: field_1,
+            entitlements: field_1,
             etag: field_2,
-            warnings: field_3,
+            resource: field_3,
+            warnings: field_4,
             extra: rest,
         })
     }
@@ -63,8 +69,9 @@ impl crate::models::codec::Encode for EntitlementSnapshot {
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
         out.put("attributes_ignored", &self.attributes_ignored)?;
-        out.put("data", &self.data)?;
+        out.put("entitlements", &self.entitlements)?;
         out.put("etag", &self.etag)?;
+        crate::models::codec::put_some(out, "resource", &self.resource)?;
         out.put("warnings", &self.warnings)?;
         crate::models::codec::flatten(out, &self.extra)
     }

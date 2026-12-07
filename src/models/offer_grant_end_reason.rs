@@ -3,7 +3,9 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// Why a grant ended.
+/// Why a grant ended: `withdrawn` its subscription never started; `subscription_ended` its
+/// subscription ended; `window_ended` its window is over; `revoked` ended early on request;
+/// `plan_changed` its subscription moved off the plans its coupon is restricted to.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum OfferGrantEndReason {
@@ -21,11 +23,11 @@ impl OfferGrantEndReason {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Withdrawn => "WITHDRAWN",
-            Self::SubscriptionEnded => "SUBSCRIPTION_ENDED",
-            Self::WindowEnded => "WINDOW_ENDED",
-            Self::Revoked => "REVOKED",
-            Self::PlanChanged => "PLAN_CHANGED",
+            Self::Withdrawn => "withdrawn",
+            Self::SubscriptionEnded => "subscription_ended",
+            Self::WindowEnded => "window_ended",
+            Self::Revoked => "revoked",
+            Self::PlanChanged => "plan_changed",
             Self::Unknown(value) => value,
         }
     }
@@ -34,11 +36,11 @@ impl OfferGrantEndReason {
 impl From<&str> for OfferGrantEndReason {
     fn from(value: &str) -> Self {
         match value {
-            "WITHDRAWN" => Self::Withdrawn,
-            "SUBSCRIPTION_ENDED" => Self::SubscriptionEnded,
-            "WINDOW_ENDED" => Self::WindowEnded,
-            "REVOKED" => Self::Revoked,
-            "PLAN_CHANGED" => Self::PlanChanged,
+            "withdrawn" => Self::Withdrawn,
+            "subscription_ended" => Self::SubscriptionEnded,
+            "window_ended" => Self::WindowEnded,
+            "revoked" => Self::Revoked,
+            "plan_changed" => Self::PlanChanged,
             other => Self::Unknown(other.to_owned()),
         }
     }

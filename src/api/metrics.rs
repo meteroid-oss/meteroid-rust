@@ -8,16 +8,16 @@ use crate::{error::Result, models::*, Configuration};
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct MetricsListOptions {
-    /// The `product_family_id` query parameter.
-    pub product_family_id: Option<ProductFamilyId>,
-    /// Search by metric name or code
-    pub search: Option<String>,
-    /// Sort order. Format: `column.direction`. Allowed columns: `name`, `code`, `created_at`. Direction: `asc` or `desc`. Default: `name.asc`.
-    pub order_by: Option<String>,
-    /// Page number (0-indexed)
-    pub page: Option<i32>,
-    /// Number of items per page
-    pub per_page: Option<i32>,
+    /// Only the metrics of this family, by code or id.
+    pub family: Option<String>,
+    /// Archived metrics too.
+    pub include_archived: Option<bool>,
+    /// How many items, 1 to 100; 20 by default.
+    pub limit: Option<i32>,
+    /// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+    pub after: Option<String>,
+    /// `desc`, newest first (the default), or `asc`, oldest first.
+    pub order: Option<Order>,
 }
 
 impl MetricsListOptions {
@@ -25,81 +25,189 @@ impl MetricsListOptions {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            product_family_id: None,
-            search: None,
-            order_by: None,
-            page: None,
-            per_page: None,
+            family: None,
+            include_archived: None,
+            limit: None,
+            after: None,
+            order: None,
         }
     }
 
-    /// Sets the `product_family_id` query parameter.
+    /// Sets the `family` query parameter.
     #[must_use]
-    pub fn product_family_id(mut self, product_family_id: impl Into<ProductFamilyId>) -> Self {
-        self.product_family_id = Some(product_family_id.into());
+    pub fn family(mut self, family: impl Into<String>) -> Self {
+        self.family = Some(family.into());
         self
     }
 
-    /// Sets the `product_family_id` query parameter, or unsets it with `None`.
+    /// Sets the `family` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_product_family_id(mut self, product_family_id: Option<ProductFamilyId>) -> Self {
-        self.product_family_id = product_family_id;
+    pub fn maybe_family(mut self, family: Option<String>) -> Self {
+        self.family = family;
         self
     }
 
-    /// Sets the `search` query parameter.
+    /// Sets the `include_archived` query parameter.
     #[must_use]
-    pub fn search(mut self, search: impl Into<String>) -> Self {
-        self.search = Some(search.into());
+    pub fn include_archived(mut self, include_archived: impl Into<bool>) -> Self {
+        self.include_archived = Some(include_archived.into());
         self
     }
 
-    /// Sets the `search` query parameter, or unsets it with `None`.
+    /// Sets the `include_archived` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_search(mut self, search: Option<String>) -> Self {
-        self.search = search;
+    pub fn maybe_include_archived(mut self, include_archived: Option<bool>) -> Self {
+        self.include_archived = include_archived;
         self
     }
 
-    /// Sets the `order_by` query parameter.
+    /// Sets the `limit` query parameter.
     #[must_use]
-    pub fn order_by(mut self, order_by: impl Into<String>) -> Self {
-        self.order_by = Some(order_by.into());
+    pub fn limit(mut self, limit: impl Into<i32>) -> Self {
+        self.limit = Some(limit.into());
         self
     }
 
-    /// Sets the `order_by` query parameter, or unsets it with `None`.
+    /// Sets the `limit` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_order_by(mut self, order_by: Option<String>) -> Self {
-        self.order_by = order_by;
+    pub fn maybe_limit(mut self, limit: Option<i32>) -> Self {
+        self.limit = limit;
         self
     }
 
-    /// Sets the `page` query parameter.
+    /// Sets the `after` query parameter.
     #[must_use]
-    pub fn page(mut self, page: impl Into<i32>) -> Self {
-        self.page = Some(page.into());
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
         self
     }
 
-    /// Sets the `page` query parameter, or unsets it with `None`.
+    /// Sets the `after` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_page(mut self, page: Option<i32>) -> Self {
-        self.page = page;
+    pub fn maybe_after(mut self, after: Option<String>) -> Self {
+        self.after = after;
         self
     }
 
-    /// Sets the `per_page` query parameter.
+    /// Sets the `order` query parameter.
     #[must_use]
-    pub fn per_page(mut self, per_page: impl Into<i32>) -> Self {
-        self.per_page = Some(per_page.into());
+    pub fn order(mut self, order: impl Into<Order>) -> Self {
+        self.order = Some(order.into());
         self
     }
 
-    /// Sets the `per_page` query parameter, or unsets it with `None`.
+    /// Sets the `order` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_per_page(mut self, per_page: Option<i32>) -> Self {
-        self.per_page = per_page;
+    pub fn maybe_order(mut self, order: Option<Order>) -> Self {
+        self.order = order;
+        self
+    }
+}
+
+/// Query and header parameters of [`Metrics::create`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct MetricsCreateOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl MetricsCreateOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`Metrics::archive`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct MetricsArchiveOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl MetricsArchiveOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`Metrics::unarchive`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct MetricsUnarchiveOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl MetricsUnarchiveOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
         self
     }
 }
@@ -139,44 +247,47 @@ impl Metrics {
     fn list_request(
         &self,
         options: impl Into<Option<MetricsListOptions>>,
-    ) -> crate::api::Call<crate::models::MetricListResponse> {
+    ) -> crate::api::Call<crate::models::MetricList> {
         let MetricsListOptions {
-            product_family_id,
-            search,
-            order_by,
-            page,
-            per_page,
+            family,
+            include_archived,
+            limit,
+            after,
+            order,
         } = options.into().unwrap_or_default();
 
-        crate::request::Request::new(http::Method::GET, "/api/v1/metrics")
-            .with_optional_query_param("product_family_id", product_family_id)
-            .with_optional_query_param("search", search)
-            .with_optional_query_param("order_by", order_by)
-            .with_optional_query_param("page", page)
-            .with_optional_query_param("per_page", per_page)
+        crate::request::Request::new(http::Method::GET, "/api/v2/metrics")
+            .with_optional_query_param("family", family)
+            .with_optional_query_param("include_archived", include_archived)
+            .with_optional_query_param("limit", limit)
+            .with_optional_query_param("after", after)
+            .with_optional_query_param("order", order)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// List billable metrics
+    /// List metrics
     ///
-    /// `GET /api/v1/metrics`, a page at a time: awaiting the call gives the first
+    /// The tenant's metrics newest first unless `order=asc`, paged by cursor; archived ones only with
+    /// `include_archived`.
+    ///
+    /// `GET /api/v2/metrics`, a page at a time: awaiting the call gives the first
     /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
-    /// [`MetricSummary`](crate::models::MetricSummary) across pages
+    /// [`Metric`](crate::models::Metric) across pages
     /// and [`pages`](crate::api::PageCall::pages) every page.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 422, 429, 500, 503).
     pub fn list(
         &self,
         options: impl Into<Option<MetricsListOptions>>,
-    ) -> crate::api::PageCall<crate::models::MetricListResponse, crate::models::MetricSummary> {
+    ) -> crate::api::PageCall<crate::models::MetricList, crate::models::Metric> {
         static WALK: crate::api::pagination::Walk<MetricsListOptions> =
-            crate::api::pagination::Walk::Page {
-                first: 0,
-                get: |options| options.page.map(i64::from),
-                set: |options, position| options.page = i32::try_from(position).ok(),
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.after.clone(),
+                set: |options, cursor| options.after = Some(cursor),
+                before: None,
             };
         let this = self.clone();
         let call = move |options: MetricsListOptions| this.list_request(options);
@@ -188,104 +299,138 @@ impl Metrics {
         )
     }
 
-    /// Create a billable metric
+    /// Create a metric
     ///
-    /// `POST /api/v1/metrics`.
+    /// Answers the metric created. Its `code`, `event_code`, `aggregation`, `group_by`, family and
+    /// product never change after. A taken `code` is refused (`409 code_taken`), as is a
+    /// `breakdown_by` the organization's plan does not include (`403`).
+    ///
+    /// `POST /api/v2/metrics`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 409, 422, 429, 500, 503).
     pub fn create(
         &self,
-        create_metric_request: crate::models::CreateMetricRequest,
+        create_metric: crate::models::CreateMetric,
+        options: impl Into<Option<MetricsCreateOptions>>,
     ) -> crate::api::Call<crate::models::Metric> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/metrics")
-            .with_body_param(create_metric_request)
+        let MetricsCreateOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/metrics")
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_body_param(create_metric)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Get metric details
+    /// Get a metric
     ///
-    /// `GET /api/v1/metrics/{metric_id}`.
+    /// By id or code (its own, not its event code).
+    ///
+    /// `GET /api/v2/metrics/{id_or_code}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
-    pub fn retrieve(
-        &self,
-        metric_id: impl Into<crate::models::BillableMetricId>,
-    ) -> crate::api::Call<crate::models::Metric> {
-        crate::request::Request::new(http::Method::GET, "/api/v1/metrics/{metric_id}")
-            .with_path_param(
-                "metric_id",
-                Into::<crate::models::BillableMetricId>::into(metric_id),
-            )
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn retrieve(&self, id_or_code: &str) -> crate::api::Call<crate::models::Metric> {
+        crate::request::Request::new(http::Method::GET, "/api/v2/metrics/{id_or_code}")
+            .with_path_param("id_or_code", id_or_code)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Update a billable metric
+    /// Update a metric
     ///
-    /// Partially update metric fields. Code and aggregation_type are immutable.
+    /// A JSON merge patch. The code, event code, aggregation, group, family and product never change;
+    /// the attribution changes the periods not yet finalized.
     ///
-    /// `PATCH /api/v1/metrics/{metric_id}`.
+    /// `PATCH /api/v2/metrics/{id_or_code}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 422, 429, 500, 503).
     pub fn update(
         &self,
-        metric_id: impl Into<crate::models::BillableMetricId>,
-        update_metric_request: crate::models::UpdateMetricRequest,
+        id_or_code: &str,
+        update_metric: crate::models::UpdateMetric,
     ) -> crate::api::Call<crate::models::Metric> {
-        crate::request::Request::new(http::Method::PATCH, "/api/v1/metrics/{metric_id}")
-            .with_path_param(
-                "metric_id",
-                Into::<crate::models::BillableMetricId>::into(metric_id),
-            )
-            .with_body_param(update_metric_request)
+        crate::request::Request::new(http::Method::PATCH, "/api/v2/metrics/{id_or_code}")
+            .with_path_param("id_or_code", id_or_code)
+            .with_body_param(update_metric)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Archive a billable metric
+    /// Archive a metric
     ///
-    /// `POST /api/v1/metrics/{metric_id}/archive`.
+    /// Its code stays taken. Archiving an archived metric changes nothing.
+    ///
+    /// `POST /api/v2/metrics/{id_or_code}/archive`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
     pub fn archive(
         &self,
-        metric_id: impl Into<crate::models::BillableMetricId>,
-    ) -> crate::api::Call<()> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/metrics/{metric_id}/archive")
-            .with_path_param(
-                "metric_id",
-                Into::<crate::models::BillableMetricId>::into(metric_id),
-            )
+        id_or_code: &str,
+        options: impl Into<Option<MetricsArchiveOptions>>,
+    ) -> crate::api::Call<crate::models::Metric> {
+        let MetricsArchiveOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/metrics/{id_or_code}/archive")
+            .with_path_param("id_or_code", id_or_code)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
             .with_options(&self.options)
-            .empty(&self.cfg)
+            .json(&self.cfg)
     }
 
-    /// Unarchive a billable metric
+    /// Preview a metric's attribution
     ///
-    /// `POST /api/v1/metrics/{metric_id}/unarchive`.
+    /// Where the last 7 days of its usage would go under `attributed_to`, sampled over 20 customers
+    /// with subscriptions for a resource, and the draft invoices the change would recompute. Nothing
+    /// is written.
+    ///
+    /// `POST /api/v2/metrics/{id_or_code}/attribution/preview`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 422, 429, 500, 503).
+    pub fn preview_attribution(
+        &self,
+        id_or_code: &str,
+        preview_attribution: crate::models::PreviewAttribution,
+    ) -> crate::api::Call<crate::models::AttributionPreview> {
+        crate::request::Request::new(
+            http::Method::POST,
+            "/api/v2/metrics/{id_or_code}/attribution/preview",
+        )
+        .with_path_param("id_or_code", id_or_code)
+        .with_body_param(preview_attribution)
+        .with_options(&self.options)
+        .json(&self.cfg)
+    }
+
+    /// Unarchive a metric
+    ///
+    /// Puts it back on the catalog for new uses. Unarchiving a live metric changes nothing.
+    ///
+    /// `POST /api/v2/metrics/{id_or_code}/unarchive`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
     pub fn unarchive(
         &self,
-        metric_id: impl Into<crate::models::BillableMetricId>,
-    ) -> crate::api::Call<()> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/metrics/{metric_id}/unarchive")
-            .with_path_param(
-                "metric_id",
-                Into::<crate::models::BillableMetricId>::into(metric_id),
-            )
+        id_or_code: &str,
+        options: impl Into<Option<MetricsUnarchiveOptions>>,
+    ) -> crate::api::Call<crate::models::Metric> {
+        let MetricsUnarchiveOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/metrics/{id_or_code}/unarchive")
+            .with_path_param("id_or_code", id_or_code)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
             .with_options(&self.options)
-            .empty(&self.cfg)
+            .json(&self.cfg)
     }
 }

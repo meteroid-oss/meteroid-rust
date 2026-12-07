@@ -1,82 +1,92 @@
 // this file is @generated
-use super::entitlement_value::EntitlementValue;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// What a subscription's own rows grant on a level another subscription decides: "grants 1k;
-/// Pro on the customer decides 10k".
+use super::{
+    subscription_add_on_grant::SubscriptionAddOnGrant,
+    subscription_credit_grant::SubscriptionCreditGrant,
+    subscription_discount_grant::SubscriptionDiscountGrant,
+    subscription_entitlement_grant::SubscriptionEntitlementGrant,
+};
+use crate::models::codec;
+
+/// A grant of an offer applied to the subscription: what it gives (as its offer's grant), its
+/// dates there, where it came from and the row it wrote.
+///
+/// Variants are told apart by `type`.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
-pub struct SubscriptionGrant {
-    pub deciding_plan_name: Option<String>,
-
-    /// The deciding subscription's resource (`site=s1`); absent for the customer's own.
-    pub deciding_resource_path: Option<String>,
-
-    pub deciding_subscription_id: String,
-
-    /// Absent when the subscription includes the feature through its product alone.
-    pub value: Option<EntitlementValue>,
-
-    /// Properties this version of the SDK does not know, sent back as received.
-    pub extra: serde_json::Map<String, serde_json::Value>,
+pub enum SubscriptionGrant {
+    Discount(SubscriptionDiscountGrant),
+    Credit(SubscriptionCreditGrant),
+    Entitlement(SubscriptionEntitlementGrant),
+    AddOn(SubscriptionAddOnGrant),
+    /// A variant this version of the SDK does not know yet, as received.
+    Unknown(serde_json::Value),
 }
 
 impl SubscriptionGrant {
-    /// Creates a value from its required fields.
+    /// The `type` value of this variant.
     #[must_use]
-    pub fn new(deciding_subscription_id: impl Into<String>) -> Self {
-        Self {
-            deciding_plan_name: None,
-            deciding_resource_path: None,
-            deciding_subscription_id: deciding_subscription_id.into(),
-            value: None,
-            extra: serde_json::Map::new(),
+    pub fn tag(&self) -> Option<&str> {
+        match self {
+            Self::Discount(_) => Some("discount"),
+            Self::Credit(_) => Some("credit"),
+            Self::Entitlement(_) => Some("entitlement"),
+            Self::AddOn(_) => Some("add_on"),
+            Self::Unknown(value) => value.get("type")?.as_str(),
         }
     }
 }
 
-impl crate::models::codec::Decode for SubscriptionGrant {
-    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
-        let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.optional("deciding_plan_name")?;
-        let field_1 = fields.optional("deciding_resource_path")?;
-        let field_2 = fields.required("deciding_subscription_id")?;
-        let field_3 = fields.optional("value")?;
-        let rest = fields.rest()?;
-        Ok(Self {
-            deciding_plan_name: field_0,
-            deciding_resource_path: field_1,
-            deciding_subscription_id: field_2,
-            value: field_3,
-            extra: rest,
+impl From<SubscriptionDiscountGrant> for SubscriptionGrant {
+    fn from(value: SubscriptionDiscountGrant) -> Self {
+        Self::Discount(value)
+    }
+}
+
+impl From<SubscriptionCreditGrant> for SubscriptionGrant {
+    fn from(value: SubscriptionCreditGrant) -> Self {
+        Self::Credit(value)
+    }
+}
+
+impl From<SubscriptionEntitlementGrant> for SubscriptionGrant {
+    fn from(value: SubscriptionEntitlementGrant) -> Self {
+        Self::Entitlement(value)
+    }
+}
+
+impl From<SubscriptionAddOnGrant> for SubscriptionGrant {
+    fn from(value: SubscriptionAddOnGrant) -> Self {
+        Self::AddOn(value)
+    }
+}
+
+impl Serialize for SubscriptionGrant {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Discount(value) => {
+                codec::internally_tagged(serializer, "type", "discount", value)
+            }
+            Self::Credit(value) => codec::internally_tagged(serializer, "type", "credit", value),
+            Self::Entitlement(value) => {
+                codec::internally_tagged(serializer, "type", "entitlement", value)
+            }
+            Self::AddOn(value) => codec::internally_tagged(serializer, "type", "add_on", value),
+            Self::Unknown(value) => value.serialize(serializer),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for SubscriptionGrant {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let (tag, value) = codec::split_tag(deserializer, "type")?;
+        Ok(match tag.as_str() {
+            "discount" => Self::Discount(codec::from_value(value)?),
+            "credit" => Self::Credit(codec::from_value(value)?),
+            "entitlement" => Self::Entitlement(codec::from_value(value)?),
+            "add_on" => Self::AddOn(codec::from_value(value)?),
+            _ => Self::Unknown(value),
         })
-    }
-}
-
-impl crate::models::codec::Encode for SubscriptionGrant {
-    fn encode(
-        &self,
-        out: &mut dyn crate::models::codec::Out,
-    ) -> Result<(), crate::models::codec::Stop> {
-        crate::models::codec::put_some(out, "deciding_plan_name", &self.deciding_plan_name)?;
-        crate::models::codec::put_some(
-            out,
-            "deciding_resource_path",
-            &self.deciding_resource_path,
-        )?;
-        out.put("deciding_subscription_id", &self.deciding_subscription_id)?;
-        crate::models::codec::put_some(out, "value", &self.value)?;
-        crate::models::codec::flatten(out, &self.extra)
-    }
-}
-
-impl serde::Serialize for SubscriptionGrant {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        crate::models::codec::serialize(self, serializer)
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for SubscriptionGrant {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::models::codec::deserialize(deserializer)
     }
 }

@@ -3,6 +3,7 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// What a feature grants: `boolean` on or off, a `value`, or a `limit` on usage.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum FeatureKind {
@@ -18,9 +19,9 @@ impl FeatureKind {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Boolean => "BOOLEAN",
-            Self::Value => "VALUE",
-            Self::Limit => "LIMIT",
+            Self::Boolean => "boolean",
+            Self::Value => "value",
+            Self::Limit => "limit",
             Self::Unknown(value) => value,
         }
     }
@@ -29,9 +30,9 @@ impl FeatureKind {
 impl From<&str> for FeatureKind {
     fn from(value: &str) -> Self {
         match value {
-            "BOOLEAN" => Self::Boolean,
-            "VALUE" => Self::Value,
-            "LIMIT" => Self::Limit,
+            "boolean" => Self::Boolean,
+            "value" => Self::Value,
+            "limit" => Self::Limit,
             other => Self::Unknown(other.to_owned()),
         }
     }

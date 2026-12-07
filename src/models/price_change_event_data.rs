@@ -1,44 +1,20 @@
 // this file is @generated
-use super::{
-    customer_id::CustomerId, price_change_line::PriceChangeLine, rollout_id::RolloutId,
-    subscription_id::SubscriptionId,
-};
+use super::{customer_ref::CustomerRef, price_change::PriceChange, subscription::Subscription};
 
-/// A rollout's price change on a subscription: written on it to apply on `effective_date`
-/// (`.scheduled`), in force (`.applied`), or withdrawn before its date (`.withdrawn`).
+/// A rollout's price change on a subscription: written on it to apply on its date
+/// (`subscription.price_change.scheduled`), in force (`.applied`), or withdrawn before it
+/// (`.withdrawn`; a ramp withdrawn after its first step stays at that step's prices).
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct PriceChangeEventData {
-    /// The same after the change.
-    pub after_amount: Option<i64>,
-
-    /// A billing period's recurring amount before the change, in minor units, coupons taken off
-    /// and usage aside; absent when the date is past what can be projected.
-    pub before_amount: Option<i64>,
-
-    pub currency: String,
-
-    pub customer_id: CustomerId,
-
-    /// When the whole change is in force: a renewal, or a contract's term end.
-    pub effective_date: chrono::NaiveDate,
-
-    /// The same at a ramp's first step.
-    pub first_step_amount: Option<i64>,
-
-    pub lines: Vec<PriceChangeLine>,
+    pub customer: CustomerRef,
 
     pub occurred_at: chrono::DateTime<chrono::Utc>,
 
-    /// Months in the billing period the amounts are of.
-    pub period_months: i32,
+    pub price_change: PriceChange,
 
-    /// A ramp's first step, half of each price change, before `effective_date`.
-    pub ramp_from: Option<chrono::NaiveDate>,
-
-    pub rollout_id: RolloutId,
-
-    pub subscription_id: SubscriptionId,
+    /// The subscription, as `GET /subscriptions/{id}` reads it.
+    pub subscription: Subscription,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -48,28 +24,16 @@ impl PriceChangeEventData {
     /// Creates a value from its required fields.
     #[must_use]
     pub fn new(
-        currency: impl Into<String>,
-        customer_id: impl Into<CustomerId>,
-        effective_date: chrono::NaiveDate,
-        lines: Vec<PriceChangeLine>,
+        customer: CustomerRef,
         occurred_at: chrono::DateTime<chrono::Utc>,
-        period_months: i32,
-        rollout_id: impl Into<RolloutId>,
-        subscription_id: impl Into<SubscriptionId>,
+        price_change: PriceChange,
+        subscription: Subscription,
     ) -> Self {
         Self {
-            after_amount: None,
-            before_amount: None,
-            currency: currency.into(),
-            customer_id: customer_id.into(),
-            effective_date,
-            first_step_amount: None,
-            lines,
+            customer,
             occurred_at,
-            period_months,
-            ramp_from: None,
-            rollout_id: rollout_id.into(),
-            subscription_id: subscription_id.into(),
+            price_change,
+            subscription,
             extra: serde_json::Map::new(),
         }
     }
@@ -78,32 +42,16 @@ impl PriceChangeEventData {
 impl crate::models::codec::Decode for PriceChangeEventData {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.optional("after_amount")?;
-        let field_1 = fields.optional("before_amount")?;
-        let field_2 = fields.required("currency")?;
-        let field_3 = fields.required("customer_id")?;
-        let field_4 = fields.required("effective_date")?;
-        let field_5 = fields.optional("first_step_amount")?;
-        let field_6 = fields.required("lines")?;
-        let field_7 = fields.required("occurred_at")?;
-        let field_8 = fields.required("period_months")?;
-        let field_9 = fields.optional("ramp_from")?;
-        let field_10 = fields.required("rollout_id")?;
-        let field_11 = fields.required("subscription_id")?;
+        let field_0 = fields.required("customer")?;
+        let field_1 = fields.required("occurred_at")?;
+        let field_2 = fields.required("price_change")?;
+        let field_3 = fields.required("subscription")?;
         let rest = fields.rest()?;
         Ok(Self {
-            after_amount: field_0,
-            before_amount: field_1,
-            currency: field_2,
-            customer_id: field_3,
-            effective_date: field_4,
-            first_step_amount: field_5,
-            lines: field_6,
-            occurred_at: field_7,
-            period_months: field_8,
-            ramp_from: field_9,
-            rollout_id: field_10,
-            subscription_id: field_11,
+            customer: field_0,
+            occurred_at: field_1,
+            price_change: field_2,
+            subscription: field_3,
             extra: rest,
         })
     }
@@ -114,18 +62,10 @@ impl crate::models::codec::Encode for PriceChangeEventData {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
-        crate::models::codec::put_some(out, "after_amount", &self.after_amount)?;
-        crate::models::codec::put_some(out, "before_amount", &self.before_amount)?;
-        out.put("currency", &self.currency)?;
-        out.put("customer_id", &self.customer_id)?;
-        out.put("effective_date", &self.effective_date)?;
-        crate::models::codec::put_some(out, "first_step_amount", &self.first_step_amount)?;
-        out.put("lines", &self.lines)?;
+        out.put("customer", &self.customer)?;
         out.put("occurred_at", &self.occurred_at)?;
-        out.put("period_months", &self.period_months)?;
-        crate::models::codec::put_some(out, "ramp_from", &self.ramp_from)?;
-        out.put("rollout_id", &self.rollout_id)?;
-        out.put("subscription_id", &self.subscription_id)?;
+        out.put("price_change", &self.price_change)?;
+        out.put("subscription", &self.subscription)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

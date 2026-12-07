@@ -1,12 +1,15 @@
 // this file is @generated
 
+/// A tax rate applied to this customer's invoices in place of the computed ones.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CustomTaxRate {
+    /// The tax's name, printed on the invoice (`VAT`, `GST`).
     pub name: String,
 
-    /// A decimal string; a JSON number is read too.
-    pub rate: String,
+    /// A percentage as a decimal string: `"20"` is 20%.
+    pub rate: rust_decimal::Decimal,
 
+    /// The tax's accounting code, kept on the invoice's tax breakdown.
     pub tax_code: String,
 
     /// Properties this version of the SDK does not know, sent back as received.
@@ -18,12 +21,12 @@ impl CustomTaxRate {
     #[must_use]
     pub fn new(
         name: impl Into<String>,
-        rate: impl Into<String>,
+        rate: rust_decimal::Decimal,
         tax_code: impl Into<String>,
     ) -> Self {
         Self {
             name: name.into(),
-            rate: rate.into(),
+            rate,
             tax_code: tax_code.into(),
             extra: serde_json::Map::new(),
         }

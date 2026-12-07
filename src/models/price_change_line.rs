@@ -1,21 +1,22 @@
 // this file is @generated
 use super::price_line_change::PriceLineChange;
 
-/// One of a subscription's prices, before and after a rollout's change.
+/// One of a subscription's prices, before and after the change.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct PriceChangeLine {
     pub change: PriceLineChange,
 
-    /// The one amount it is priced by, in the currency's major unit; absent for tiers or packages,
-    /// for a price added (`current`) or removed (`new`).
+    /// The one amount it is priced by, in the currency's major unit; absent for tiers or
+    /// packages, and for a price added.
     pub current: Option<rust_decimal::Decimal>,
 
     pub name: String,
 
+    /// The same after the change; absent for a price removed.
     pub new: Option<rust_decimal::Decimal>,
 
-    /// Billed by usage: its rate changes, the period amounts do not show it.
+    /// Billed by usage: its rate changes, the period's amounts do not show it.
     pub usage: bool,
 
     /// Properties this version of the SDK does not know, sent back as received.

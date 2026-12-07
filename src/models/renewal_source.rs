@@ -3,7 +3,7 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// What dates the renewal: the contract term, an annual or semiannual period, an end date, or a
+/// What dates a renewal: the contract term, an annual or semiannual period, an end date, or a
 /// scheduled cancellation.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
@@ -21,10 +21,10 @@ impl RenewalSource {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Term => "TERM",
-            Self::Period => "PERIOD",
-            Self::EndDate => "END_DATE",
-            Self::Cancellation => "CANCELLATION",
+            Self::Term => "term",
+            Self::Period => "period",
+            Self::EndDate => "end_date",
+            Self::Cancellation => "cancellation",
             Self::Unknown(value) => value,
         }
     }
@@ -33,10 +33,10 @@ impl RenewalSource {
 impl From<&str> for RenewalSource {
     fn from(value: &str) -> Self {
         match value {
-            "TERM" => Self::Term,
-            "PERIOD" => Self::Period,
-            "END_DATE" => Self::EndDate,
-            "CANCELLATION" => Self::Cancellation,
+            "term" => Self::Term,
+            "period" => Self::Period,
+            "end_date" => Self::EndDate,
+            "cancellation" => Self::Cancellation,
             other => Self::Unknown(other.to_owned()),
         }
     }

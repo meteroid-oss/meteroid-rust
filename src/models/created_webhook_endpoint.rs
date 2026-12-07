@@ -1,57 +1,77 @@
 // this file is @generated
 use super::{
-    webhook_endpoint_disabled_reason::WebhookEndpointDisabledReason,
-    webhook_endpoint_id::WebhookEndpointId, webhook_header::WebhookHeader,
+    disabled_reason::DisabledReason, event_type::EventType, webhook_endpoint_id::WebhookEndpointId,
+    webhook_header::WebhookHeader,
 };
 
-/// The signing secret is returned in full here and never again outside the reveal
-/// and rotate endpoints.
+/// The endpoint created, with its signing secret: read it again with `GET …/secret`.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct CreatedWebhookEndpoint {
-    /// Failures since the last success, reset to 0 on any 2xx.
+    /// The API version its payloads are rendered at: the `Meteroid-Version` it was created at,
+    /// or the one a patch set: v2's envelopes, whose `data` reads as the resource's v2 GET.
+    /// Absent on an endpoint created through v1 (or the dashboard before it pinned versions),
+    /// which keeps v1's payloads. A pinned endpoint never changes shape: only a patch moves it.
+    pub api_version: Option<String>,
+
+    /// Archived (`POST …/archive`): it receives nothing more, and is read only in that answer.
+    pub archived: bool,
+
+    /// When it was archived; absent on a live endpoint.
+    pub archived_at: Option<chrono::DateTime<chrono::Utc>>,
+
+    /// Failures since the last success; 0 again on any 2xx.
     pub consecutive_failures: i32,
 
+    /// When it was created.
     pub created_at: chrono::DateTime<chrono::Utc>,
 
+    /// What the endpoint is for, as the tenant wrote it.
     pub description: Option<String>,
 
+    /// A disabled endpoint receives nothing: its deliveries are cancelled.
     pub disabled: bool,
 
-    pub disabled_reason: Option<WebhookEndpointDisabledReason>,
+    /// Why it is disabled; absent while it is enabled.
+    pub disabled_reason: Option<DisabledReason>,
 
-    /// Subscribed event types. Empty means every event type of the endpoint's API version (API v1's on v1 payloads, every type on
-    /// API v2's) except Beta ones, which are sent only to endpoints that list them.
-    pub event_types: Vec<String>,
+    /// The event types it receives, as a payload's `type` names them (`invoice.paid`). Empty:
+    /// every event type of its `api_version` but the beta ones, sent only to endpoints naming
+    /// them; with no `api_version` (API v1's payloads), API v1's event types.
+    pub event_types: Vec<EventType>,
 
-    /// Custom headers sent with every delivery.
+    /// The headers sent with every delivery, beside the signature's.
     pub headers: Vec<WebhookHeader>,
 
+    /// The endpoint's id, `whe_…`.
     pub id: WebhookEndpointId,
 
+    /// When a delivery to it last failed.
     pub last_failure_at: Option<chrono::DateTime<chrono::Utc>>,
 
+    /// When it last answered a delivery with a 2xx.
     pub last_success_at: Option<chrono::DateTime<chrono::Utc>>,
 
-    /// How many deliveries this endpoint may have in flight at once. Read-only; it is
-    /// set from the tenant's environment when the endpoint is created.
+    /// Deliveries in flight at once, at most; set from the tenant's environment.
     pub max_in_flight: i32,
 
-    /// A sensitive header still waits for its value; the endpoint cannot be enabled
-    /// until it is set.
+    /// A sensitive header waits for its value: the endpoint cannot be enabled before.
     pub needs_setup: bool,
 
-    /// The endpoint was unreachable several times in a row: nothing is sent before
-    /// this time, then it is retried one delivery at a time until it answers again.
+    /// Unreachable several times in a row: nothing is sent before then, then one delivery at a
+    /// time until it answers.
     pub paused_until: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Deliveries started per second, at most.
     pub rate_limit_per_sec: Option<i32>,
 
+    /// When it last changed; absent if it never did.
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 
+    /// The HTTPS URL deliveries are POSTed to.
     pub url: String,
 
+    /// The signing secret, `whsec_` and the base64 of 24 random bytes, as `WebhookSecret`'s.
     pub secret: String,
 
     /// Properties this version of the SDK does not know, sent back as received.
@@ -62,10 +82,11 @@ impl CreatedWebhookEndpoint {
     /// Creates a value from its required fields.
     #[must_use]
     pub fn new(
+        archived: bool,
         consecutive_failures: i32,
         created_at: chrono::DateTime<chrono::Utc>,
         disabled: bool,
-        event_types: Vec<String>,
+        event_types: Vec<EventType>,
         headers: Vec<WebhookHeader>,
         id: impl Into<WebhookEndpointId>,
         max_in_flight: i32,
@@ -74,6 +95,9 @@ impl CreatedWebhookEndpoint {
         secret: impl Into<String>,
     ) -> Self {
         Self {
+            api_version: None,
+            archived,
+            archived_at: None,
             consecutive_failures,
             created_at,
             description: None,
@@ -99,42 +123,48 @@ impl CreatedWebhookEndpoint {
 impl crate::models::codec::Decode for CreatedWebhookEndpoint {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.required("consecutive_failures")?;
-        let field_1 = fields.required("created_at")?;
-        let field_2 = fields.optional("description")?;
-        let field_3 = fields.required("disabled")?;
-        let field_4 = fields.optional("disabled_reason")?;
-        let field_5 = fields.required("event_types")?;
-        let field_6 = fields.required("headers")?;
-        let field_7 = fields.required("id")?;
-        let field_8 = fields.optional("last_failure_at")?;
-        let field_9 = fields.optional("last_success_at")?;
-        let field_10 = fields.required("max_in_flight")?;
-        let field_11 = fields.required("needs_setup")?;
-        let field_12 = fields.optional("paused_until")?;
-        let field_13 = fields.optional("rate_limit_per_sec")?;
-        let field_14 = fields.optional("updated_at")?;
-        let field_15 = fields.required("url")?;
-        let field_16 = fields.required("secret")?;
+        let field_0 = fields.optional("api_version")?;
+        let field_1 = fields.required("archived")?;
+        let field_2 = fields.optional("archived_at")?;
+        let field_3 = fields.required("consecutive_failures")?;
+        let field_4 = fields.required("created_at")?;
+        let field_5 = fields.optional("description")?;
+        let field_6 = fields.required("disabled")?;
+        let field_7 = fields.optional("disabled_reason")?;
+        let field_8 = fields.required("event_types")?;
+        let field_9 = fields.required("headers")?;
+        let field_10 = fields.required("id")?;
+        let field_11 = fields.optional("last_failure_at")?;
+        let field_12 = fields.optional("last_success_at")?;
+        let field_13 = fields.required("max_in_flight")?;
+        let field_14 = fields.required("needs_setup")?;
+        let field_15 = fields.optional("paused_until")?;
+        let field_16 = fields.optional("rate_limit_per_sec")?;
+        let field_17 = fields.optional("updated_at")?;
+        let field_18 = fields.required("url")?;
+        let field_19 = fields.required("secret")?;
         let rest = fields.rest()?;
         Ok(Self {
-            consecutive_failures: field_0,
-            created_at: field_1,
-            description: field_2,
-            disabled: field_3,
-            disabled_reason: field_4,
-            event_types: field_5,
-            headers: field_6,
-            id: field_7,
-            last_failure_at: field_8,
-            last_success_at: field_9,
-            max_in_flight: field_10,
-            needs_setup: field_11,
-            paused_until: field_12,
-            rate_limit_per_sec: field_13,
-            updated_at: field_14,
-            url: field_15,
-            secret: field_16,
+            api_version: field_0,
+            archived: field_1,
+            archived_at: field_2,
+            consecutive_failures: field_3,
+            created_at: field_4,
+            description: field_5,
+            disabled: field_6,
+            disabled_reason: field_7,
+            event_types: field_8,
+            headers: field_9,
+            id: field_10,
+            last_failure_at: field_11,
+            last_success_at: field_12,
+            max_in_flight: field_13,
+            needs_setup: field_14,
+            paused_until: field_15,
+            rate_limit_per_sec: field_16,
+            updated_at: field_17,
+            url: field_18,
+            secret: field_19,
             extra: rest,
         })
     }
@@ -145,6 +175,9 @@ impl crate::models::codec::Encode for CreatedWebhookEndpoint {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
+        crate::models::codec::put_some(out, "api_version", &self.api_version)?;
+        out.put("archived", &self.archived)?;
+        crate::models::codec::put_some(out, "archived_at", &self.archived_at)?;
         out.put("consecutive_failures", &self.consecutive_failures)?;
         out.put("created_at", &self.created_at)?;
         crate::models::codec::put_some(out, "description", &self.description)?;

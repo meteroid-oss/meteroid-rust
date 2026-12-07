@@ -3,7 +3,9 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// Lifecycle status of a feature.
+/// Where a feature is: `active`, entitling as its rows say; `disabled`, entitling no one, its
+/// rows kept; `archived`, hidden with its rows until unarchived, its code free for another
+/// feature.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum FeatureStatus {
@@ -19,9 +21,9 @@ impl FeatureStatus {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Active => "ACTIVE",
-            Self::Disabled => "DISABLED",
-            Self::Archived => "ARCHIVED",
+            Self::Active => "active",
+            Self::Disabled => "disabled",
+            Self::Archived => "archived",
             Self::Unknown(value) => value,
         }
     }
@@ -30,9 +32,9 @@ impl FeatureStatus {
 impl From<&str> for FeatureStatus {
     fn from(value: &str) -> Self {
         match value {
-            "ACTIVE" => Self::Active,
-            "DISABLED" => Self::Disabled,
-            "ARCHIVED" => Self::Archived,
+            "active" => Self::Active,
+            "disabled" => Self::Disabled,
+            "archived" => Self::Archived,
             other => Self::Unknown(other.to_owned()),
         }
     }

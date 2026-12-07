@@ -3,14 +3,15 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// What a customer's usage does once the credit it can use runs out: what the subscription's plan
-/// says (`FOLLOW_PLAN`), or always or never refused for this customer.
+/// What a customer's usage does once the credit it can use runs out, in the words of a feature's
+/// `at_limit`: what each subscription's plan says, or for this customer always refused at zero or
+/// always invoiced past it.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum UsageAtZero {
     FollowPlan,
-    AlwaysPause,
-    NeverPause,
+    DenyNew,
+    AllowAndBill,
     /// A value this version of the SDK does not know yet.
     Unknown(String),
 }
@@ -20,9 +21,9 @@ impl UsageAtZero {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::FollowPlan => "FOLLOW_PLAN",
-            Self::AlwaysPause => "ALWAYS_PAUSE",
-            Self::NeverPause => "NEVER_PAUSE",
+            Self::FollowPlan => "follow_plan",
+            Self::DenyNew => "deny_new",
+            Self::AllowAndBill => "allow_and_bill",
             Self::Unknown(value) => value,
         }
     }
@@ -31,9 +32,9 @@ impl UsageAtZero {
 impl From<&str> for UsageAtZero {
     fn from(value: &str) -> Self {
         match value {
-            "FOLLOW_PLAN" => Self::FollowPlan,
-            "ALWAYS_PAUSE" => Self::AlwaysPause,
-            "NEVER_PAUSE" => Self::NeverPause,
+            "follow_plan" => Self::FollowPlan,
+            "deny_new" => Self::DenyNew,
+            "allow_and_bill" => Self::AllowAndBill,
             other => Self::Unknown(other.to_owned()),
         }
     }

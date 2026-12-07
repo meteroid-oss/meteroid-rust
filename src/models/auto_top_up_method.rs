@@ -3,6 +3,8 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// `fixed` buys `amount` each time the balance falls to the threshold; `to_target` buys back up
+/// to `target`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum AutoTopUpMethod {
@@ -17,8 +19,8 @@ impl AutoTopUpMethod {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Fixed => "FIXED",
-            Self::ToTarget => "TO_TARGET",
+            Self::Fixed => "fixed",
+            Self::ToTarget => "to_target",
             Self::Unknown(value) => value,
         }
     }
@@ -27,8 +29,8 @@ impl AutoTopUpMethod {
 impl From<&str> for AutoTopUpMethod {
     fn from(value: &str) -> Self {
         match value {
-            "FIXED" => Self::Fixed,
-            "TO_TARGET" => Self::ToTarget,
+            "fixed" => Self::Fixed,
+            "to_target" => Self::ToTarget,
             other => Self::Unknown(other.to_owned()),
         }
     }

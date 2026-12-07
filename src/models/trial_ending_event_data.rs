@@ -1,29 +1,31 @@
 // this file is @generated
-use super::{customer_id::CustomerId, subscription_id::SubscriptionId};
+use super::{
+    customer_ref::CustomerRef, first_charge_estimate::FirstChargeEstimate,
+    subscription::Subscription,
+};
 
-/// A subscription's trial ends soon.
+/// A subscription's trial ends within 7 days, once per trial end (at its start when it is
+/// shorter).
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct TrialEndingEventData {
     /// When billing starts, the trial converting at its end; absent when its end cancels the
-    /// subscription or waits for a decision.
-    pub billing_starts_on: Option<chrono::NaiveDate>,
+    /// subscription, switches plan or waits for a decision.
+    pub billing_start_date: Option<chrono::NaiveDate>,
 
-    pub customer_id: CustomerId,
-
-    /// Whether the trial billed nothing: always for a trial started now.
-    pub free: bool,
-
-    /// Whether the subscription has a payment method it is charged or invoiced with.
-    pub has_payment_method: Option<bool>,
-
-    pub subscription_id: SubscriptionId,
+    pub customer: CustomerRef,
 
     /// The trial's end, exclusive.
-    pub trial_end: chrono::NaiveDate,
+    pub end_date: chrono::NaiveDate,
 
-    /// The trial offer it was redeemed from.
-    pub trial_offer_id: Option<String>,
+    /// What the trial's end is estimated to charge first, when it converts.
+    pub first_charge_estimate: Option<FirstChargeEstimate>,
+
+    /// Whether the subscription has a payment method it is charged or invoiced with.
+    pub has_payment_method: bool,
+
+    /// The subscription, as `GET /subscriptions/{id}` reads it.
+    pub subscription: Subscription,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -33,19 +35,18 @@ impl TrialEndingEventData {
     /// Creates a value from its required fields.
     #[must_use]
     pub fn new(
-        customer_id: impl Into<CustomerId>,
-        free: bool,
-        subscription_id: impl Into<SubscriptionId>,
-        trial_end: chrono::NaiveDate,
+        customer: CustomerRef,
+        end_date: chrono::NaiveDate,
+        has_payment_method: bool,
+        subscription: Subscription,
     ) -> Self {
         Self {
-            billing_starts_on: None,
-            customer_id: customer_id.into(),
-            free,
-            has_payment_method: None,
-            subscription_id: subscription_id.into(),
-            trial_end,
-            trial_offer_id: None,
+            billing_start_date: None,
+            customer,
+            end_date,
+            first_charge_estimate: None,
+            has_payment_method,
+            subscription,
             extra: serde_json::Map::new(),
         }
     }
@@ -54,22 +55,20 @@ impl TrialEndingEventData {
 impl crate::models::codec::Decode for TrialEndingEventData {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.optional("billing_starts_on")?;
-        let field_1 = fields.required("customer_id")?;
-        let field_2 = fields.required("free")?;
-        let field_3 = fields.optional("has_payment_method")?;
-        let field_4 = fields.required("subscription_id")?;
-        let field_5 = fields.required("trial_end")?;
-        let field_6 = fields.optional("trial_offer_id")?;
+        let field_0 = fields.optional("billing_start_date")?;
+        let field_1 = fields.required("customer")?;
+        let field_2 = fields.required("end_date")?;
+        let field_3 = fields.optional("first_charge_estimate")?;
+        let field_4 = fields.required("has_payment_method")?;
+        let field_5 = fields.required("subscription")?;
         let rest = fields.rest()?;
         Ok(Self {
-            billing_starts_on: field_0,
-            customer_id: field_1,
-            free: field_2,
-            has_payment_method: field_3,
-            subscription_id: field_4,
-            trial_end: field_5,
-            trial_offer_id: field_6,
+            billing_start_date: field_0,
+            customer: field_1,
+            end_date: field_2,
+            first_charge_estimate: field_3,
+            has_payment_method: field_4,
+            subscription: field_5,
             extra: rest,
         })
     }
@@ -80,13 +79,12 @@ impl crate::models::codec::Encode for TrialEndingEventData {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
-        crate::models::codec::put_some(out, "billing_starts_on", &self.billing_starts_on)?;
-        out.put("customer_id", &self.customer_id)?;
-        out.put("free", &self.free)?;
-        crate::models::codec::put_some(out, "has_payment_method", &self.has_payment_method)?;
-        out.put("subscription_id", &self.subscription_id)?;
-        out.put("trial_end", &self.trial_end)?;
-        crate::models::codec::put_some(out, "trial_offer_id", &self.trial_offer_id)?;
+        crate::models::codec::put_some(out, "billing_start_date", &self.billing_start_date)?;
+        out.put("customer", &self.customer)?;
+        out.put("end_date", &self.end_date)?;
+        crate::models::codec::put_some(out, "first_charge_estimate", &self.first_charge_estimate)?;
+        out.put("has_payment_method", &self.has_payment_method)?;
+        out.put("subscription", &self.subscription)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

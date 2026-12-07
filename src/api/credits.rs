@@ -4,42 +4,42 @@
 #[allow(unused_imports, clippy::wildcard_imports)]
 use crate::{error::Result, models::*, Configuration};
 
-/// Query and header parameters of [`Credits::list_customer_credit_ledger`].
+/// Query and header parameters of [`Credits::list_ledger`].
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
-pub struct CreditsListCustomerCreditLedgerOptions {
-    /// Defaults to the customer's currency.
-    pub currency: Option<Currency>,
-    /// The ledger of this credit unit (its code) instead of a currency; excludes `currency`.
+pub struct CreditsListLedgerOptions {
+    /// The ledger of this currency (ISO 4217); the customer's by default.
+    pub currency: Option<String>,
+    /// The ledger of this credit unit (its code) instead; excludes `currency`.
     pub credit_unit: Option<String>,
-    /// Page number (0-indexed)
-    pub page: Option<i32>,
-    /// Number of items per page
-    pub per_page: Option<i32>,
+    /// How many items, 1 to 100; 20 by default.
+    pub limit: Option<i32>,
+    /// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+    pub after: Option<String>,
 }
 
-impl CreditsListCustomerCreditLedgerOptions {
+impl CreditsListLedgerOptions {
     /// Options with no parameter set.
     #[must_use]
     pub fn new() -> Self {
         Self {
             currency: None,
             credit_unit: None,
-            page: None,
-            per_page: None,
+            limit: None,
+            after: None,
         }
     }
 
     /// Sets the `currency` query parameter.
     #[must_use]
-    pub fn currency(mut self, currency: impl Into<Currency>) -> Self {
+    pub fn currency(mut self, currency: impl Into<String>) -> Self {
         self.currency = Some(currency.into());
         self
     }
 
     /// Sets the `currency` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_currency(mut self, currency: Option<Currency>) -> Self {
+    pub fn maybe_currency(mut self, currency: Option<String>) -> Self {
         self.currency = currency;
         self
     }
@@ -58,45 +58,49 @@ impl CreditsListCustomerCreditLedgerOptions {
         self
     }
 
-    /// Sets the `page` query parameter.
+    /// Sets the `limit` query parameter.
     #[must_use]
-    pub fn page(mut self, page: impl Into<i32>) -> Self {
-        self.page = Some(page.into());
+    pub fn limit(mut self, limit: impl Into<i32>) -> Self {
+        self.limit = Some(limit.into());
         self
     }
 
-    /// Sets the `page` query parameter, or unsets it with `None`.
+    /// Sets the `limit` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_page(mut self, page: Option<i32>) -> Self {
-        self.page = page;
+    pub fn maybe_limit(mut self, limit: Option<i32>) -> Self {
+        self.limit = limit;
         self
     }
 
-    /// Sets the `per_page` query parameter.
+    /// Sets the `after` query parameter.
     #[must_use]
-    pub fn per_page(mut self, per_page: impl Into<i32>) -> Self {
-        self.per_page = Some(per_page.into());
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
         self
     }
 
-    /// Sets the `per_page` query parameter, or unsets it with `None`.
+    /// Sets the `after` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_per_page(mut self, per_page: Option<i32>) -> Self {
-        self.per_page = per_page;
+    pub fn maybe_after(mut self, after: Option<String>) -> Self {
+        self.after = after;
         self
     }
 }
 
-/// Query and header parameters of [`Credits::create_customer_top_up`], built
+/// Query and header parameters of [`Credits::create_top_up`], built
 /// with the required ones by [`new`](Self::new).
 #[derive(Clone, Debug)]
 #[non_exhaustive]
-pub struct CreditsCreateCustomerTopUpOptions {
-    /// Required; reuse it only to retry the same request
+pub struct CreditsCreateTopUpOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
     pub idempotency_key: String,
 }
 
-impl CreditsCreateCustomerTopUpOptions {
+impl CreditsCreateTopUpOptions {
     /// Options with the required parameters set.
     #[must_use]
     pub fn new(idempotency_key: impl Into<String>) -> Self {
@@ -150,98 +154,98 @@ impl Credits {
         super::CreditsWallets::new(self.cfg.clone()).with_options(self.options.clone())
     }
 
-    fn list_customer_credit_ledger_request(
+    fn list_ledger_request(
         &self,
-        id_or_alias: &str,
-        options: impl Into<Option<CreditsListCustomerCreditLedgerOptions>>,
-    ) -> crate::api::Call<crate::models::LedgerListResponse> {
-        let CreditsListCustomerCreditLedgerOptions {
+        id_or_external_id: &str,
+        options: impl Into<Option<CreditsListLedgerOptions>>,
+    ) -> crate::api::Call<crate::models::LedgerEntryList> {
+        let CreditsListLedgerOptions {
             currency,
             credit_unit,
-            page,
-            per_page,
+            limit,
+            after,
         } = options.into().unwrap_or_default();
 
         crate::request::Request::new(
             http::Method::GET,
-            "/api/v1/customers/{id_or_alias}/credit-ledger",
+            "/api/v2/customers/{id_or_external_id}/credit-ledger",
         )
-        .with_path_param("id_or_alias", id_or_alias)
+        .with_path_param("id_or_external_id", id_or_external_id)
         .with_optional_query_param("currency", currency)
         .with_optional_query_param("credit_unit", credit_unit)
-        .with_optional_query_param("page", page)
-        .with_optional_query_param("per_page", per_page)
+        .with_optional_query_param("limit", limit)
+        .with_optional_query_param("after", after)
         .with_options(&self.options)
         .json(&self.cfg)
     }
 
-    /// List credit ledger entries
+    /// List a customer's credit ledger
     ///
-    /// Every movement of a customer's credit in one currency or credit unit, newest first, with the
-    /// credit on account after it: credit granted, applied to invoices, given back, expired or
-    /// rolled over.
+    /// Every movement of the customer's credit in one currency or credit unit, newest first (by when
+    /// it took effect, then when it was recorded), with the credit on account after it. Paged by
+    /// cursor: a movement recorded meanwhile with an earlier date shows on the page its date puts it
+    /// on, and no page skips or repeats one.
     ///
-    /// `GET /api/v1/customers/{id_or_alias}/credit-ledger`, a page at a time: awaiting the call gives the first
+    /// `GET /api/v2/customers/{id_or_external_id}/credit-ledger`, a page at a time: awaiting the call gives the first
     /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
     /// [`LedgerEntry`](crate::models::LedgerEntry) across pages
     /// and [`pages`](crate::api::PageCall::pages) every page.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
-    pub fn list_customer_credit_ledger(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 422, 429, 500, 503).
+    pub fn list_ledger(
         &self,
-        id_or_alias: &str,
-        options: impl Into<Option<CreditsListCustomerCreditLedgerOptions>>,
-    ) -> crate::api::PageCall<crate::models::LedgerListResponse, crate::models::LedgerEntry> {
-        static WALK: crate::api::pagination::Walk<CreditsListCustomerCreditLedgerOptions> =
-            crate::api::pagination::Walk::Page {
-                first: 0,
-                get: |options| options.page.map(i64::from),
-                set: |options, position| options.page = i32::try_from(position).ok(),
+        id_or_external_id: &str,
+        options: impl Into<Option<CreditsListLedgerOptions>>,
+    ) -> crate::api::PageCall<crate::models::LedgerEntryList, crate::models::LedgerEntry> {
+        static WALK: crate::api::pagination::Walk<CreditsListLedgerOptions> =
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.after.clone(),
+                set: |options, cursor| options.after = Some(cursor),
+                before: None,
             };
-        let id_or_alias = id_or_alias.to_string();
+        let id_or_external_id = id_or_external_id.to_string();
         let this = self.clone();
-        let call = move |options: CreditsListCustomerCreditLedgerOptions| {
-            this.list_customer_credit_ledger_request(&id_or_alias, options)
+        let call = move |options: CreditsListLedgerOptions| {
+            this.list_ledger_request(&id_or_external_id, options)
         };
         crate::api::PageCall::new(
             options.into().unwrap_or_default(),
             WALK,
-            crate::api::pages::CREDITS_LIST_CUSTOMER_CREDIT_LEDGER,
+            crate::api::pages::CREDITS_LIST_LEDGER,
             call,
         )
     }
 
-    /// Create a top-up
+    /// Top up a wallet
     ///
-    /// Sells credit: CHARGE bills a saved payment method now, SEND_INVOICE grants it once paid. The
-    /// credit is PAID and applies to ALL charges. Currency credit is sold one for one, untaxed, as
-    /// its usage is taxed when invoiced. With `credit_unit`, sells credits of that unit at its
-    /// selling price in the customer's currency, taxed at purchase under the unit's product; refused
-    /// when the unit has no price in that currency or no product. Without a saved payment method,
-    /// CHARGE returns a hosted `checkout_url` where the customer pays.
+    /// Sells credit: `charge` bills a saved payment method now (or answers a `checkout_url` without
+    /// one), `send_invoice` grants it once the invoice is paid. Credit pays usage from when it takes
+    /// effect: usage of a period that ended before it, back-billed later, stays due (back-billed fixed
+    /// fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`
+    /// (`PATCH /api/v2/credit-units/{id_or_code}`).
     ///
-    /// `POST /api/v1/customers/{id_or_alias}/top-ups`.
+    /// `POST /api/v2/customers/{id_or_external_id}/top-ups`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 409, 429, 500, 503, other statuses).
-    pub fn create_customer_top_up(
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 402, 403, 404, 409, 422, 429, 500, 503).
+    pub fn create_top_up(
         &self,
-        id_or_alias: &str,
-        create_top_up_request: crate::models::CreateTopUpRequest,
-        options: CreditsCreateCustomerTopUpOptions,
-    ) -> crate::api::Call<crate::models::TopUpResponse> {
-        let CreditsCreateCustomerTopUpOptions { idempotency_key } = options;
+        id_or_external_id: &str,
+        create_top_up: crate::models::CreateTopUp,
+        options: CreditsCreateTopUpOptions,
+    ) -> crate::api::Call<crate::models::TopUp> {
+        let CreditsCreateTopUpOptions { idempotency_key } = options;
 
         crate::request::Request::new(
             http::Method::POST,
-            "/api/v1/customers/{id_or_alias}/top-ups",
+            "/api/v2/customers/{id_or_external_id}/top-ups",
         )
-        .with_path_param("id_or_alias", id_or_alias)
+        .with_path_param("id_or_external_id", id_or_external_id)
         .with_header_param("Idempotency-Key", &idempotency_key)
-        .with_body_param(create_top_up_request)
+        .with_body_param(create_top_up)
         .with_options(&self.options)
         .json(&self.cfg)
     }

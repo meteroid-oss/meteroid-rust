@@ -8,18 +8,14 @@ use crate::{error::Result, models::*, Configuration};
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct AddOnsListOptions {
-    /// The `search` query parameter.
-    pub search: Option<String>,
-    /// The `currency` query parameter.
-    pub currency: Option<String>,
-    /// Include archived add-ons in the results (default: false)
+    /// Archived add-ons too.
     pub include_archived: Option<bool>,
-    /// Sort order. Format: `column.direction`. Allowed columns: `name`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`.
-    pub order_by: Option<String>,
-    /// Page number (0-indexed)
-    pub page: Option<i32>,
-    /// Number of items per page
-    pub per_page: Option<i32>,
+    /// How many items, 1 to 100; 20 by default.
+    pub limit: Option<i32>,
+    /// The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`).
+    pub after: Option<String>,
+    /// `desc`, newest first (the default), or `asc`, oldest first.
+    pub order: Option<Order>,
 }
 
 impl AddOnsListOptions {
@@ -27,41 +23,11 @@ impl AddOnsListOptions {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            search: None,
-            currency: None,
             include_archived: None,
-            order_by: None,
-            page: None,
-            per_page: None,
+            limit: None,
+            after: None,
+            order: None,
         }
-    }
-
-    /// Sets the `search` query parameter.
-    #[must_use]
-    pub fn search(mut self, search: impl Into<String>) -> Self {
-        self.search = Some(search.into());
-        self
-    }
-
-    /// Sets the `search` query parameter, or unsets it with `None`.
-    #[must_use]
-    pub fn maybe_search(mut self, search: Option<String>) -> Self {
-        self.search = search;
-        self
-    }
-
-    /// Sets the `currency` query parameter.
-    #[must_use]
-    pub fn currency(mut self, currency: impl Into<String>) -> Self {
-        self.currency = Some(currency.into());
-        self
-    }
-
-    /// Sets the `currency` query parameter, or unsets it with `None`.
-    #[must_use]
-    pub fn maybe_currency(mut self, currency: Option<String>) -> Self {
-        self.currency = currency;
-        self
     }
 
     /// Sets the `include_archived` query parameter.
@@ -78,45 +44,153 @@ impl AddOnsListOptions {
         self
     }
 
-    /// Sets the `order_by` query parameter.
+    /// Sets the `limit` query parameter.
     #[must_use]
-    pub fn order_by(mut self, order_by: impl Into<String>) -> Self {
-        self.order_by = Some(order_by.into());
+    pub fn limit(mut self, limit: impl Into<i32>) -> Self {
+        self.limit = Some(limit.into());
         self
     }
 
-    /// Sets the `order_by` query parameter, or unsets it with `None`.
+    /// Sets the `limit` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_order_by(mut self, order_by: Option<String>) -> Self {
-        self.order_by = order_by;
+    pub fn maybe_limit(mut self, limit: Option<i32>) -> Self {
+        self.limit = limit;
         self
     }
 
-    /// Sets the `page` query parameter.
+    /// Sets the `after` query parameter.
     #[must_use]
-    pub fn page(mut self, page: impl Into<i32>) -> Self {
-        self.page = Some(page.into());
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
         self
     }
 
-    /// Sets the `page` query parameter, or unsets it with `None`.
+    /// Sets the `after` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_page(mut self, page: Option<i32>) -> Self {
-        self.page = page;
+    pub fn maybe_after(mut self, after: Option<String>) -> Self {
+        self.after = after;
         self
     }
 
-    /// Sets the `per_page` query parameter.
+    /// Sets the `order` query parameter.
     #[must_use]
-    pub fn per_page(mut self, per_page: impl Into<i32>) -> Self {
-        self.per_page = Some(per_page.into());
+    pub fn order(mut self, order: impl Into<Order>) -> Self {
+        self.order = Some(order.into());
         self
     }
 
-    /// Sets the `per_page` query parameter, or unsets it with `None`.
+    /// Sets the `order` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_per_page(mut self, per_page: Option<i32>) -> Self {
-        self.per_page = per_page;
+    pub fn maybe_order(mut self, order: Option<Order>) -> Self {
+        self.order = order;
+        self
+    }
+}
+
+/// Query and header parameters of [`AddOns::create`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct AddOnsCreateOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl AddOnsCreateOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`AddOns::archive`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct AddOnsArchiveOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl AddOnsArchiveOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`AddOns::unarchive`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct AddOnsUnarchiveOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl AddOnsUnarchiveOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
         self
     }
 }
@@ -153,55 +227,48 @@ impl AddOns {
         self
     }
 
-    /// The entitlements API, with the options of this one.
-    #[must_use]
-    pub fn entitlements(&self) -> super::AddOnsEntitlements {
-        super::AddOnsEntitlements::new(self.cfg.clone()).with_options(self.options.clone())
-    }
-
     fn list_request(
         &self,
         options: impl Into<Option<AddOnsListOptions>>,
-    ) -> crate::api::Call<crate::models::AddOnListResponse> {
+    ) -> crate::api::Call<crate::models::AddOnList> {
         let AddOnsListOptions {
-            search,
-            currency,
             include_archived,
-            order_by,
-            page,
-            per_page,
+            limit,
+            after,
+            order,
         } = options.into().unwrap_or_default();
 
-        crate::request::Request::new(http::Method::GET, "/api/v1/addons")
-            .with_optional_query_param("search", search)
-            .with_optional_query_param("currency", currency)
+        crate::request::Request::new(http::Method::GET, "/api/v2/add-ons")
             .with_optional_query_param("include_archived", include_archived)
-            .with_optional_query_param("order_by", order_by)
-            .with_optional_query_param("page", page)
-            .with_optional_query_param("per_page", per_page)
+            .with_optional_query_param("limit", limit)
+            .with_optional_query_param("after", after)
+            .with_optional_query_param("order", order)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
     /// List add-ons
     ///
-    /// `GET /api/v1/addons`, a page at a time: awaiting the call gives the first
+    /// The tenant's add-ons newest first unless `order=asc`, paged by cursor, each with its charge and
+    /// what it grants. Archived ones are left out unless `include_archived`.
+    ///
+    /// `GET /api/v2/add-ons`, a page at a time: awaiting the call gives the first
     /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
     /// [`AddOn`](crate::models::AddOn) across pages
     /// and [`pages`](crate::api::PageCall::pages) every page.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 422, 429, 500, 503).
     pub fn list(
         &self,
         options: impl Into<Option<AddOnsListOptions>>,
-    ) -> crate::api::PageCall<crate::models::AddOnListResponse, crate::models::AddOn> {
+    ) -> crate::api::PageCall<crate::models::AddOnList, crate::models::AddOn> {
         static WALK: crate::api::pagination::Walk<AddOnsListOptions> =
-            crate::api::pagination::Walk::Page {
-                first: 0,
-                get: |options| options.page.map(i64::from),
-                set: |options, position| options.page = i32::try_from(position).ok(),
+            crate::api::pagination::Walk::Cursor {
+                get: |options| options.after.clone(),
+                set: |options, cursor| options.after = Some(cursor),
+                before: None,
             };
         let this = self.clone();
         let call = move |options: AddOnsListOptions| this.list_request(options);
@@ -215,82 +282,110 @@ impl AddOns {
 
     /// Create an add-on
     ///
-    /// `POST /api/v1/addons`.
+    /// A priced charge of an existing product, sold beside plans whose versions offer it. Its
+    /// prices are per currency and cadence, each `*` (an add-on has no options); a charge without a
+    /// quantity, a preset or a price is refused.
+    ///
+    /// `POST /api/v2/add-ons`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 409, 422, 429, 500, 503).
     pub fn create(
         &self,
-        create_add_on_request: crate::models::CreateAddOnRequest,
+        create_add_on: crate::models::CreateAddOn,
+        options: impl Into<Option<AddOnsCreateOptions>>,
     ) -> crate::api::Call<crate::models::AddOn> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/addons")
-            .with_body_param(create_add_on_request)
+        let AddOnsCreateOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/add-ons")
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_body_param(create_add_on)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
-    /// Get add-on details
+    /// Get an add-on
     ///
-    /// `GET /api/v1/addons/{addon_id}`.
+    /// By id or code, archived or not, with its charge and what it grants.
+    ///
+    /// `GET /api/v2/add-ons/{id_or_code}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
-    pub fn retrieve(
-        &self,
-        addon_id: impl Into<crate::models::AddOnId>,
-    ) -> crate::api::Call<crate::models::AddOn> {
-        crate::request::Request::new(http::Method::GET, "/api/v1/addons/{addon_id}")
-            .with_path_param("addon_id", Into::<crate::models::AddOnId>::into(addon_id))
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn retrieve(&self, id_or_code: &str) -> crate::api::Call<crate::models::AddOn> {
+        crate::request::Request::new(http::Method::GET, "/api/v2/add-ons/{id_or_code}")
+            .with_path_param("id_or_code", id_or_code)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
     /// Update an add-on
     ///
-    /// `PATCH /api/v1/addons/{addon_id}`.
+    /// A JSON merge patch of its live fields; `prices` replaces every price of its charge. How the
+    /// charge bills its product is fixed once created.
+    ///
+    /// `PATCH /api/v2/add-ons/{id_or_code}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 422, 429, 500, 503).
     pub fn update(
         &self,
-        addon_id: impl Into<crate::models::AddOnId>,
-        update_add_on_request: crate::models::UpdateAddOnRequest,
+        id_or_code: &str,
+        update_add_on: crate::models::UpdateAddOn,
     ) -> crate::api::Call<crate::models::AddOn> {
-        crate::request::Request::new(http::Method::PATCH, "/api/v1/addons/{addon_id}")
-            .with_path_param("addon_id", Into::<crate::models::AddOnId>::into(addon_id))
-            .with_body_param(update_add_on_request)
+        crate::request::Request::new(http::Method::PATCH, "/api/v2/add-ons/{id_or_code}")
+            .with_path_param("id_or_code", id_or_code)
+            .with_body_param(update_add_on)
             .with_options(&self.options)
             .json(&self.cfg)
     }
 
     /// Archive an add-on
     ///
-    /// `POST /api/v1/addons/{addon_id}/archive`.
+    /// No longer sold; the subscriptions holding it keep it.
+    ///
+    /// `POST /api/v2/add-ons/{id_or_code}/archive`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
-    pub fn archive(&self, addon_id: impl Into<crate::models::AddOnId>) -> crate::api::Call<()> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/addons/{addon_id}/archive")
-            .with_path_param("addon_id", Into::<crate::models::AddOnId>::into(addon_id))
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn archive(
+        &self,
+        id_or_code: &str,
+        options: impl Into<Option<AddOnsArchiveOptions>>,
+    ) -> crate::api::Call<crate::models::AddOn> {
+        let AddOnsArchiveOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/add-ons/{id_or_code}/archive")
+            .with_path_param("id_or_code", id_or_code)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
             .with_options(&self.options)
-            .empty(&self.cfg)
+            .json(&self.cfg)
     }
 
     /// Unarchive an add-on
     ///
-    /// `POST /api/v1/addons/{addon_id}/unarchive`.
+    /// Sold again. Unarchiving a live add-on changes nothing.
+    ///
+    /// `POST /api/v2/add-ons/{id_or_code}/unarchive`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (401, 404, 429, other statuses).
-    pub fn unarchive(&self, addon_id: impl Into<crate::models::AddOnId>) -> crate::api::Call<()> {
-        crate::request::Request::new(http::Method::POST, "/api/v1/addons/{addon_id}/unarchive")
-            .with_path_param("addon_id", Into::<crate::models::AddOnId>::into(addon_id))
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn unarchive(
+        &self,
+        id_or_code: &str,
+        options: impl Into<Option<AddOnsUnarchiveOptions>>,
+    ) -> crate::api::Call<crate::models::AddOn> {
+        let AddOnsUnarchiveOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/add-ons/{id_or_code}/unarchive")
+            .with_path_param("id_or_code", id_or_code)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
             .with_options(&self.options)
-            .empty(&self.cfg)
+            .json(&self.cfg)
     }
 }

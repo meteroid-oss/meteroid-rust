@@ -1,14 +1,35 @@
 // this file is @generated
-use super::{customer_id::CustomerId, quote_id::QuoteId, subscription_id::SubscriptionId};
+use super::{
+    customer_ref::CustomerRef, quote_id::QuoteId, quote_status::QuoteStatus,
+    quote_totals::QuoteTotals, subscription_ref::SubscriptionRef,
+};
 
+/// A quote's event: what it observed beside the quote as it reads when the event is processed.
+/// A quote gone by then is named by its id and customer alone.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct QuoteEventData {
-    pub customer_id: CustomerId,
+    /// Values of the tenant's quote properties, by key.
+    pub custom_properties: Option<std::collections::HashMap<String, serde_json::Value>>,
 
-    pub quote_id: QuoteId,
+    pub customer: CustomerRef,
 
-    pub subscription_id: Option<SubscriptionId>,
+    pub hubspot_deal_id: Option<String>,
+
+    pub number: Option<String>,
+
+    /// The quote's id.
+    pub quote: QuoteId,
+
+    /// The decline's or the cancellation's reason, or why the conversion failed.
+    pub reason: Option<String>,
+
+    pub status: Option<QuoteStatus>,
+
+    /// The subscription it created (`quote.converted`), or converted to.
+    pub subscription: Option<SubscriptionRef>,
+
+    pub totals: Option<QuoteTotals>,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -17,11 +38,17 @@ pub struct QuoteEventData {
 impl QuoteEventData {
     /// Creates a value from its required fields.
     #[must_use]
-    pub fn new(customer_id: impl Into<CustomerId>, quote_id: impl Into<QuoteId>) -> Self {
+    pub fn new(customer: CustomerRef, quote: impl Into<QuoteId>) -> Self {
         Self {
-            customer_id: customer_id.into(),
-            quote_id: quote_id.into(),
-            subscription_id: None,
+            custom_properties: None,
+            customer,
+            hubspot_deal_id: None,
+            number: None,
+            quote: quote.into(),
+            reason: None,
+            status: None,
+            subscription: None,
+            totals: None,
             extra: serde_json::Map::new(),
         }
     }
@@ -30,14 +57,26 @@ impl QuoteEventData {
 impl crate::models::codec::Decode for QuoteEventData {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.required("customer_id")?;
-        let field_1 = fields.required("quote_id")?;
-        let field_2 = fields.optional("subscription_id")?;
+        let field_0 = fields.optional("custom_properties")?;
+        let field_1 = fields.required("customer")?;
+        let field_2 = fields.optional("hubspot_deal_id")?;
+        let field_3 = fields.optional("number")?;
+        let field_4 = fields.required("quote")?;
+        let field_5 = fields.optional("reason")?;
+        let field_6 = fields.optional("status")?;
+        let field_7 = fields.optional("subscription")?;
+        let field_8 = fields.optional("totals")?;
         let rest = fields.rest()?;
         Ok(Self {
-            customer_id: field_0,
-            quote_id: field_1,
-            subscription_id: field_2,
+            custom_properties: field_0,
+            customer: field_1,
+            hubspot_deal_id: field_2,
+            number: field_3,
+            quote: field_4,
+            reason: field_5,
+            status: field_6,
+            subscription: field_7,
+            totals: field_8,
             extra: rest,
         })
     }
@@ -48,9 +87,15 @@ impl crate::models::codec::Encode for QuoteEventData {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
-        out.put("customer_id", &self.customer_id)?;
-        out.put("quote_id", &self.quote_id)?;
-        crate::models::codec::put_some(out, "subscription_id", &self.subscription_id)?;
+        crate::models::codec::put_some(out, "custom_properties", &self.custom_properties)?;
+        out.put("customer", &self.customer)?;
+        crate::models::codec::put_some(out, "hubspot_deal_id", &self.hubspot_deal_id)?;
+        crate::models::codec::put_some(out, "number", &self.number)?;
+        out.put("quote", &self.quote)?;
+        crate::models::codec::put_some(out, "reason", &self.reason)?;
+        crate::models::codec::put_some(out, "status", &self.status)?;
+        crate::models::codec::put_some(out, "subscription", &self.subscription)?;
+        crate::models::codec::put_some(out, "totals", &self.totals)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

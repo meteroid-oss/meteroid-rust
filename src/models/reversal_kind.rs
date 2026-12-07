@@ -3,7 +3,9 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// Why a payment was involuntarily clawed back.
+/// Why a payment was clawed back. `chargeback`, `debtor_recall` (a direct debit recalled) and
+/// `dispute` (lost) leave the invoice paid and mark the payment disputed; any other kind makes
+/// the amount due again.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum ReversalKind {
@@ -24,14 +26,14 @@ impl ReversalKind {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Refund => "REFUND",
-            Self::Chargeback => "CHARGEBACK",
-            Self::DebtorRecall => "DEBTOR_RECALL",
-            Self::InsufficientFunds => "INSUFFICIENT_FUNDS",
-            Self::MandateInvalid => "MANDATE_INVALID",
-            Self::Returned => "RETURNED",
-            Self::Dispute => "DISPUTE",
-            Self::Other => "OTHER",
+            Self::Refund => "refund",
+            Self::Chargeback => "chargeback",
+            Self::DebtorRecall => "debtor_recall",
+            Self::InsufficientFunds => "insufficient_funds",
+            Self::MandateInvalid => "mandate_invalid",
+            Self::Returned => "returned",
+            Self::Dispute => "dispute",
+            Self::Other => "other",
             Self::Unknown(value) => value,
         }
     }
@@ -40,14 +42,14 @@ impl ReversalKind {
 impl From<&str> for ReversalKind {
     fn from(value: &str) -> Self {
         match value {
-            "REFUND" => Self::Refund,
-            "CHARGEBACK" => Self::Chargeback,
-            "DEBTOR_RECALL" => Self::DebtorRecall,
-            "INSUFFICIENT_FUNDS" => Self::InsufficientFunds,
-            "MANDATE_INVALID" => Self::MandateInvalid,
-            "RETURNED" => Self::Returned,
-            "DISPUTE" => Self::Dispute,
-            "OTHER" => Self::Other,
+            "refund" => Self::Refund,
+            "chargeback" => Self::Chargeback,
+            "debtor_recall" => Self::DebtorRecall,
+            "insufficient_funds" => Self::InsufficientFunds,
+            "mandate_invalid" => Self::MandateInvalid,
+            "returned" => Self::Returned,
+            "dispute" => Self::Dispute,
+            "other" => Self::Other,
             other => Self::Unknown(other.to_owned()),
         }
     }

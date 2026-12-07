@@ -1,28 +1,29 @@
 // this file is @generated
 use super::{
-    customer_id::CustomerId, offer_grant_end_reason::OfferGrantEndReason,
-    offer_grant_id::OfferGrantId, offer_grant_type::OfferGrantType, offer_id::OfferId,
-    subscription_id::SubscriptionId,
+    customer_ref::CustomerRef, offer_grant_end_reason::OfferGrantEndReason, offer_ref::OfferRef,
+    subscription::Subscription, subscription_grant::SubscriptionGrant,
 };
 
-/// A grant of an offer applied to a subscription ended: its window over, or before it.
+/// A grant of an offer applied to a subscription ended: its window over, its subscription
+/// ended or never started, or ended early on request.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct OfferGrantEndedEventData {
-    pub customer_id: CustomerId,
+    pub customer: CustomerRef,
 
+    /// When it ended.
     pub ended_at: chrono::DateTime<chrono::Utc>,
 
-    pub grant_id: OfferGrantId,
+    /// The grant, as the subscription's `grants` read it.
+    pub grant: SubscriptionGrant,
 
-    /// What it gave; absent for a kind this version does not know.
-    pub kind: Option<OfferGrantType>,
-
-    pub offer_id: OfferId,
+    /// The offer that gave it.
+    pub offer: OfferRef,
 
     pub reason: OfferGrantEndReason,
 
-    pub subscription_id: SubscriptionId,
+    /// The subscription, as `GET /subscriptions/{id}` reads it.
+    pub subscription: Subscription,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -32,21 +33,20 @@ impl OfferGrantEndedEventData {
     /// Creates a value from its required fields.
     #[must_use]
     pub fn new(
-        customer_id: impl Into<CustomerId>,
+        customer: CustomerRef,
         ended_at: chrono::DateTime<chrono::Utc>,
-        grant_id: impl Into<OfferGrantId>,
-        offer_id: impl Into<OfferId>,
+        grant: impl Into<SubscriptionGrant>,
+        offer: OfferRef,
         reason: impl Into<OfferGrantEndReason>,
-        subscription_id: impl Into<SubscriptionId>,
+        subscription: Subscription,
     ) -> Self {
         Self {
-            customer_id: customer_id.into(),
+            customer,
             ended_at,
-            grant_id: grant_id.into(),
-            kind: None,
-            offer_id: offer_id.into(),
+            grant: grant.into(),
+            offer,
             reason: reason.into(),
-            subscription_id: subscription_id.into(),
+            subscription,
             extra: serde_json::Map::new(),
         }
     }
@@ -55,22 +55,20 @@ impl OfferGrantEndedEventData {
 impl crate::models::codec::Decode for OfferGrantEndedEventData {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.required("customer_id")?;
+        let field_0 = fields.required("customer")?;
         let field_1 = fields.required("ended_at")?;
-        let field_2 = fields.required("grant_id")?;
-        let field_3 = fields.optional("kind")?;
-        let field_4 = fields.required("offer_id")?;
-        let field_5 = fields.required("reason")?;
-        let field_6 = fields.required("subscription_id")?;
+        let field_2 = fields.required("grant")?;
+        let field_3 = fields.required("offer")?;
+        let field_4 = fields.required("reason")?;
+        let field_5 = fields.required("subscription")?;
         let rest = fields.rest()?;
         Ok(Self {
-            customer_id: field_0,
+            customer: field_0,
             ended_at: field_1,
-            grant_id: field_2,
-            kind: field_3,
-            offer_id: field_4,
-            reason: field_5,
-            subscription_id: field_6,
+            grant: field_2,
+            offer: field_3,
+            reason: field_4,
+            subscription: field_5,
             extra: rest,
         })
     }
@@ -81,13 +79,12 @@ impl crate::models::codec::Encode for OfferGrantEndedEventData {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
-        out.put("customer_id", &self.customer_id)?;
+        out.put("customer", &self.customer)?;
         out.put("ended_at", &self.ended_at)?;
-        out.put("grant_id", &self.grant_id)?;
-        crate::models::codec::put_some(out, "kind", &self.kind)?;
-        out.put("offer_id", &self.offer_id)?;
+        out.put("grant", &self.grant)?;
+        out.put("offer", &self.offer)?;
         out.put("reason", &self.reason)?;
-        out.put("subscription_id", &self.subscription_id)?;
+        out.put("subscription", &self.subscription)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

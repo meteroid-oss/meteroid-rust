@@ -3,9 +3,9 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// Where the usage came from: `read` when checking, else `live`, kept up to date as usage arrives.
-/// A credit balance read is the balance as invoiced, before the usage not invoiced yet; a live one
-/// takes that usage out.
+/// Where the usage came from: `read` when checking, or `live`: kept up to date as usage events
+/// arrive (a plan feature). A credit balance read is the balance as invoiced, before the usage
+/// not invoiced yet; a live one takes that usage out.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum UsageSource {

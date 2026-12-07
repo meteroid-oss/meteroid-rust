@@ -1,9 +1,11 @@
 // this file is @generated
 use super::{
-    app_count_explain::AppCountExplain, credit_balance_explain::CreditBalanceExplain,
-    deciding_candidate::DecidingCandidate, entitlement_contribution::EntitlementContribution,
+    app_count_explain::AppCountExplain, contribution::Contribution,
+    credit_balance_explain::CreditBalanceExplain, deciding_candidate::DecidingCandidate,
 };
 
+/// How a level's value was made: each row's part, the subscriptions that could decide it, the
+/// counts your app reported, and a limit counted from credits' balance.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct LevelExplain {
@@ -11,7 +13,7 @@ pub struct LevelExplain {
 
     pub candidates: Vec<DecidingCandidate>,
 
-    pub contributions: Vec<EntitlementContribution>,
+    pub contributions: Vec<Contribution>,
 
     pub credit_balance: Option<CreditBalanceExplain>,
 
@@ -25,7 +27,7 @@ impl LevelExplain {
     pub fn new(
         app_counts: Vec<AppCountExplain>,
         candidates: Vec<DecidingCandidate>,
-        contributions: Vec<EntitlementContribution>,
+        contributions: Vec<Contribution>,
     ) -> Self {
         Self {
             app_counts,

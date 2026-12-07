@@ -1,6 +1,7 @@
 // this file is @generated
+use super::{last_set::LastSet, level_resource::LevelResource};
 
-/// A limit counted by your app, per path: the exact count, the last set, and the adds since.
+/// A limit counted by your app: the count, the last `set` and the adds since.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct AppCountExplain {
@@ -12,13 +13,10 @@ pub struct AppCountExplain {
 
     pub last_add_at: Option<chrono::DateTime<chrono::Utc>>,
 
-    pub last_set_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub last_set: Option<LastSet>,
 
-    pub last_set_key: Option<String>,
-
-    pub last_set_value: Option<rust_decimal::Decimal>,
-
-    pub path: String,
+    /// The resource counted; absent for the customer as a whole.
+    pub resource: Option<LevelResource>,
 
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -31,17 +29,14 @@ impl AppCountExplain {
         adds_since: i64,
         adds_sum: rust_decimal::Decimal,
         count: rust_decimal::Decimal,
-        path: impl Into<String>,
     ) -> Self {
         Self {
             adds_since,
             adds_sum,
             count,
             last_add_at: None,
-            last_set_at: None,
-            last_set_key: None,
-            last_set_value: None,
-            path: path.into(),
+            last_set: None,
+            resource: None,
             extra: serde_json::Map::new(),
         }
     }
@@ -54,20 +49,16 @@ impl crate::models::codec::Decode for AppCountExplain {
         let field_1 = fields.required("adds_sum")?;
         let field_2 = fields.required("count")?;
         let field_3 = fields.optional("last_add_at")?;
-        let field_4 = fields.optional("last_set_at")?;
-        let field_5 = fields.optional("last_set_key")?;
-        let field_6 = fields.optional("last_set_value")?;
-        let field_7 = fields.required("path")?;
+        let field_4 = fields.optional("last_set")?;
+        let field_5 = fields.optional("resource")?;
         let rest = fields.rest()?;
         Ok(Self {
             adds_since: field_0,
             adds_sum: field_1,
             count: field_2,
             last_add_at: field_3,
-            last_set_at: field_4,
-            last_set_key: field_5,
-            last_set_value: field_6,
-            path: field_7,
+            last_set: field_4,
+            resource: field_5,
             extra: rest,
         })
     }
@@ -82,10 +73,8 @@ impl crate::models::codec::Encode for AppCountExplain {
         out.put("adds_sum", &self.adds_sum)?;
         out.put("count", &self.count)?;
         crate::models::codec::put_some(out, "last_add_at", &self.last_add_at)?;
-        crate::models::codec::put_some(out, "last_set_at", &self.last_set_at)?;
-        crate::models::codec::put_some(out, "last_set_key", &self.last_set_key)?;
-        crate::models::codec::put_some(out, "last_set_value", &self.last_set_value)?;
-        out.put("path", &self.path)?;
+        crate::models::codec::put_some(out, "last_set", &self.last_set)?;
+        crate::models::codec::put_some(out, "resource", &self.resource)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

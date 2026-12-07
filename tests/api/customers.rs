@@ -6,10 +6,10 @@ async fn list() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"data":[{"currency":"BHD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_27","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_67","name":"sample","preferred_locales":["sample"]}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}"#,
+        r#"{"data":[{"archived":false,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_39","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_40","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"-0.000123","tax_code":"sample"}],"status":"reverse_charge"},"type":"individual","updated_at":"2023-12-31T23:59:59.999-05:30"}],"has_more":true,"next_cursor":"sample"}"#,
     );
     client.customers().list(None).await.unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["GET /api/v1/customers"]);
+    assert_eq!(*requests.lock().unwrap(), ["GET /api/v2/customers"]);
 }
 
 #[tokio::test]
@@ -17,16 +17,14 @@ async fn create() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}"#,
+        r#"{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}"#,
     );
     client
         .customers()
-        .create(decode::<meteroid_rs::models::CustomerCreateRequest>(
-            r#"{}"#,
-        ))
+        .create(decode::<meteroid_rs::models::CreateCustomer>(r#"{}"#), None)
         .await
         .unwrap();
-    assert_eq!(*requests.lock().unwrap(), ["POST /api/v1/customers"]);
+    assert_eq!(*requests.lock().unwrap(), ["POST /api/v2/customers"]);
 }
 
 #[tokio::test]
@@ -34,36 +32,16 @@ async fn retrieve() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}"#,
+        r#"{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}"#,
     );
-    client.customers().retrieve("id_or_alias").await.unwrap();
+    client
+        .customers()
+        .retrieve("id_or_external_id")
+        .await
+        .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["GET /api/v1/customers/id_or_alias"]
-    );
-}
-
-#[tokio::test]
-async fn replace() {
-    let (client, requests) = mock(
-        200,
-        Some("application/json"),
-        r#"{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}"#,
-    );
-    client.customers().replace("id_or_alias", decode::<meteroid_rs::models::CustomerUpdateRequest>(r#"{"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83"}"#)).await.unwrap();
-    assert_eq!(
-        *requests.lock().unwrap(),
-        ["PUT /api/v1/customers/id_or_alias"]
-    );
-}
-
-#[tokio::test]
-async fn archive() {
-    let (client, requests) = mock(204, None, r#""#);
-    client.customers().archive("id_or_alias").await.unwrap();
-    assert_eq!(
-        *requests.lock().unwrap(),
-        ["DELETE /api/v1/customers/id_or_alias"]
+        ["GET /api/v2/customers/id_or_external_id"]
     );
 }
 
@@ -72,37 +50,37 @@ async fn update() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}"#,
+        r#"{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}"#,
     );
     client
         .customers()
         .update(
-            "id_or_alias",
-            decode::<meteroid_rs::models::CustomerPatchRequest>(r#"{}"#),
+            "id_or_external_id",
+            decode::<meteroid_rs::models::UpdateCustomer>(r#"{}"#),
         )
         .await
         .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["PATCH /api/v1/customers/id_or_alias"]
+        ["PATCH /api/v2/customers/id_or_external_id"]
     );
 }
 
 #[tokio::test]
-async fn list_entitlements() {
+async fn archive() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"attributes_ignored":["sample"],"data":[{"feature":{"code":"sample","id":"feature_id_41","name":"sample"},"levels":[{"path":"sample","policy":{"at_limit":"DENY","resets":"BILLING_CYCLE"}}],"scope":"resource","value":{"type":"BOOLEAN","enabled":true}}],"etag":"sample","warnings":["sample"]}"#,
+        r#"{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}"#,
     );
     client
         .customers()
-        .list_entitlements("id_or_alias", None)
+        .archive("id_or_external_id", None)
         .await
         .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["GET /api/v1/customers/id_or_alias/entitlements"]
+        ["POST /api/v2/customers/id_or_external_id/archive"]
     );
 }
 
@@ -111,28 +89,37 @@ async fn create_portal_token() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"api_url":"sample","expires_at":"2024-03-15T10:30:45.123+02:00","portal_link":"sample","portal_url":"sample","token":"sample"}"#,
+        r#"{"api_url":"sample","expires_at":"2024-03-15T10:30:45.123+02:00","token":"sample","url":"sample"}"#,
     );
     client
         .customers()
         .create_portal_token(
-            "id_or_alias",
-            decode::<meteroid_rs::models::CustomerPortalTokenRequest>(r#"{}"#),
+            "id_or_external_id",
+            decode::<meteroid_rs::models::CreatePortalToken>(r#"{}"#),
+            None,
         )
         .await
         .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["POST /api/v1/customers/id_or_alias/portal-token"]
+        ["POST /api/v2/customers/id_or_external_id/portal-token"]
     );
 }
 
 #[tokio::test]
 async fn unarchive() {
-    let (client, requests) = mock(204, None, r#""#);
-    client.customers().unarchive("id_or_alias").await.unwrap();
+    let (client, requests) = mock(
+        200,
+        Some("application/json"),
+        r#"{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}"#,
+    );
+    client
+        .customers()
+        .unarchive("id_or_external_id", None)
+        .await
+        .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["POST /api/v1/customers/id_or_alias/unarchive"]
+        ["POST /api/v2/customers/id_or_external_id/unarchive"]
     );
 }

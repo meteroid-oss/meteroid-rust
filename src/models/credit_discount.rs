@@ -1,25 +1,23 @@
 // this file is @generated
-use super::coupon_credit_scope::CouponCreditScope;
+use super::credit_scope::CreditScope;
 
-/// Promotional credit added to the customer's credit balance when the subscription the coupon is
-/// redeemed on starts. It never discounts an invoice and applies before tax. A customer redeems
-/// it at most once, so the coupon cannot be `reusable`. Its code is case-insensitive: it is stored
-/// upper-case and redeemed whatever the case.
+/// Credit added to the customer's balance when the subscription it is redeemed on starts; never
+/// an invoice discount. Redeemed once per customer, its code matched whatever the case.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CreditDiscount {
-    /// Credit added per redemption, in major units (e.g. "25.00").
-    pub amount: String,
+    /// Positive, in the major unit of `currency`.
+    pub amount_decimal: rust_decimal::Decimal,
 
-    /// ISO 4217 code; it must match the currency of the subscription the coupon is redeemed on.
+    /// The currency of the subscriptions that may redeem it.
     pub currency: String,
 
-    /// Days the credit stays spendable after redemption, 1 to 3660. Absent: it never expires.
+    /// Days the credit stays spendable, 1 to 3660; none: it never expires.
     pub expires_in_days: Option<i32>,
 
-    /// CUSTOMER (default): the credit pays any of the customer's subscriptions. SUBSCRIPTION: the
-    /// credit pays only the subscription the code is redeemed on, and ends with it.
-    pub scope: Option<CouponCreditScope>,
+    /// `customer` when left out.
+    pub scope: Option<CreditScope>,
 
+    /// `credit`: names this variant of `CouponDiscount`.
     pub r#type: String,
 
     /// Properties this version of the SDK does not know, sent back as received.
@@ -29,13 +27,13 @@ pub struct CreditDiscount {
 impl CreditDiscount {
     /// Creates a value from its required fields.
     #[must_use]
-    pub fn new(amount: impl Into<String>, currency: impl Into<String>) -> Self {
+    pub fn new(amount_decimal: rust_decimal::Decimal, currency: impl Into<String>) -> Self {
         Self {
-            amount: amount.into(),
+            amount_decimal,
             currency: currency.into(),
             expires_in_days: None,
             scope: None,
-            r#type: "CREDIT".into(),
+            r#type: "credit".into(),
             extra: serde_json::Map::new(),
         }
     }
@@ -49,7 +47,7 @@ impl CreditDiscount {
 
     /// Sets `scope`.
     #[must_use]
-    pub fn scope(mut self, scope: impl Into<CouponCreditScope>) -> Self {
+    pub fn scope(mut self, scope: impl Into<CreditScope>) -> Self {
         self.scope = Some(scope.into());
         self
     }
@@ -58,14 +56,14 @@ impl CreditDiscount {
 impl crate::models::codec::Decode for CreditDiscount {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.required("amount")?;
+        let field_0 = fields.required("amount_decimal")?;
         let field_1 = fields.required("currency")?;
         let field_2 = fields.optional("expires_in_days")?;
         let field_3 = fields.optional("scope")?;
         let field_4 = fields.required("type")?;
         let rest = fields.rest()?;
         Ok(Self {
-            amount: field_0,
+            amount_decimal: field_0,
             currency: field_1,
             expires_in_days: field_2,
             scope: field_3,
@@ -80,7 +78,7 @@ impl crate::models::codec::Encode for CreditDiscount {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
-        out.put("amount", &self.amount)?;
+        out.put("amount_decimal", &self.amount_decimal)?;
         out.put("currency", &self.currency)?;
         crate::models::codec::put_some(out, "expires_in_days", &self.expires_in_days)?;
         crate::models::codec::put_some(out, "scope", &self.scope)?;

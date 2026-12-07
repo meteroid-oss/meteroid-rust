@@ -4,56 +4,21 @@
 #[allow(unused_imports, clippy::wildcard_imports)]
 use crate::{error::Result, models::*, Configuration};
 
-/// Query and header parameters of [`CreditsWallets::list`].
-#[derive(Clone, Debug, Default)]
-#[non_exhaustive]
-pub struct CreditsWalletsListOptions {
-    /// Only the credit this subscription (`sub_…`) can use: the credit that belongs to it and
-    /// the customer's credit that belongs to no subscription. Every wallet is still listed.
-    pub subscription_id: Option<SubscriptionId>,
-}
-
-impl CreditsWalletsListOptions {
-    /// Options with no parameter set.
-    #[must_use]
-    pub fn new() -> Self {
-        Self {
-            subscription_id: None,
-        }
-    }
-
-    /// Sets the `subscription_id` query parameter.
-    #[must_use]
-    pub fn subscription_id(mut self, subscription_id: impl Into<SubscriptionId>) -> Self {
-        self.subscription_id = Some(subscription_id.into());
-        self
-    }
-
-    /// Sets the `subscription_id` query parameter, or unsets it with `None`.
-    #[must_use]
-    pub fn maybe_subscription_id(mut self, subscription_id: Option<SubscriptionId>) -> Self {
-        self.subscription_id = subscription_id;
-        self
-    }
-}
-
 /// Query and header parameters of [`CreditsWallets::check`].
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct CreditsWalletsCheckOptions {
-    /// Defaults to the customer's currency.
-    pub currency: Option<Currency>,
+    /// An ISO 4217 currency; the customer's own when neither it nor `credit_unit` is sent.
+    pub currency: Option<String>,
     /// Checks the wallet of this credit unit (its code) instead of a currency.
     pub credit_unit: Option<String>,
-    /// Checks only the credit that can pay for this product: credit not restricted to products,
-    /// and credit restricted to it. Absent checks all credit.
-    pub product_id: Option<ProductId>,
-    /// Checks only the credit this subscription (`sub_…`) can spend, net of its own usage no
-    /// credit pays: the credit that belongs to it and the customer's credit that belongs to no
-    /// subscription, once every subscription's unbilled usage is paid. `has_access` is then the
-    /// decision the access gate makes for that subscription's usage. Absent checks the
-    /// customer's credit as a whole.
-    pub subscription_id: Option<SubscriptionId>,
+    /// Checks only the credit that can pay for this product (code or id): credit not restricted
+    /// to products, and credit restricted to it.
+    pub product: Option<String>,
+    /// Checks only the credit this subscription (id or external id) can spend, net of its own
+    /// usage no credit pays: `allowed` is then the decision the access gate makes for that
+    /// subscription's usage.
+    pub subscription: Option<String>,
 }
 
 impl CreditsWalletsCheckOptions {
@@ -63,21 +28,21 @@ impl CreditsWalletsCheckOptions {
         Self {
             currency: None,
             credit_unit: None,
-            product_id: None,
-            subscription_id: None,
+            product: None,
+            subscription: None,
         }
     }
 
     /// Sets the `currency` query parameter.
     #[must_use]
-    pub fn currency(mut self, currency: impl Into<Currency>) -> Self {
+    pub fn currency(mut self, currency: impl Into<String>) -> Self {
         self.currency = Some(currency.into());
         self
     }
 
     /// Sets the `currency` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_currency(mut self, currency: Option<Currency>) -> Self {
+    pub fn maybe_currency(mut self, currency: Option<String>) -> Self {
         self.currency = currency;
         self
     }
@@ -96,51 +61,32 @@ impl CreditsWalletsCheckOptions {
         self
     }
 
-    /// Sets the `product_id` query parameter.
+    /// Sets the `product` query parameter.
     #[must_use]
-    pub fn product_id(mut self, product_id: impl Into<ProductId>) -> Self {
-        self.product_id = Some(product_id.into());
+    pub fn product(mut self, product: impl Into<String>) -> Self {
+        self.product = Some(product.into());
         self
     }
 
-    /// Sets the `product_id` query parameter, or unsets it with `None`.
+    /// Sets the `product` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_product_id(mut self, product_id: Option<ProductId>) -> Self {
-        self.product_id = product_id;
+    pub fn maybe_product(mut self, product: Option<String>) -> Self {
+        self.product = product;
         self
     }
 
-    /// Sets the `subscription_id` query parameter.
+    /// Sets the `subscription` query parameter.
     #[must_use]
-    pub fn subscription_id(mut self, subscription_id: impl Into<SubscriptionId>) -> Self {
-        self.subscription_id = Some(subscription_id.into());
+    pub fn subscription(mut self, subscription: impl Into<String>) -> Self {
+        self.subscription = Some(subscription.into());
         self
     }
 
-    /// Sets the `subscription_id` query parameter, or unsets it with `None`.
+    /// Sets the `subscription` query parameter, or unsets it with `None`.
     #[must_use]
-    pub fn maybe_subscription_id(mut self, subscription_id: Option<SubscriptionId>) -> Self {
-        self.subscription_id = subscription_id;
+    pub fn maybe_subscription(mut self, subscription: Option<String>) -> Self {
+        self.subscription = subscription;
         self
-    }
-}
-
-/// Query and header parameters of [`CreditsWallets::update`], built
-/// with the required ones by [`new`](Self::new).
-#[derive(Clone, Debug)]
-#[non_exhaustive]
-pub struct CreditsWalletsUpdateOptions {
-    /// Required; reuse it only to retry the same request
-    pub idempotency_key: String,
-}
-
-impl CreditsWalletsUpdateOptions {
-    /// Options with the required parameters set.
-    #[must_use]
-    pub fn new(idempotency_key: impl Into<String>) -> Self {
-        Self {
-            idempotency_key: idempotency_key.into(),
-        }
     }
 }
 
@@ -176,104 +122,117 @@ impl CreditsWallets {
         self
     }
 
-    /// List wallets
+    /// List a customer's wallets
     ///
-    /// A customer's credit per currency and credit unit: the credit on account, the usage not
-    /// invoiced yet and the balance left after it, with the wallet's alerts and automatic top-up. The
-    /// customer's own currency comes first, even when empty. With `subscription_id`, each wallet
-    /// counts only the credit that subscription can use.
+    /// The customer's credit per currency and credit unit: on account, upcoming, its balance after the
+    /// usage not invoiced yet, with each wallet's alerts and automatic top-up. Credit pays usage from
+    /// when it takes effect: usage of a period that ended before it, back-billed later, stays due
+    /// (back-billed fixed fees are paid).
     ///
-    /// `GET /api/v1/customers/{id_or_alias}/wallets`.
+    /// `GET /api/v2/customers/{id_or_external_id}/wallets`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, 503, other statuses).
-    pub fn list(
-        &self,
-        id_or_alias: &str,
-        options: impl Into<Option<CreditsWalletsListOptions>>,
-    ) -> crate::api::Call<crate::models::WalletListResponse> {
-        let CreditsWalletsListOptions { subscription_id } = options.into().unwrap_or_default();
-
-        crate::request::Request::new(http::Method::GET, "/api/v1/customers/{id_or_alias}/wallets")
-            .with_path_param("id_or_alias", id_or_alias)
-            .with_optional_query_param("subscription_id", subscription_id)
-            .with_options(&self.options)
-            .json(&self.cfg)
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn list(&self, id_or_external_id: &str) -> crate::api::Call<crate::models::WalletList> {
+        crate::request::Request::new(
+            http::Method::GET,
+            "/api/v2/customers/{id_or_external_id}/wallets",
+        )
+        .with_path_param("id_or_external_id", id_or_external_id)
+        .with_options(&self.options)
+        .json(&self.cfg)
     }
 
-    /// Check wallet access
+    /// Check a customer's wallet
     ///
     /// Plan feature.
     ///
-    /// Whether the customer's prepaid credit in a currency or credit unit still covers them, net of
-    /// usage not invoiced yet. Denies only when the wallet blocks usage once its credit is used up;
-    /// otherwise access stays allowed and `exhausted` signals the empty balance on its own. With
-    /// `subscription_id`, only the credit that subscription can use counts: pass it when the
-    /// customer has several subscriptions, since one subscription's credit cannot pay another's
-    /// usage. The balance follows usage within a few seconds near zero or a threshold, within a
-    /// minute otherwise, and the answer is cached for one second: use it to gate consumption, not
-    /// to bill.
+    /// Whether the customer's prepaid credit still covers them, net of uninvoiced usage. Refuses
+    /// only when usage stops at zero credit; otherwise `exhausted` flags an empty balance. Pass
+    /// `subscription` if the customer has several: credit is per subscription. Lags usage by up to
+    /// a minute (seconds near zero) and is cached a second: gate access with it, never bill from it.
     ///
-    /// `GET /api/v1/customers/{id_or_alias}/wallets/check`.
+    /// `GET /api/v2/customers/{id_or_external_id}/wallets/check`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 404, 429, 500, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 422, 429, 500, 503).
     pub fn check(
         &self,
-        id_or_alias: &str,
+        id_or_external_id: &str,
         options: impl Into<Option<CreditsWalletsCheckOptions>>,
     ) -> crate::api::Call<crate::models::WalletCheck> {
         let CreditsWalletsCheckOptions {
             currency,
             credit_unit,
-            product_id,
-            subscription_id,
+            product,
+            subscription,
         } = options.into().unwrap_or_default();
 
         crate::request::Request::new(
             http::Method::GET,
-            "/api/v1/customers/{id_or_alias}/wallets/check",
+            "/api/v2/customers/{id_or_external_id}/wallets/check",
         )
-        .with_path_param("id_or_alias", id_or_alias)
+        .with_path_param("id_or_external_id", id_or_external_id)
         .with_optional_query_param("currency", currency)
         .with_optional_query_param("credit_unit", credit_unit)
-        .with_optional_query_param("product_id", product_id)
-        .with_optional_query_param("subscription_id", subscription_id)
+        .with_optional_query_param("product", product)
+        .with_optional_query_param("subscription", subscription)
+        .with_options(&self.options)
+        .json(&self.cfg)
+    }
+
+    /// Get a customer's wallet
+    ///
+    /// The customer's credit in one currency or credit unit, as its wallets list it. The customer's
+    /// own currency always has one, even empty; another currency or credit unit has one once credit
+    /// was granted, bought or configured in it.
+    ///
+    /// `GET /api/v2/customers/{id_or_external_id}/wallets/{wallet}`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn retrieve(
+        &self,
+        id_or_external_id: &str,
+        wallet: &str,
+    ) -> crate::api::Call<crate::models::Wallet> {
+        crate::request::Request::new(
+            http::Method::GET,
+            "/api/v2/customers/{id_or_external_id}/wallets/{wallet}",
+        )
+        .with_path_param("id_or_external_id", id_or_external_id)
+        .with_path_param("wallet", wallet)
         .with_options(&self.options)
         .json(&self.cfg)
     }
 
     /// Configure a wallet
     ///
-    /// Settings of a customer's wallet in one currency or credit unit: whether usage is refused
-    /// once its credit is used up, the balances that fire `wallet.balance_low`, and its automatic
-    /// top-up. Opens the wallet if it does not exist yet. Partial update: omit a field to leave it
-    /// unchanged.
+    /// A merge patch of the settings of the customer's wallet in a currency or a credit unit: whether
+    /// usage stops once its credit is used up, the balances alerting, its automatic top-up and agreed
+    /// price per credit. Opens the wallet when it does not exist yet.
     ///
-    /// `PATCH /api/v1/customers/{id_or_alias}/wallets/{currency}`.
+    /// `PATCH /api/v2/customers/{id_or_external_id}/wallets/{wallet}`.
     ///
     /// # Errors
     ///
-    /// An API error's body is [`RestErrorResponse`](crate::models::RestErrorResponse) (400, 401, 403, 404, 409, 429, 500, 503, other statuses).
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
     pub fn update(
         &self,
-        id_or_alias: &str,
-        currency: &str,
-        patch_wallet_request: crate::models::PatchWalletRequest,
-        options: CreditsWalletsUpdateOptions,
+        id_or_external_id: &str,
+        wallet: &str,
+        update_wallet: crate::models::UpdateWallet,
     ) -> crate::api::Call<crate::models::Wallet> {
-        let CreditsWalletsUpdateOptions { idempotency_key } = options;
-
         crate::request::Request::new(
             http::Method::PATCH,
-            "/api/v1/customers/{id_or_alias}/wallets/{currency}",
+            "/api/v2/customers/{id_or_external_id}/wallets/{wallet}",
         )
-        .with_path_param("id_or_alias", id_or_alias)
-        .with_path_param("currency", currency)
-        .with_header_param("Idempotency-Key", &idempotency_key)
-        .with_body_param(patch_wallet_request)
+        .with_path_param("id_or_external_id", id_or_external_id)
+        .with_path_param("wallet", wallet)
+        .with_body_param(update_wallet)
         .with_options(&self.options)
         .json(&self.cfg)
     }

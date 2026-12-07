@@ -2,46 +2,45 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{
-    attributed_to_customer_variant::AttributedToCustomerVariant,
-    attributed_to_type_variant::AttributedToTypeVariant,
+    customer_attribution::CustomerAttribution, resource_type_attribution::ResourceTypeAttribution,
 };
 use crate::models::codec;
 
-/// `customer`: the customer's own subscriptions bill every event. `type`: the subscriptions of the
-/// resource whose key the event carries (`property`, else the type's keys, canonical first) bill
-/// it; events naming no subscribed resource go to the customer's own subscriptions.
+/// Whose subscriptions bill the metric's events. `customer`: the customer's own. `resource_type`:
+/// the subscriptions of the resource whose key the event carries (`property`, else the type's
+/// keys, canonical first); an event naming no subscribed resource goes to the customer's own.
 ///
-/// Variants are told apart by `kind`.
+/// Variants are told apart by `type`.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum AttributedTo {
-    Customer(AttributedToCustomerVariant),
-    Type(AttributedToTypeVariant),
+    Customer(CustomerAttribution),
+    ResourceType(ResourceTypeAttribution),
     /// A variant this version of the SDK does not know yet, as received.
     Unknown(serde_json::Value),
 }
 
 impl AttributedTo {
-    /// The `kind` value of this variant.
+    /// The `type` value of this variant.
     #[must_use]
     pub fn tag(&self) -> Option<&str> {
         match self {
             Self::Customer(_) => Some("customer"),
-            Self::Type(_) => Some("type"),
-            Self::Unknown(value) => value.get("kind")?.as_str(),
+            Self::ResourceType(_) => Some("resource_type"),
+            Self::Unknown(value) => value.get("type")?.as_str(),
         }
     }
 }
 
-impl From<AttributedToCustomerVariant> for AttributedTo {
-    fn from(value: AttributedToCustomerVariant) -> Self {
+impl From<CustomerAttribution> for AttributedTo {
+    fn from(value: CustomerAttribution) -> Self {
         Self::Customer(value)
     }
 }
 
-impl From<AttributedToTypeVariant> for AttributedTo {
-    fn from(value: AttributedToTypeVariant) -> Self {
-        Self::Type(value)
+impl From<ResourceTypeAttribution> for AttributedTo {
+    fn from(value: ResourceTypeAttribution) -> Self {
+        Self::ResourceType(value)
     }
 }
 
@@ -49,9 +48,11 @@ impl Serialize for AttributedTo {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {
             Self::Customer(value) => {
-                codec::internally_tagged(serializer, "kind", "customer", value)
+                codec::internally_tagged(serializer, "type", "customer", value)
             }
-            Self::Type(value) => codec::internally_tagged(serializer, "kind", "type", value),
+            Self::ResourceType(value) => {
+                codec::internally_tagged(serializer, "type", "resource_type", value)
+            }
             Self::Unknown(value) => value.serialize(serializer),
         }
     }
@@ -59,10 +60,10 @@ impl Serialize for AttributedTo {
 
 impl<'de> Deserialize<'de> for AttributedTo {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let (tag, value) = codec::split_tag(deserializer, "kind")?;
+        let (tag, value) = codec::split_tag(deserializer, "type")?;
         Ok(match tag.as_str() {
             "customer" => Self::Customer(codec::from_value(value)?),
-            "type" => Self::Type(codec::from_value(value)?),
+            "resource_type" => Self::ResourceType(codec::from_value(value)?),
             _ => Self::Unknown(value),
         })
     }

@@ -3,6 +3,7 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// What the date of a renewal notice is.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum RenewalMode {
@@ -18,9 +19,9 @@ impl RenewalMode {
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
-            Self::Renewing => "RENEWING",
-            Self::Ending => "ENDING",
-            Self::Cancelling => "CANCELLING",
+            Self::Renewing => "renewing",
+            Self::Ending => "ending",
+            Self::Cancelling => "cancelling",
             Self::Unknown(value) => value,
         }
     }
@@ -29,9 +30,9 @@ impl RenewalMode {
 impl From<&str> for RenewalMode {
     fn from(value: &str) -> Self {
         match value {
-            "RENEWING" => Self::Renewing,
-            "ENDING" => Self::Ending,
-            "CANCELLING" => Self::Cancelling,
+            "renewing" => Self::Renewing,
+            "ending" => Self::Ending,
+            "cancelling" => Self::Cancelling,
             other => Self::Unknown(other.to_owned()),
         }
     }

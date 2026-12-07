@@ -1,14 +1,17 @@
 // this file is @generated
-use super::entitlement_value::EntitlementValue;
+use super::{
+    entitlement_value::EntitlementValue, level_resource::LevelResource,
+    subscription_ref::SubscriptionRef,
+};
 
 /// A subscription including the feature at the level, with the value its rows give there.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct DecidingCandidate {
-    /// Absent for the whole customer.
-    pub resource_path: Option<String>,
+    /// The resource it is for; absent for a subscription of the customer as a whole.
+    pub resource: Option<LevelResource>,
 
-    pub subscription_id: String,
+    pub subscription: SubscriptionRef,
 
     pub value: Option<EntitlementValue>,
 
@@ -19,10 +22,10 @@ pub struct DecidingCandidate {
 impl DecidingCandidate {
     /// Creates a value from its required fields.
     #[must_use]
-    pub fn new(subscription_id: impl Into<String>) -> Self {
+    pub fn new(subscription: SubscriptionRef) -> Self {
         Self {
-            resource_path: None,
-            subscription_id: subscription_id.into(),
+            resource: None,
+            subscription,
             value: None,
             extra: serde_json::Map::new(),
         }
@@ -32,13 +35,13 @@ impl DecidingCandidate {
 impl crate::models::codec::Decode for DecidingCandidate {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.optional("resource_path")?;
-        let field_1 = fields.required("subscription_id")?;
+        let field_0 = fields.optional("resource")?;
+        let field_1 = fields.required("subscription")?;
         let field_2 = fields.optional("value")?;
         let rest = fields.rest()?;
         Ok(Self {
-            resource_path: field_0,
-            subscription_id: field_1,
+            resource: field_0,
+            subscription: field_1,
             value: field_2,
             extra: rest,
         })
@@ -50,8 +53,8 @@ impl crate::models::codec::Encode for DecidingCandidate {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
-        crate::models::codec::put_some(out, "resource_path", &self.resource_path)?;
-        out.put("subscription_id", &self.subscription_id)?;
+        crate::models::codec::put_some(out, "resource", &self.resource)?;
+        out.put("subscription", &self.subscription)?;
         crate::models::codec::put_some(out, "value", &self.value)?;
         crate::models::codec::flatten(out, &self.extra)
     }

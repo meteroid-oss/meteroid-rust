@@ -1,62 +1,65 @@
 // this file is @generated
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use super::product_id::ProductId;
 
-use super::{existing_product_ref::ExistingProductRef, new_product_ref::NewProductRef};
-use crate::models::codec;
-
-/// Variants are told apart by `type`.
+/// A product named by another resource.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
-pub enum ProductRef {
-    Existing(ExistingProductRef),
-    New(NewProductRef),
-    /// A variant this version of the SDK does not know yet, as received.
-    Unknown(serde_json::Value),
+pub struct ProductRef {
+    /// Its code; its id when the code cannot be read.
+    pub code: String,
+
+    /// Its id.
+    pub id: ProductId,
+
+    /// Properties this version of the SDK does not know, sent back as received.
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 impl ProductRef {
-    /// The `type` value of this variant.
+    /// Creates a value from its required fields.
     #[must_use]
-    pub fn tag(&self) -> Option<&str> {
-        match self {
-            Self::Existing(_) => Some("EXISTING"),
-            Self::New(_) => Some("NEW"),
-            Self::Unknown(value) => value.get("type")?.as_str(),
+    pub fn new(code: impl Into<String>, id: impl Into<ProductId>) -> Self {
+        Self {
+            code: code.into(),
+            id: id.into(),
+            extra: serde_json::Map::new(),
         }
     }
 }
 
-impl From<ExistingProductRef> for ProductRef {
-    fn from(value: ExistingProductRef) -> Self {
-        Self::Existing(value)
-    }
-}
-
-impl From<NewProductRef> for ProductRef {
-    fn from(value: NewProductRef) -> Self {
-        Self::New(value)
-    }
-}
-
-impl Serialize for ProductRef {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        match self {
-            Self::Existing(value) => {
-                codec::internally_tagged(serializer, "type", "EXISTING", value)
-            }
-            Self::New(value) => codec::internally_tagged(serializer, "type", "NEW", value),
-            Self::Unknown(value) => value.serialize(serializer),
-        }
-    }
-}
-
-impl<'de> Deserialize<'de> for ProductRef {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let (tag, value) = codec::split_tag(deserializer, "type")?;
-        Ok(match tag.as_str() {
-            "EXISTING" => Self::Existing(codec::from_value(value)?),
-            "NEW" => Self::New(codec::from_value(value)?),
-            _ => Self::Unknown(value),
+impl crate::models::codec::Decode for ProductRef {
+    fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
+        let mut fields = crate::models::codec::Fields::new(object);
+        let field_0 = fields.required("code")?;
+        let field_1 = fields.required("id")?;
+        let rest = fields.rest()?;
+        Ok(Self {
+            code: field_0,
+            id: field_1,
+            extra: rest,
         })
+    }
+}
+
+impl crate::models::codec::Encode for ProductRef {
+    fn encode(
+        &self,
+        out: &mut dyn crate::models::codec::Out,
+    ) -> Result<(), crate::models::codec::Stop> {
+        out.put("code", &self.code)?;
+        out.put("id", &self.id)?;
+        crate::models::codec::flatten(out, &self.extra)
+    }
+}
+
+impl serde::Serialize for ProductRef {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::models::codec::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for ProductRef {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::models::codec::deserialize(deserializer)
     }
 }
