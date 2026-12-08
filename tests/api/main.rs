@@ -3,6 +3,7 @@
 #![allow(deprecated)]
 mod add_ons;
 mod adoption;
+mod ai;
 mod cancellation_flow;
 mod cancellation_flow_retention_offers;
 mod cancellation_flow_retention_reasons;
@@ -32,6 +33,7 @@ mod oauth_apps;
 mod offers;
 mod plans;
 mod plans_draft;
+mod plans_entitlements;
 mod pricing_pages;
 mod product_families;
 mod products;

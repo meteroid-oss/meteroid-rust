@@ -26,6 +26,10 @@ pub struct CardExtra {
     /// The charge's name; empty for the base price.
     pub name: String,
 
+    /// A share of the amount the usage sums, a decimal string: `"0.7"` for 0.7% of it. `price`
+    /// is then absent.
+    pub percent: Option<rust_decimal::Decimal>,
+
     /// A decimal string in the page's currency: the base price; per seat or unit; once; a
     /// pack's. Absent for usage at a rate card's or by-dimension rates, and levels whose overage
     /// varies.
@@ -55,6 +59,7 @@ impl CardExtra {
             kind: kind.into(),
             lead,
             name: name.into(),
+            percent: None,
             price: None,
             unit: None,
             extra: serde_json::Map::new(),
@@ -72,8 +77,9 @@ impl crate::models::codec::Decode for CardExtra {
         let field_4 = fields.required("kind")?;
         let field_5 = fields.required("lead")?;
         let field_6 = fields.required("name")?;
-        let field_7 = fields.optional("price")?;
-        let field_8 = fields.optional("unit")?;
+        let field_7 = fields.optional("percent")?;
+        let field_8 = fields.optional("price")?;
+        let field_9 = fields.optional("unit")?;
         let rest = fields.rest()?;
         Ok(Self {
             block_size: field_0,
@@ -83,8 +89,9 @@ impl crate::models::codec::Decode for CardExtra {
             kind: field_4,
             lead: field_5,
             name: field_6,
-            price: field_7,
-            unit: field_8,
+            percent: field_7,
+            price: field_8,
+            unit: field_9,
             extra: rest,
         })
     }
@@ -102,6 +109,7 @@ impl crate::models::codec::Encode for CardExtra {
         out.put("kind", &self.kind)?;
         out.put("lead", &self.lead)?;
         out.put("name", &self.name)?;
+        crate::models::codec::put_some(out, "percent", &self.percent)?;
         crate::models::codec::put_some(out, "price", &self.price)?;
         crate::models::codec::put_some(out, "unit", &self.unit)?;
         crate::models::codec::flatten(out, &self.extra)

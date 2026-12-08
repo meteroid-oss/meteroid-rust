@@ -98,6 +98,12 @@ impl Meteroid {
         super::Adoption::new(self.cfg.clone())
     }
 
+    /// The ai API.
+    #[must_use]
+    pub fn ai(&self) -> super::Ai {
+        super::Ai::new(self.cfg.clone())
+    }
+
     /// The cancellation flow API.
     #[must_use]
     pub fn cancellation_flow(&self) -> super::CancellationFlow {

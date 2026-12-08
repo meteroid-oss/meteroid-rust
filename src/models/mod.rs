@@ -141,6 +141,7 @@ pub mod coupon;
 pub mod coupon_applies_to;
 pub mod coupon_applies_to_patch;
 pub mod coupon_archived_event;
+pub mod coupon_charge_kind;
 pub mod coupon_check;
 pub mod coupon_created_event;
 pub mod coupon_discount;
@@ -176,6 +177,7 @@ pub mod create_offer;
 pub mod create_onboarding_link;
 pub mod create_phase;
 pub mod create_plan;
+pub mod create_plan_entitlement;
 pub mod create_portal_token;
 pub mod create_product;
 pub mod create_product_family;
@@ -420,6 +422,8 @@ pub mod line_credits;
 pub mod line_kind;
 pub mod listing;
 pub mod listing_patch;
+pub mod litellm_ingest_result;
+pub mod litellm_rejection;
 pub mod managed_quantity;
 pub mod managed_quantity_id;
 pub mod managed_quantity_list;
@@ -503,6 +507,8 @@ pub mod option_input;
 pub mod order;
 pub mod organization_id;
 pub mod origin;
+pub mod otlp_traces;
+pub mod otlp_traces_response;
 pub mod override_ending_event_data;
 pub mod own_grant;
 pub mod owner_type;
@@ -550,6 +556,7 @@ pub mod plan_archived_event;
 pub mod plan_catalog_offer;
 pub mod plan_created_event;
 pub mod plan_draft;
+pub mod plan_entitlement_list;
 pub mod plan_id;
 pub mod plan_list;
 pub mod plan_offer;
@@ -873,6 +880,7 @@ pub mod update_managed_quantity;
 pub mod update_metric;
 pub mod update_offer;
 pub mod update_plan;
+pub mod update_plan_entitlement;
 pub mod update_product;
 pub mod update_product_family;
 pub mod update_rate_card;
@@ -994,10 +1002,10 @@ pub use self::{
     convert_without_payment_method::ConvertWithoutPaymentMethod, cost_bucket::CostBucket,
     cost_input::CostInput, country_code::CountryCode, coupon::Coupon,
     coupon_applies_to::CouponAppliesTo, coupon_applies_to_patch::CouponAppliesToPatch,
-    coupon_archived_event::CouponArchivedEvent, coupon_check::CouponCheck,
-    coupon_created_event::CouponCreatedEvent, coupon_discount::CouponDiscount,
-    coupon_eligibility::CouponEligibility, coupon_id::CouponId, coupon_list::CouponList,
-    coupon_property_match::CouponPropertyMatch, coupon_ref::CouponRef,
+    coupon_archived_event::CouponArchivedEvent, coupon_charge_kind::CouponChargeKind,
+    coupon_check::CouponCheck, coupon_created_event::CouponCreatedEvent,
+    coupon_discount::CouponDiscount, coupon_eligibility::CouponEligibility, coupon_id::CouponId,
+    coupon_list::CouponList, coupon_property_match::CouponPropertyMatch, coupon_ref::CouponRef,
     coupon_refusal::CouponRefusal, coupon_refusal_code::CouponRefusalCode,
     coupon_refusal_reason::CouponRefusalReason, coupon_status::CouponStatus,
     coupon_updated_event::CouponUpdatedEvent, create_add_on::CreateAddOn,
@@ -1011,7 +1019,8 @@ pub use self::{
     create_license::CreateLicense, create_managed_quantity::CreateManagedQuantity,
     create_metric::CreateMetric, create_o_auth_app::CreateOAuthApp, create_offer::CreateOffer,
     create_onboarding_link::CreateOnboardingLink, create_phase::CreatePhase,
-    create_plan::CreatePlan, create_portal_token::CreatePortalToken, create_product::CreateProduct,
+    create_plan::CreatePlan, create_plan_entitlement::CreatePlanEntitlement,
+    create_portal_token::CreatePortalToken, create_product::CreateProduct,
     create_product_family::CreateProductFamily, create_quote::CreateQuote,
     create_rate_card::CreateRateCard, create_resource_type::CreateResourceType,
     create_retention_offer::CreateRetentionOffer, create_retention_reason::CreateRetentionReason,
@@ -1125,6 +1134,7 @@ pub use self::{
     licensing_endpoints::LicensingEndpoints, limit_counted_by::LimitCountedBy,
     limit_feature::LimitFeature, limit_value::LimitValue, line_billing::LineBilling,
     line_credits::LineCredits, line_kind::LineKind, listing::Listing, listing_patch::ListingPatch,
+    litellm_ingest_result::LitellmIngestResult, litellm_rejection::LitellmRejection,
     managed_quantity::ManagedQuantity, managed_quantity_id::ManagedQuantityId,
     managed_quantity_list::ManagedQuantityList, managed_quantity_ref::ManagedQuantityRef,
     mark_paid::MarkPaid, me_instance::MeInstance, me_key::MeKey, me_key_kind::MeKeyKind,
@@ -1158,6 +1168,7 @@ pub use self::{
     on_increase::OnIncrease, on_value::OnValue, onboarding_link::OnboardingLink,
     onboarding_mode::OnboardingMode, online_payment_methods::OnlinePaymentMethods,
     option_input::OptionInput, order::Order, organization_id::OrganizationId, origin::Origin,
+    otlp_traces::OtlpTraces, otlp_traces_response::OtlpTracesResponse,
     override_ending_event_data::OverrideEndingEventData, own_grant::OwnGrant,
     owner_type::OwnerType, package_model::PackageModel, page_option::PageOption,
     payment_card::PaymentCard, payment_event_data::PaymentEventData,
@@ -1179,15 +1190,15 @@ pub use self::{
     phase_plan::PhasePlan, phase_promotion::PhasePromotion,
     phase_promotion_input::PhasePromotionInput, phase_seat_floor::PhaseSeatFloor, plan::Plan,
     plan_archived_event::PlanArchivedEvent, plan_catalog_offer::PlanCatalogOffer,
-    plan_created_event::PlanCreatedEvent, plan_draft::PlanDraft, plan_id::PlanId,
-    plan_list::PlanList, plan_offer::PlanOffer, plan_offer_input::PlanOfferInput,
-    plan_option::PlanOption, plan_own_offer::PlanOwnOffer, plan_phase::PlanPhase,
-    plan_phases_input::PlanPhasesInput, plan_published_event::PlanPublishedEvent,
-    plan_ref::PlanRef, plan_status::PlanStatus, plan_type::PlanType, plan_version::PlanVersion,
-    plan_version_list::PlanVersionList, plan_version_summary::PlanVersionSummary, policy::Policy,
-    portal_access::PortalAccess, portal_actions::PortalActions, portal_policy_id::PortalPolicyId,
-    portal_scope::PortalScope, portal_token::PortalToken,
-    presented_retention_offer::PresentedRetentionOffer, preset::Preset,
+    plan_created_event::PlanCreatedEvent, plan_draft::PlanDraft,
+    plan_entitlement_list::PlanEntitlementList, plan_id::PlanId, plan_list::PlanList,
+    plan_offer::PlanOffer, plan_offer_input::PlanOfferInput, plan_option::PlanOption,
+    plan_own_offer::PlanOwnOffer, plan_phase::PlanPhase, plan_phases_input::PlanPhasesInput,
+    plan_published_event::PlanPublishedEvent, plan_ref::PlanRef, plan_status::PlanStatus,
+    plan_type::PlanType, plan_version::PlanVersion, plan_version_list::PlanVersionList,
+    plan_version_summary::PlanVersionSummary, policy::Policy, portal_access::PortalAccess,
+    portal_actions::PortalActions, portal_policy_id::PortalPolicyId, portal_scope::PortalScope,
+    portal_token::PortalToken, presented_retention_offer::PresentedRetentionOffer, preset::Preset,
     preview_attribution::PreviewAttribution, preview_part::PreviewPart,
     previous_attributes::PreviousAttributes, price_change::PriceChange,
     price_change_event_data::PriceChangeEventData, price_change_line::PriceChangeLine,
@@ -1335,9 +1346,10 @@ pub use self::{
     update_feature::UpdateFeature, update_feature_type::UpdateFeatureType,
     update_invoice::UpdateInvoice, update_managed_quantity::UpdateManagedQuantity,
     update_metric::UpdateMetric, update_offer::UpdateOffer, update_plan::UpdatePlan,
-    update_product::UpdateProduct, update_product_family::UpdateProductFamily,
-    update_rate_card::UpdateRateCard, update_resource_type::UpdateResourceType,
-    update_retention_offer::UpdateRetentionOffer, update_retention_reason::UpdateRetentionReason,
+    update_plan_entitlement::UpdatePlanEntitlement, update_product::UpdateProduct,
+    update_product_family::UpdateProductFamily, update_rate_card::UpdateRateCard,
+    update_resource_type::UpdateResourceType, update_retention_offer::UpdateRetentionOffer,
+    update_retention_reason::UpdateRetentionReason,
     update_retention_settings::UpdateRetentionSettings, update_spend_limit::UpdateSpendLimit,
     update_subscription::UpdateSubscription, update_wallet::UpdateWallet,
     update_webhook_endpoint::UpdateWebhookEndpoint, usage_amount::UsageAmount,

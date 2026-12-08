@@ -365,6 +365,12 @@ impl Plans {
         super::PlansDraft::new(self.cfg.clone()).with_options(self.options.clone())
     }
 
+    /// The entitlements API, with the options of this one.
+    #[must_use]
+    pub fn entitlements(&self) -> super::PlansEntitlements {
+        super::PlansEntitlements::new(self.cfg.clone()).with_options(self.options.clone())
+    }
+
     fn list_request(
         &self,
         options: impl Into<Option<PlansListOptions>>,

@@ -35,7 +35,8 @@ pub struct EntitlementInput {
     pub id: Option<Option<EntitlementId>>,
 
     /// Left out, the feature's level: per resource of its `applies_per` type, else the customer.
-    /// Set it for a value at another level, e.g. a cap across all sites on a feature per site.
+    /// Set it for a value at another level, e.g. a cap across all sites on a feature per site;
+    /// an on/off feature takes none.
     pub level: Option<Option<LevelKind>>,
 
     /// Read-only: ignored.
