@@ -4,7 +4,7 @@ use super::{
     credit_note_status::CreditNoteStatus, credit_note_type::CreditNoteType,
     customer_ref::CustomerRef, document_customer::DocumentCustomer, document_files::DocumentFiles,
     document_line::DocumentLine, document_tax::DocumentTax, e_invoicing_status::EInvoicingStatus,
-    invoice_ref::InvoiceRef, subscription_ref::SubscriptionRef,
+    invoice_ref::InvoiceRef, refund_status::RefundStatus, subscription_ref::SubscriptionRef,
 };
 
 /// A credit note, its amounts in minor units of its currency and negative, as it gives back.
@@ -63,7 +63,12 @@ pub struct CreditNote {
     /// Why it was issued.
     pub reason: Option<String>,
 
-    /// Of the total, what was refunded in money (positive).
+    /// Where the money of a refund note stands; read on a single note, absent from lists and on
+    /// other notes.
+    pub refund_status: Option<RefundStatus>,
+
+    /// Of the total, what is to be refunded in money (positive): `refund_status` says whether
+    /// the money moved.
     pub refunded: i64,
 
     /// Where it is.
@@ -139,6 +144,7 @@ impl CreditNote {
             number: number.into(),
             origin: origin.into(),
             reason: None,
+            refund_status: None,
             refunded,
             status: status.into(),
             subscription: None,
@@ -174,16 +180,17 @@ impl crate::models::codec::Decode for CreditNote {
         let field_14 = fields.required("number")?;
         let field_15 = fields.required("origin")?;
         let field_16 = fields.optional("reason")?;
-        let field_17 = fields.required("refunded")?;
-        let field_18 = fields.required("status")?;
-        let field_19 = fields.optional("subscription")?;
-        let field_20 = fields.required("subtotal")?;
-        let field_21 = fields.required("tax")?;
-        let field_22 = fields.required("taxes")?;
-        let field_23 = fields.required("total")?;
-        let field_24 = fields.required("type")?;
-        let field_25 = fields.optional("updated_at")?;
-        let field_26 = fields.optional("voided_at")?;
+        let field_17 = fields.optional("refund_status")?;
+        let field_18 = fields.required("refunded")?;
+        let field_19 = fields.required("status")?;
+        let field_20 = fields.optional("subscription")?;
+        let field_21 = fields.required("subtotal")?;
+        let field_22 = fields.required("tax")?;
+        let field_23 = fields.required("taxes")?;
+        let field_24 = fields.required("total")?;
+        let field_25 = fields.required("type")?;
+        let field_26 = fields.optional("updated_at")?;
+        let field_27 = fields.optional("voided_at")?;
         let rest = fields.rest()?;
         Ok(Self {
             created_at: field_0,
@@ -203,16 +210,17 @@ impl crate::models::codec::Decode for CreditNote {
             number: field_14,
             origin: field_15,
             reason: field_16,
-            refunded: field_17,
-            status: field_18,
-            subscription: field_19,
-            subtotal: field_20,
-            tax: field_21,
-            taxes: field_22,
-            total: field_23,
-            r#type: field_24,
-            updated_at: field_25,
-            voided_at: field_26,
+            refund_status: field_17,
+            refunded: field_18,
+            status: field_19,
+            subscription: field_20,
+            subtotal: field_21,
+            tax: field_22,
+            taxes: field_23,
+            total: field_24,
+            r#type: field_25,
+            updated_at: field_26,
+            voided_at: field_27,
             extra: rest,
         })
     }
@@ -240,6 +248,7 @@ impl crate::models::codec::Encode for CreditNote {
         out.put("number", &self.number)?;
         out.put("origin", &self.origin)?;
         crate::models::codec::put_some(out, "reason", &self.reason)?;
+        crate::models::codec::put_some(out, "refund_status", &self.refund_status)?;
         out.put("refunded", &self.refunded)?;
         out.put("status", &self.status)?;
         crate::models::codec::put_some(out, "subscription", &self.subscription)?;

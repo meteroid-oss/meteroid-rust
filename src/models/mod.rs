@@ -224,6 +224,7 @@ pub mod credited_line;
 pub mod credited_sub_line;
 pub mod credits_locked;
 pub mod current_period;
+pub mod custom_card_price;
 pub mod custom_minimum;
 pub mod custom_property_config;
 pub mod custom_property_definition;
@@ -282,6 +283,7 @@ pub mod document_files;
 pub mod document_line;
 pub mod document_tax;
 pub mod document_type;
+pub mod dunning_status;
 pub mod duplicate_quote;
 pub mod duration_input;
 pub mod duration_model;
@@ -662,8 +664,11 @@ pub mod recurrence;
 pub mod recurring_amount;
 pub mod redeem_coupon;
 pub mod refund_failed_event;
+pub mod refund_input;
 pub mod refund_issued_event;
+pub mod refund_method;
 pub mod refund_settled_event;
+pub mod refund_status;
 pub mod remaining_term_fee;
 pub mod renewal_mode;
 pub mod renewal_source;
@@ -812,6 +817,7 @@ pub mod switch_without_payment_method;
 pub mod switch_without_payment_method_input;
 pub mod tax_exemption;
 pub mod tax_status;
+pub mod tenant;
 pub mod tenant_environment;
 pub mod tenant_id;
 pub mod term;
@@ -890,6 +896,7 @@ pub mod update_retention_reason;
 pub mod update_retention_settings;
 pub mod update_spend_limit;
 pub mod update_subscription;
+pub mod update_tenant;
 pub mod update_wallet;
 pub mod update_webhook_endpoint;
 pub mod usage_amount;
@@ -1043,8 +1050,8 @@ pub use self::{
     credit_unit::CreditUnit, credit_unit_id::CreditUnitId, credit_unit_list::CreditUnitList,
     credit_unit_ref::CreditUnitRef, credited_line::CreditedLine,
     credited_sub_line::CreditedSubLine, credits_locked::CreditsLocked,
-    current_period::CurrentPeriod, custom_minimum::CustomMinimum,
-    custom_property_config::CustomPropertyConfig,
+    current_period::CurrentPeriod, custom_card_price::CustomCardPrice,
+    custom_minimum::CustomMinimum, custom_property_config::CustomPropertyConfig,
     custom_property_definition::CustomPropertyDefinition,
     custom_property_definition_id::CustomPropertyDefinitionId,
     custom_property_definition_list::CustomPropertyDefinitionList,
@@ -1073,8 +1080,8 @@ pub use self::{
     disabled_reason::DisabledReason, discard_reason::DiscardReason, discount_value::DiscountValue,
     document::Document, document_coupon::DocumentCoupon, document_customer::DocumentCustomer,
     document_files::DocumentFiles, document_line::DocumentLine, document_tax::DocumentTax,
-    document_type::DocumentType, duplicate_quote::DuplicateQuote, duration_input::DurationInput,
-    duration_model::DurationModel, dynamic_model::DynamicModel,
+    document_type::DocumentType, dunning_status::DunningStatus, duplicate_quote::DuplicateQuote,
+    duration_input::DurationInput, duration_model::DurationModel, dynamic_model::DynamicModel,
     e_invoicing_status::EInvoicingStatus, early_termination::EarlyTermination, edition::Edition,
     electronic_address::ElectronicAddress, end_term_early::EndTermEarly, entitlement::Entitlement,
     entitlement_alert_event_data::EntitlementAlertEventData, entitlement_check::EntitlementCheck,
@@ -1233,10 +1240,11 @@ pub use self::{
     rate_card_summary::RateCardSummary, rate_change::RateChange, rate_input::RateInput,
     rate_removal::RateRemoval, rates_set::RatesSet, record_payment::RecordPayment,
     recurrence::Recurrence, recurring_amount::RecurringAmount, redeem_coupon::RedeemCoupon,
-    refund_failed_event::RefundFailedEvent, refund_issued_event::RefundIssuedEvent,
-    refund_settled_event::RefundSettledEvent, remaining_term_fee::RemainingTermFee,
-    renewal_mode::RenewalMode, renewal_source::RenewalSource, renewal_term::RenewalTerm,
-    renewal_upcoming_event_data::RenewalUpcomingEventData,
+    refund_failed_event::RefundFailedEvent, refund_input::RefundInput,
+    refund_issued_event::RefundIssuedEvent, refund_method::RefundMethod,
+    refund_settled_event::RefundSettledEvent, refund_status::RefundStatus,
+    remaining_term_fee::RemainingTermFee, renewal_mode::RenewalMode, renewal_source::RenewalSource,
+    renewal_term::RenewalTerm, renewal_upcoming_event_data::RenewalUpcomingEventData,
     reorder_retention_reasons::ReorderRetentionReasons, report_milestone::ReportMilestone,
     report_usage::ReportUsage, reported_milestone::ReportedMilestone, request_add_on::RequestAddOn,
     request_feature::RequestFeature, request_plan::RequestPlan, request_product::RequestProduct,
@@ -1314,10 +1322,11 @@ pub use self::{
     subscription_updated_event::SubscriptionUpdatedEvent,
     switch_without_payment_method::SwitchWithoutPaymentMethod,
     switch_without_payment_method_input::SwitchWithoutPaymentMethodInput,
-    tax_exemption::TaxExemption, tax_status::TaxStatus, tenant_environment::TenantEnvironment,
-    tenant_id::TenantId, term::Term, term_cancellation::TermCancellation, term_input::TermInput,
-    termination_fee::TerminationFee, text_value::TextValue, tier::Tier, tier_mode::TierMode,
-    timeline::Timeline, timeline_change_effect::TimelineChangeEffect, timeline_edit::TimelineEdit,
+    tax_exemption::TaxExemption, tax_status::TaxStatus, tenant::Tenant,
+    tenant_environment::TenantEnvironment, tenant_id::TenantId, term::Term,
+    term_cancellation::TermCancellation, term_input::TermInput, termination_fee::TerminationFee,
+    text_value::TextValue, tier::Tier, tier_mode::TierMode, timeline::Timeline,
+    timeline_change_effect::TimelineChangeEffect, timeline_edit::TimelineEdit,
     timeline_effect::TimelineEffect, timeline_entry::TimelineEntry,
     timeline_invoice::TimelineInvoice, timeline_item_id::TimelineItemId, timeline_op::TimelineOp,
     timeline_op_add_add_on_variant::TimelineOpAddAddOnVariant,
@@ -1351,14 +1360,15 @@ pub use self::{
     update_resource_type::UpdateResourceType, update_retention_offer::UpdateRetentionOffer,
     update_retention_reason::UpdateRetentionReason,
     update_retention_settings::UpdateRetentionSettings, update_spend_limit::UpdateSpendLimit,
-    update_subscription::UpdateSubscription, update_wallet::UpdateWallet,
-    update_webhook_endpoint::UpdateWebhookEndpoint, usage_amount::UsageAmount,
-    usage_at_zero::UsageAtZero, usage_costs::UsageCosts, usage_estimate::UsageEstimate,
-    usage_event::UsageEvent, usage_event_list::UsageEventList, usage_group::UsageGroup,
-    usage_report::UsageReport, usage_source::UsageSource, usage_window::UsageWindow,
-    value_feature::ValueFeature, vat_number_status::VatNumberStatus, version_add_on::VersionAddOn,
-    version_status::VersionStatus, void_event::VoidEvent, volume_agreement_id::VolumeAgreementId,
-    volume_agreement_ref::VolumeAgreementRef, volume_model::VolumeModel, wallet::Wallet,
+    update_subscription::UpdateSubscription, update_tenant::UpdateTenant,
+    update_wallet::UpdateWallet, update_webhook_endpoint::UpdateWebhookEndpoint,
+    usage_amount::UsageAmount, usage_at_zero::UsageAtZero, usage_costs::UsageCosts,
+    usage_estimate::UsageEstimate, usage_event::UsageEvent, usage_event_list::UsageEventList,
+    usage_group::UsageGroup, usage_report::UsageReport, usage_source::UsageSource,
+    usage_window::UsageWindow, value_feature::ValueFeature, vat_number_status::VatNumberStatus,
+    version_add_on::VersionAddOn, version_status::VersionStatus, void_event::VoidEvent,
+    volume_agreement_id::VolumeAgreementId, volume_agreement_ref::VolumeAgreementRef,
+    volume_model::VolumeModel, wallet::Wallet,
     wallet_auto_top_up_cap_reached_event::WalletAutoTopUpCapReachedEvent,
     wallet_auto_top_up_consent_changed_event::WalletAutoTopUpConsentChangedEvent,
     wallet_auto_top_up_failed_event::WalletAutoTopUpFailedEvent,

@@ -296,6 +296,12 @@ impl Meteroid {
         super::Subscriptions::new(self.cfg.clone())
     }
 
+    /// The tenant api API.
+    #[must_use]
+    pub fn tenant_api(&self) -> super::TenantApi {
+        super::TenantApi::new(self.cfg.clone())
+    }
+
     /// The usage API.
     #[must_use]
     pub fn usage(&self) -> super::Usage {

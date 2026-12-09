@@ -19344,6 +19344,1308 @@ async fn void_mistaken_invoice() {
     };
 }
 
+/// A platform fee paid by card is refunded in full with a credit note, the money sent back to the card through the payment provider as the note is issued.
+#[tokio::test]
+async fn card_payment_refunded() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["pay-ref-fee-",{"$expr":"inputs.run"}]},"name":"Platform fee"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"49","type":"flat"},"option":"*"}],"product":{"$concat":["pay-ref-fee-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Platform"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["pay-ref-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","email":"owner@bakery.example","external_id":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]},"name":"Corner Bakery"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("merchant", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"activation":"on_checkout","customer":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]},"plan":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["pay-ref-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.subscribe.outputs.session".into(),
+        wf_pointer(&response.1, "/checkout_session/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .checkout_sessions()
+                .complete(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.subscribe.outputs.session"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CheckoutSessionsCompleteOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \"completed\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("pay-by-card", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new().maybe_subscription(Some(
+                        wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":4900}]],"text":"$response.body#/data/0/total == 4900"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \"paid\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paid", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.paid.outputs.invoice".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.credit_notes().create(wf_typed::<meteroid_rs::models::IssueCreditNote>(wf_resolve(r#"{"invoice":{"$expr":"steps.paid.outputs.invoice"},"reason":"Merchant churned in the first week","refund":{"method":"payment_method"},"type":"refund"}"#, &ctx), false), meteroid_rs::api::CreditNotesCreateOptions::new(wf_field(|o: &meteroid_rs::api::CreditNotesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["pay-ref-note-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/type","subject":"body","value":"refund"}]],"text":"$response.body#/type == \"refund\""},{"any":[[{"op":"\u003c","pointer":"/total","subject":"body","value":0}]],"text":"$response.body#/total \u003c 0"},{"any":[[{"op":"==","pointer":"/refunded","subject":"body","value":4900}]],"text":"$response.body#/refunded == 4900"},{"any":[[{"op":"==","pointer":"/credited","subject":"body","value":0}]],"text":"$response.body#/credited == 0"},{"any":[[{"op":"==","pointer":"/debt_cancelled","subject":"body","value":0}]],"text":"$response.body#/debt_cancelled == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("refund", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.refund.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .credit_notes()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.refund.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/invoice/id","subject":"body","value":{"$expr":"steps.paid.outputs.invoice"}}]],"text":"$response.body#/invoice/id == $steps.paid.outputs.invoice"},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":1}]],"text":"$response.body#/lines/length == 1"},{"any":[[{"op":"==","pointer":"/refund_status","subject":"body","value":"succeeded"}]],"text":"$response.body#/refund_status == \"succeeded\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("money-sent-back", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.paid.outputs.invoice"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/credit_notes/length","subject":"body","value":1}]],"text":"$response.body#/credit_notes/length == 1"},{"any":[[{"op":"==","pointer":"/credit_notes/0/id","subject":"body","value":{"$expr":"steps.refund.outputs.id"}}]],"text":"$response.body#/credit_notes/0/id == $steps.refund.outputs.id"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payments/0/type","subject":"body","value":"payment"}]],"text":"$response.body#/payments/0/type == \"payment\""},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"refunded"}]],"text":"$response.body#/payments/0/status == \"refunded\""},{"any":[[{"op":"==","pointer":"/payments/0/amount_refunded","subject":"body","value":4900}]],"text":"$response.body#/payments/0/amount_refunded == 4900"},{"any":[[{"op":"==","pointer":"/payments/1/type","subject":"body","value":"refund"}]],"text":"$response.body#/payments/1/type == \"refund\""},{"any":[[{"op":"==","pointer":"/payments/1/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/1/status == \"settled\""},{"any":[[{"op":"==","pointer":"/payments/1/amount","subject":"body","value":4900}]],"text":"$response.body#/payments/1/amount == 4900"},{"any":[[{"op":"==","pointer":"/payments/1/credit_note/id","subject":"body","value":{"$expr":"steps.refund.outputs.id"}}]],"text":"$response.body#/payments/1/credit_note/id == $steps.refund.outputs.id"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("card-refunded", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .credit_notes()
+                .create(
+                    wf_typed::<meteroid_rs::models::IssueCreditNote>(
+                        wf_resolve(
+                            r#"{"invoice":{"$expr":"steps.paid.outputs.invoice"},"type":"refund"}"#,
+                            &ctx,
+                        ),
+                        false,
+                    ),
+                    meteroid_rs::api::CreditNotesCreateOptions::new(wf_field(
+                        |o: &meteroid_rs::api::CreditNotesCreateOptions| &o.idempotency_key,
+                        wf_resolve(
+                            r#"{"$concat":["pay-ref-note-2-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":422}],[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 422 || $statusCode == 409"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("refunded-once", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// A merchant pays part of a setup invoice, then goes out of business: the rest is written off. Its owner later wires the rest: the payment is taken, and the invoice is paid.
+#[tokio::test]
+async fn invoice_written_off() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["pay-wo-",{"$expr":"inputs.run"}]},"name":"Closed Diner"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("merchant", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.invoices().create(wf_typed::<meteroid_rs::models::CreateInvoice>(wf_resolve(r#"{"customer":{"$concat":["pay-wo-",{"$expr":"inputs.run"}]},"lines":[{"name":"Terminal setup","quantity":"1","unit_price":"250"}],"status":"finalized"}"#, &ctx), false), meteroid_rs::api::InvoicesCreateOptions::new(wf_field(|o: &meteroid_rs::api::InvoicesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["pay-wo-invoice-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":25000}]],"text":"$response.body#/total == 25000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("issued", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.issued.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.invoices().payments().create(&wf_typed::<String>(wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx), true), wf_typed::<meteroid_rs::models::RecordPayment>(wf_resolve(r#"{"amount":10000,"reference":{"$concat":["WIRE-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::InvoicesPaymentsCreateOptions::new(wf_field(|o: &meteroid_rs::api::InvoicesPaymentsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["pay-wo-wire-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"partially_paid"}]],"text":"$response.body#/payment_status == \"partially_paid\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":15000}]],"text":"$response.body#/amount_due == 15000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("part-paid", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .mark_uncollectible(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::InvoicesMarkUncollectibleOptions::new()
+                        .maybe_idempotency_key(Some(wf_typed(
+                            wf_resolve(r#"{"$concat":["pay-wo-",{"$expr":"inputs.run"}]}"#, &ctx),
+                            true,
+                        ))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"uncollectible"}]],"text":"$response.body#/status == \"uncollectible\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":10000}]],"text":"$response.body#/amount_paid == 10000"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":15000}]],"text":"$response.body#/amount_due == 15000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("write-off", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .void(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::InvoicesVoidOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["pay-wo-void-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"invoice_not_finalized"}]],"text":"$response.body#/code == \"invoice_not_finalized\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("void-refused", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_customer(Some(wf_typed(
+                            wf_resolve(r#"{"$concat":["pay-wo-",{"$expr":"inputs.run"}]}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_status(Some(wf_typed(
+                            wf_resolve(r#"["uncollectible"]"#, &ctx),
+                            false,
+                        ))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":15000}]],"text":"$response.body#/data/0/amount_due == 15000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("written-off-listed", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.invoices().payments().create(&wf_typed::<String>(wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx), true), wf_typed::<meteroid_rs::models::RecordPayment>(wf_resolve(r#"{"amount":15000,"reference":{"$concat":["WIRE-LATE-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::InvoicesPaymentsCreateOptions::new(wf_field(|o: &meteroid_rs::api::InvoicesPaymentsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["pay-wo-late-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":25000}]],"text":"$response.body#/amount_paid == 25000"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":0}]],"text":"$response.body#/amount_due == 0"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payments/1/amount","subject":"body","value":15000}]],"text":"$response.body#/payments/1/amount == 15000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("late-payment-taken", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_customer(Some(wf_typed(
+                            wf_resolve(r#"{"$concat":["pay-wo-",{"$expr":"inputs.run"}]}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_payment_status(Some(wf_typed(
+                            wf_resolve(r#"["paid"]"#, &ctx),
+                            false,
+                        ))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/0/status == \"finalized\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paid-listed", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_customer(Some(wf_typed(
+                            wf_resolve(r#"{"$concat":["pay-wo-",{"$expr":"inputs.run"}]}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_status(Some(wf_typed(
+                            wf_resolve(r#"["uncollectible"]"#, &ctx),
+                            false,
+                        ))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("none-written-off", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// A credit note for a returned card reader is drafted, checked, then issued; the reader turns out to be faulty on the merchant's side, and the note is voided: the invoice owes it again.
+#[tokio::test]
+async fn credit_note_drafted_then_voided() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["pay-cnv-",{"$expr":"inputs.run"}]},"name":"Harbor Cafe"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("merchant", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.invoices().create(wf_typed::<meteroid_rs::models::CreateInvoice>(wf_resolve(r#"{"customer":{"$concat":["pay-cnv-",{"$expr":"inputs.run"}]},"lines":[{"name":"Card reader","quantity":"2","unit_price":"100"},{"name":"Setup","quantity":"1","unit_price":"50"}],"status":"finalized"}"#, &ctx), false), meteroid_rs::api::InvoicesCreateOptions::new(wf_field(|o: &meteroid_rs::api::InvoicesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["pay-cnv-invoice-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":25000}]],"text":"$response.body#/total == 25000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("issued", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.issued.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.issued.outputs.readers".into(),
+        wf_pointer(&response.1, "/lines/0/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.credit_notes().create(wf_typed::<meteroid_rs::models::IssueCreditNote>(wf_resolve(r#"{"invoice":{"$expr":"steps.issued.outputs.id"},"lines":[{"line":{"$expr":"steps.issued.outputs.readers"},"quantity":"1"}],"reason":"Card reader returned","status":"draft","type":"debt_cancellation"}"#, &ctx), false), meteroid_rs::api::CreditNotesCreateOptions::new(wf_field(|o: &meteroid_rs::api::CreditNotesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["pay-cnv-note-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \"draft\""},{"any":[[{"op":"==","pointer":"/debt_cancelled","subject":"body","value":10000}]],"text":"$response.body#/debt_cancelled == 10000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("drafted", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.drafted.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":25000}]],"text":"$response.body#/amount_due == 25000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("draft-credits-nothing", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .credit_notes()
+                .void(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.drafted.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CreditNotesVoidOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("draft-not-voided", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .credit_notes()
+                .finalize(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.drafted.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CreditNotesFinalizeOptions::new().maybe_idempotency_key(
+                        Some(wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["pay-cnv-finalize-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        )),
+                    ),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/debt_cancelled","subject":"body","value":10000}]],"text":"$response.body#/debt_cancelled == 10000"},{"any":[[{"op":"!=","pointer":"/finalized_at","subject":"body","value":null}]],"text":"$response.body#/finalized_at != null"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("finalized", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":15000}]],"text":"$response.body#/amount_due == 15000"},{"any":[[{"op":"==","pointer":"/credit_notes/length","subject":"body","value":1}]],"text":"$response.body#/credit_notes/length == 1"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("credited", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .credit_notes()
+                .finalize(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.drafted.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CreditNotesFinalizeOptions::new().maybe_idempotency_key(
+                        Some(wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["pay-cnv-finalize-2-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        )),
+                    ),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("finalized-once", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .credit_notes()
+                .void(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.drafted.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CreditNotesVoidOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["pay-cnv-void-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"voided"}]],"text":"$response.body#/status == \"voided\""},{"any":[[{"op":"!=","pointer":"/voided_at","subject":"body","value":null}]],"text":"$response.body#/voided_at != null"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("voided", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":25000}]],"text":"$response.body#/amount_due == 25000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("owed-again", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .credit_notes()
+                .void(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.drafted.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CreditNotesVoidOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["pay-cnv-void-2-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("voided-once", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .credit_notes()
+                .list(
+                    meteroid_rs::api::CreditNotesListOptions::new().maybe_invoice(Some(wf_typed(
+                        wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                        true,
+                    ))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"voided"}]],"text":"$response.body#/data/0/status == \"voided\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("listed-voided", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// A merchant disputing an invoice asks not to be charged while it is looked into: its automatic collection is turned off, then back on; once paid, it can no longer be changed.
+#[tokio::test]
+async fn invoice_auto_collection_paused() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["pay-ac-",{"$expr":"inputs.run"}]},"name":"Lakeside Books"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("merchant", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.invoices().create(wf_typed::<meteroid_rs::models::CreateInvoice>(wf_resolve(r#"{"customer":{"$concat":["pay-ac-",{"$expr":"inputs.run"}]},"lines":[{"name":"Monthly processing minimum","quantity":"1","unit_price":"120"}],"status":"finalized"}"#, &ctx), false), meteroid_rs::api::InvoicesCreateOptions::new(wf_field(|o: &meteroid_rs::api::InvoicesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["pay-ac-invoice-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":12000}]],"text":"$response.body#/total == 12000"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":true}]],"text":"$response.body#/auto_collection == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("issued", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.issued.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"unpaid"}]],"text":"$response.body#/payment_status == \"unpaid\""},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":0}]],"text":"$response.body#/payment_attempt_count == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("open", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .update(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::UpdateInvoice>(
+                        wf_resolve(r#"{"auto_collection":false}"#, &ctx),
+                        false,
+                    ),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":false}]],"text":"$response.body#/auto_collection == false"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \"paused\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":12000}]],"text":"$response.body#/amount_due == 12000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paused", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":false}]],"text":"$response.body#/auto_collection == false"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \"paused\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("still-paused", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .update(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::UpdateInvoice>(
+                        wf_resolve(r#"{"auto_collection":true}"#, &ctx),
+                        false,
+                    ),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":true}]],"text":"$response.body#/auto_collection == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("resumed", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .mark_paid(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::MarkPaid>(
+                        wf_resolve(
+                            r#"{"reference":{"$concat":["WIRE-",{"$expr":"inputs.run"}]}}"#,
+                            &ctx,
+                        ),
+                        false,
+                    ),
+                    meteroid_rs::api::InvoicesMarkPaidOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["pay-ac-paid-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \"paid\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paid", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .update(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.issued.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::UpdateInvoice>(
+                        wf_resolve(r#"{"auto_collection":false}"#, &ctx),
+                        false,
+                    ),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paid-not-changed", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// The platform reads how a declined card is retried (3, 5 then 7 days by default, the invoice left due), asks for a shorter ladder, which needs custom retries in its plan, and saves the default back.
+#[tokio::test]
+async fn dunning_policy() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .tenant_api()
+                .retrieve()
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/livemode","subject":"body","value":false}]],"text":"$response.body#/livemode == false"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("tenant", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/dunning-policy";
+            let response = wf_http_call(
+                "PATCH",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"retries":[{"delay_days":3},{"delay_days":5},{"delay_days":7}],"when_exhausted":"none"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("default-saved", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/dunning-policy";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":3}]],"text":"$response.body#/retries/length == 3"},{"any":[[{"op":"==","pointer":"/retries/0/delay_days","subject":"body","value":3}]],"text":"$response.body#/retries/0/delay_days == 3"},{"any":[[{"op":"==","pointer":"/retries/1/delay_days","subject":"body","value":5}]],"text":"$response.body#/retries/1/delay_days == 5"},{"any":[[{"op":"==","pointer":"/retries/2/delay_days","subject":"body","value":7}]],"text":"$response.body#/retries/2/delay_days == 7"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"none"}]],"text":"$response.body#/when_exhausted == \"none\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("read", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/dunning-policy";
+            let response = wf_http_call(
+                "PATCH",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(
+                    r#"{"retries":[{"delay_days":1},{"delay_days":2}]}"#,
+                    &ctx,
+                )),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}],[{"op":"==","subject":"status","value":403}]],"text":"$statusCode == 200 || $statusCode == 403"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("shorter", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/dunning-policy";
+            let response = wf_http_call(
+                "PATCH",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(
+                    r#"{"retries":[],"when_exhausted":"cancel_subscription"}"#,
+                    &ctx,
+                )),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":422}]],"text":"$statusCode == 422"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"validation_failed"}]],"text":"$response.body#/code == \"validation_failed\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("cancel-without-retry", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/dunning-policy";
+            let response = wf_http_call(
+                "PATCH",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"retries":[{"delay_days":3},{"delay_days":5},{"delay_days":7}],"when_exhausted":"none"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":3}]],"text":"$response.body#/retries/length == 3"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"none"}]],"text":"$response.body#/when_exhausted == \"none\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("default-back", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
 /// Before a large payment, the platform asks what fee it would add at the merchant's negotiated rate (usage costs: needs the organization's plan).
 #[tokio::test]
 async fn negotiated_rate_estimate_licensed() {
@@ -21219,6 +22521,603 @@ async fn billing_webhooks() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("gone", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// An endpoint subscribed to subscription, invoice and credit note events receives each, signed with its secret; one holding a wrong secret is refused by the receiver.
+#[tokio::test]
+async fn business_webhooks_delivered() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.webhooks().endpoints().create(wf_typed::<meteroid_rs::models::CreateWebhookEndpoint>(wf_resolve(r#"{"description":{"$concat":["Business events ",{"$expr":"inputs.run"}]},"event_types":["subscription.created","subscription.cancelled","invoice.finalized","invoice.paid","invoice.voided","credit_note.finalized"],"url":"http://receiver:8080/hook"}"#, &ctx), false), meteroid_rs::api::WebhooksEndpointsCreateOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["comm-biz-hook-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/event_types/length","subject":"body","value":6}]],"text":"$response.body#/event_types/length == 6"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("create", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.create.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.create.outputs.secret".into(),
+        wf_pointer(&response.1, "/secret"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.webhooks().endpoints().update(&wf_typed::<String>(wf_resolve(r#"{"$expr":"steps.create.outputs.id"}"#, &ctx), true), wf_typed::<meteroid_rs::models::UpdateWebhookEndpoint>(wf_resolve(r#"{"url":{"$concat":["http://receiver:8080/hook?secret=",{"$expr":"steps.create.outputs.secret"}]}}"#, &ctx), false)).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/disabled","subject":"body","value":false}]],"text":"$response.body#/disabled == false"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("point-at-receiver", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.webhooks().endpoints().create(wf_typed::<meteroid_rs::models::CreateWebhookEndpoint>(wf_resolve(r#"{"event_types":["plan.archived"],"url":"http://receiver:8080/hook?secret=whsec_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}"#, &ctx), false), meteroid_rs::api::WebhooksEndpointsCreateOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["comm-biz-hook-wrong-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("wrong-secret", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.wrong-secret.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"name":"Phone numbers"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"15","type":"flat"},"option":"*"}],"product":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Numbers"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["comm-biz-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"name":"Hooked Labs"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["comm-biz-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new().maybe_subscription(Some(
+                        wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("invoice", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.invoice.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .mark_paid(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.invoice.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::MarkPaid>(
+                        wf_resolve(
+                            r#"{"reference":{"$concat":["WIRE-",{"$expr":"inputs.run"}]}}"#,
+                            &ctx,
+                        ),
+                        false,
+                    ),
+                    meteroid_rs::api::InvoicesMarkPaidOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["comm-biz-paid-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \"paid\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paid", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.credit_notes().create(wf_typed::<meteroid_rs::models::IssueCreditNote>(wf_resolve(r#"{"invoice":{"$expr":"steps.invoice.outputs.id"},"reason":"Outage credit","type":"credit_to_balance"}"#, &ctx), false), meteroid_rs::api::CreditNotesCreateOptions::new(wf_field(|o: &meteroid_rs::api::CreditNotesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["comm-biz-note-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("credit", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.invoices().create(wf_typed::<meteroid_rs::models::CreateInvoice>(wf_resolve(r#"{"customer":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"lines":[{"name":"Number porting","quantity":"1","unit_price":"10"}],"status":"finalized"}"#, &ctx), false), meteroid_rs::api::InvoicesCreateOptions::new(wf_field(|o: &meteroid_rs::api::InvoicesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["comm-biz-one-off-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("one-off", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.one-off.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .void(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.one-off.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::InvoicesVoidOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["comm-biz-void-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("void", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .cancel(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["comm-biz-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::CancelSubscription>(
+                        wf_resolve(
+                            r#"{"reason":"Moved to another provider","when":{"type":"immediate"}}"#,
+                            &ctx,
+                        ),
+                        false,
+                    ),
+                    meteroid_rs::api::SubscriptionsCancelOptions::new(wf_field(
+                        |o: &meteroid_rs::api::SubscriptionsCancelOptions| &o.idempotency_key,
+                        wf_resolve(
+                            r#"{"$concat":["comm-biz-cancel-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"applied"}]],"text":"$response.body#/status == \"applied\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("cancel", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .webhooks()
+                .endpoints()
+                .list_deliveries(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.create.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::WebhooksEndpointsListDeliveriesOptions::new()
+                        .maybe_status(Some(wf_typed(wf_resolve(r#"["succeeded"]"#, &ctx), false)))
+                        .maybe_limit(Some(wf_typed(wf_resolve(r#"100"#, &ctx), false))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"\u003e=","pointer":"/data/length","subject":"body","value":7}]],"text":"$response.body#/data/length \u003e= 7"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("delivered", reason, attempt, 2000, 30).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .webhooks()
+                .endpoints()
+                .list_deliveries(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.create.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::WebhooksEndpointsListDeliveriesOptions::new()
+                        .maybe_status(Some(wf_typed(wf_resolve(r#"["failed"]"#, &ctx), false))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("none-failing", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .webhooks()
+                .endpoints()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.create.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/consecutive_failures","subject":"body","value":0}]],"text":"$response.body#/consecutive_failures == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("endpoint-healthy", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .webhooks()
+                .events()
+                .list(
+                    meteroid_rs::api::WebhooksEventsListOptions::new().maybe_type(Some(wf_typed(
+                        wf_resolve(r#"["subscription.cancelled"]"#, &ctx),
+                        false,
+                    ))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"\u003e","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length \u003e 0"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"subscription.cancelled"}]],"text":"$response.body#/data/0/type == \"subscription.cancelled\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("cancelled-event", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.webhooks().endpoints().test(&wf_typed::<String>(wf_resolve(r#"{"$expr":"steps.wrong-secret.outputs.id"}"#, &ctx), true), meteroid_rs::api::WebhooksEndpointsTestOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["comm-biz-hook-wrong-test-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("wrong-secret-test", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.wrong-secret-test.outputs.delivery".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .webhooks()
+                .deliveries()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$expr":"steps.wrong-secret-test.outputs.delivery"}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/last_response_status","subject":"body","value":401}]],"text":"$response.body#/last_response_status == 401"},{"any":[[{"op":"!=","pointer":"/status","subject":"body","value":"succeeded"}]],"text":"$response.body#/status != \"succeeded\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("wrong-secret-refused", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .webhooks()
+                .endpoints()
+                .archive(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.create.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::WebhooksEndpointsArchiveOptions::new().maybe_idempotency_key(
+                        Some(wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["comm-biz-hook-archive-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        )),
+                    ),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retire", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.webhooks().endpoints().archive(&wf_typed::<String>(wf_resolve(r#"{"$expr":"steps.wrong-secret.outputs.id"}"#, &ctx), true), meteroid_rs::api::WebhooksEndpointsArchiveOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["comm-biz-hook-wrong-archive-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retire-wrong", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -24386,6 +26285,888 @@ async fn checkout_signup() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("open-sessions", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// A sign-up paid on its checkout starts the subscription and pays its first invoice by card; a checkout from the pricing page creates the subscription once paid.
+#[tokio::test]
+async fn checkout_completed() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["cs-pay-stream-",{"$expr":"inputs.run"}]},"name":"Streaming"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"11.99","type":"flat"},"option":"*"}],"product":{"$concat":["cs-pay-stream-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Individual"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("individual", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(
+                            r#"{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","email":"nina.park@example.com","external_id":{"$concat":["cs-nina-",{"$expr":"inputs.run"}]},"name":"Nina Park"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"activation":"on_checkout","customer":{"$concat":["cs-nina-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["cs-nina-",{"$expr":"inputs.run"}]},"plan":{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["cs-nina-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"pending_activation"}]],"text":"$response.body#/status == \"pending_activation\""},{"any":[[{"op":"==","pointer":"/invoicing/charge_automatically","subject":"body","value":true}]],"text":"$response.body#/invoicing/charge_automatically == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.subscribe.outputs.session".into(),
+        wf_pointer(&response.1, "/checkout_session/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .checkout_sessions()
+                .complete(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.subscribe.outputs.session"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CheckoutSessionsCompleteOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \"completed\""},{"any":[[{"op":"==","pointer":"/subscription/id","subject":"body","value":{"$expr":"steps.subscribe.outputs.id"}}]],"text":"$response.body#/subscription/id == $steps.subscribe.outputs.id"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("pay", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .checkout_sessions()
+                .complete(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.subscribe.outputs.session"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CheckoutSessionsCompleteOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paid-once", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["cs-nina-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":1199}]],"text":"$response.body#/mrr/amount == 1199"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("active", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .customers()
+                .payment_methods()
+                .list(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["cs-nina-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CustomersPaymentMethodsListOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"card"}]],"text":"$response.body#/data/0/type == \"card\""},{"any":[[{"op":"==","pointer":"/data/0/default","subject":"body","value":true}]],"text":"$response.body#/data/0/default == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("card-saved", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new().maybe_subscription(Some(
+                        wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/0/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1199}]],"text":"$response.body#/data/0/total == 1199"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/data/0/amount_paid","subject":"body","value":1199}]],"text":"$response.body#/data/0/amount_paid == 1199"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":0}]],"text":"$response.body#/data/0/amount_due == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-invoice-paid", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-invoice-paid.outputs.invoice".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$expr":"steps.first-invoice-paid.outputs.invoice"}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/type","subject":"body","value":"payment"}]],"text":"$response.body#/payments/0/type == \"payment\""},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/0/status == \"settled\""},{"any":[[{"op":"==","pointer":"/payments/0/amount","subject":"body","value":1199}]],"text":"$response.body#/payments/0/amount == 1199"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("card-payment", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","email":"omar.haddad@example.com","external_id":{"$concat":["cs-omar-",{"$expr":"inputs.run"}]},"name":"Omar Haddad"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("second-customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.second-customer.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.checkout_sessions().create(wf_typed::<meteroid_rs::models::CreateCheckoutSession>(wf_resolve(r#"{"customer":{"$concat":["cs-omar-",{"$expr":"inputs.run"}]},"plan":{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]},"success_url":"https://stream.example/welcome"}"#, &ctx), false), meteroid_rs::api::CheckoutSessionsCreateOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["cs-omar-checkout-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/type","subject":"body","value":"self_serve"}]],"text":"$response.body#/type == \"self_serve\""},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"created"}]],"text":"$response.body#/status == \"created\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("pricing-page-checkout", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.pricing-page-checkout.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .checkout_sessions()
+                .complete(
+                    &wf_typed::<String>(
+                        wf_resolve(
+                            r#"{"$expr":"steps.pricing-page-checkout.outputs.id"}"#,
+                            &ctx,
+                        ),
+                        true,
+                    ),
+                    meteroid_rs::api::CheckoutSessionsCompleteOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \"completed\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("pricing-page-paid", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.pricing-page-paid.outputs.subscription".into(),
+        wf_pointer(&response.1, "/subscription/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$expr":"steps.pricing-page-paid.outputs.subscription"}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""},{"any":[[{"op":"==","pointer":"/customer/id","subject":"body","value":{"$expr":"steps.second-customer.outputs.id"}}]],"text":"$response.body#/customer/id == $steps.second-customer.outputs.id"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("created-on-payment", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new().maybe_subscription(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$expr":"steps.pricing-page-paid.outputs.subscription"}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1199}]],"text":"$response.body#/data/0/total == 1199"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \"paid\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => {
+                    wf_retry("pricing-page-invoice-paid", reason, attempt, 2000, 15).await
+                }
+            }
+        }
+    };
+}
+
+/// An upgrade asked with `checkout` answers `checkout_required`; the plan stays until the checkout is paid on the test gateway, then the subscription is on the new plan, the period billed again on it and paid by card.
+#[tokio::test]
+async fn upgrade_checkout_required() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["cs-up-stream-",{"$expr":"inputs.run"}]},"name":"Streaming"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["cs-up-individual-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"11.99","type":"flat"},"option":"*"}],"product":{"$concat":["cs-up-stream-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Individual"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("individual", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.individual.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(
+                            r#"{"$concat":["cs-up-individual-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish-individual", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["cs-up-family-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"19.99","type":"flat"},"option":"*"}],"product":{"$concat":["cs-up-stream-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Family"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("family", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.family.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(
+                            r#"{"$concat":["cs-up-family-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish-family", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","email":"ines.silva@example.com","external_id":{"$concat":["cs-ines-",{"$expr":"inputs.run"}]},"name":"Ines Silva"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["cs-ines-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["cs-ines-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["cs-up-individual-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["cs-ines-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().plan_change().create(&wf_typed::<String>(wf_resolve(r#"{"$concat":["cs-ines-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::ChangePlan>(wf_resolve(r#"{"checkout":{"cancel_url":"https://stream.example/account","success_url":"https://stream.example/family"},"plan":{"$concat":["cs-up-family-",{"$expr":"inputs.run"}]},"when":{"type":"immediate"}}"#, &ctx), false), meteroid_rs::api::SubscriptionsPlanChangeCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsPlanChangeCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["cs-ines-upgrade-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"checkout_required"}]],"text":"$response.body#/status == \"checkout_required\""},{"any":[[{"op":"==","pointer":"/invoices/length","subject":"body","value":0}]],"text":"$response.body#/invoices/length == 0"},{"any":[[{"op":"==","pointer":"/subscription/plan/id","subject":"body","value":{"$expr":"steps.individual.outputs.id"}}]],"text":"$response.body#/subscription/plan/id == $steps.individual.outputs.id"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("upgrade", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.upgrade.outputs.checkout".into(),
+        wf_pointer(&response.1, "/checkout/id"),
+    );
+    ctx.insert(
+        "steps.upgrade.outputs.url".into(),
+        wf_pointer(&response.1, "/checkout/url"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .checkout_sessions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.upgrade.outputs.checkout"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/type == \"plan_change\""},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"created"}]],"text":"$response.body#/status == \"created\""},{"any":[[{"op":"==","pointer":"/plan/id","subject":"body","value":{"$expr":"steps.family.outputs.id"}}]],"text":"$response.body#/plan/id == $steps.family.outputs.id"},{"any":[[{"op":"==","pointer":"/url","subject":"body","value":{"$expr":"steps.upgrade.outputs.url"}}]],"text":"$response.body#/url == $steps.upgrade.outputs.url"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("checkout", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["cs-ines-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/plan/id","subject":"body","value":{"$expr":"steps.individual.outputs.id"}}]],"text":"$response.body#/plan/id == $steps.individual.outputs.id"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":1199}]],"text":"$response.body#/mrr/amount == 1199"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan-unchanged", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .checkout_sessions()
+                .complete(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.upgrade.outputs.checkout"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CheckoutSessionsCompleteOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \"completed\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paid", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .checkout_sessions()
+                .complete(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.upgrade.outputs.checkout"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::CheckoutSessionsCompleteOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paid-once", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["cs-ines-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""},{"any":[[{"op":"==","pointer":"/plan/id","subject":"body","value":{"$expr":"steps.family.outputs.id"}}]],"text":"$response.body#/plan/id == $steps.family.outputs.id"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":1999}]],"text":"$response.body#/mrr/amount == 1999"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("on-family", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1199}]],"text":"$response.body#/data/0/total == 1199"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":0}]],"text":"$response.body#/data/0/amount_due == 0"},{"any":[[{"op":"==","pointer":"/data/1/type","subject":"body","value":"adjustment"}]],"text":"$response.body#/data/1/type == \"adjustment\""},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":1999}]],"text":"$response.body#/data/1/total == 1999"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/data/1/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/1/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/data/1/amount_paid","subject":"body","value":1999}]],"text":"$response.body#/data/1/amount_paid == 1999"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("upgrade-invoice-paid", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.upgrade-invoice-paid.outputs.first".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    ctx.insert(
+        "steps.upgrade-invoice-paid.outputs.invoice".into(),
+        wf_pointer(&response.1, "/data/1/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .credit_notes()
+                .list(
+                    meteroid_rs::api::CreditNotesListOptions::new().maybe_invoice(Some(wf_typed(
+                        wf_resolve(
+                            r#"{"$expr":"steps.upgrade-invoice-paid.outputs.first"}"#,
+                            &ctx,
+                        ),
+                        true,
+                    ))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/origin","subject":"body","value":"plan_change"}]],"text":"$response.body#/data/0/origin == \"plan_change\""},{"any":[[{"op":"==","pointer":"/data/0/debt_cancelled","subject":"body","value":1199}]],"text":"$response.body#/data/0/debt_cancelled == 1199"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => {
+                    wf_retry("individual-period-cancelled", reason, attempt, 0, 0).await
+                }
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$expr":"steps.upgrade-invoice-paid.outputs.invoice"}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/0/status == \"settled\""},{"any":[[{"op":"==","pointer":"/payments/0/amount","subject":"body","value":1999}]],"text":"$response.body#/payments/0/amount == 1999"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("upgrade-invoice", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -29902,6 +32683,3952 @@ async fn clock_term_ends() {
     };
 }
 
+/// Each renewal is charged to the saved card, the first two paid on their own.
+#[tokio::test]
+async fn clock_card_renewal_charged() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"name":"Workspace"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.plan.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(
+                            r#"{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"name":"Autopay Co"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_cards";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"customer":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("card", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["tc-autopay-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.subscribe.outputs.period_end".into(),
+        wf_pointer(&response.1, "/current_period/end"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \"paid\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-invoice-paid", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-invoice-paid.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    ctx.insert(
+        "steps.first-invoice-paid.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/0/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2500}]],"text":"$response.body#/total == 2500"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("upcoming", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.upcoming.outputs.finalized_on".into(),
+        wf_pointer(&response.1, "/finalized_on"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2500}]],"text":"$response.body#/data/1/total == 2500"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/data/1/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/1/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/data/1/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/data/1/amount_paid == 2500"},{"any":[[{"op":"==","pointer":"/data/1/amount_due","subject":"body","value":0}]],"text":"$response.body#/data/1/amount_due == 0"},{"any":[[{"op":"==","pointer":"/data/1/period_start","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/1/period_start == $steps.subscribe.outputs.period_end"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-renewal-paid", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-renewal-paid.outputs.id".into(),
+        wf_pointer(&response.1, "/data/1/id"),
+    );
+    ctx.insert(
+        "steps.first-renewal-paid.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/1/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.first-renewal-paid.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/0/status == \"settled\""},{"any":[[{"op":"==","pointer":"/payments/0/amount","subject":"body","value":2500}]],"text":"$response.body#/payments/0/amount == 2500"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("charged-to-the-card", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2500}]],"text":"$response.body#/total == 2500"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("upcoming-again", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.upcoming-again.outputs.finalized_on".into(),
+        wf_pointer(&response.1, "/finalized_on"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$concat":[{"$expr":"steps.upcoming-again.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews-again", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews-again-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/total","subject":"body","value":2500}]],"text":"$response.body#/data/2/total == 2500"},{"any":[[{"op":"==","pointer":"/data/2/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/2/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/data/2/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/data/2/amount_paid == 2500"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("second-renewal-paid", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.second-renewal-paid.outputs.id".into(),
+        wf_pointer(&response.1, "/data/2/id"),
+    );
+    ctx.insert(
+        "steps.second-renewal-paid.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/2/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("still-active", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// A renewal declined for insufficient funds is retried when the invoice says, 3 days later (the default dunning); the customer saves a new card meanwhile, and the retry pays it.
+#[tokio::test]
+async fn clock_card_decline_recovered() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"name":"Workspace"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.plan.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(
+                            r#"{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"name":"Recover Co"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_cards";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("card", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["tc-recover-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.subscribe.outputs.period_end".into(),
+        wf_pointer(&response.1, "/current_period/end"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \"paid\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-invoice-paid", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-invoice-paid.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    ctx.insert(
+        "steps.first-invoice-paid.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/0/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_cards";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("card-runs-dry", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2500}]],"text":"$response.body#/total == 2500"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("upcoming", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.upcoming.outputs.finalized_on".into(),
+        wf_pointer(&response.1, "/finalized_on"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2500}]],"text":"$response.body#/data/1/total == 2500"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/data/1/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/1/payment_status == \"errored\""},{"any":[[{"op":"==","pointer":"/data/1/amount_due","subject":"body","value":2500}]],"text":"$response.body#/data/1/amount_due == 2500"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renewal-declined", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.renewal-declined.outputs.id".into(),
+        wf_pointer(&response.1, "/data/1/id"),
+    );
+    ctx.insert(
+        "steps.renewal-declined.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/1/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.renewal-declined.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"failed"}]],"text":"$response.body#/payments/0/status == \"failed\""},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("declined-payment", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.declined-payment.outputs.next_attempt".into(),
+        wf_pointer(&response.1, "/next_payment_attempt_at"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => {
+                    wf_retry("still-active-while-retrying", reason, attempt, 0, 0).await
+                }
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_cards";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("new-card", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$expr":"steps.declined-payment.outputs.next_attempt"},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retry-day", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retry-day-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.renewal-declined.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/amount_paid == 2500"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":0}]],"text":"$response.body#/amount_due == 0"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retry-paid", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("active", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// Every retry of a declined invoice fails: the clock follows each retry the invoice plans (the default 3, 5 and 7 days), then it is left due, and the subscription, which the default policy keeps, stays active.
+#[tokio::test]
+async fn clock_card_retries_exhausted() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"name":"Workspace"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.plan.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"name":"Dunned Co"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_cards";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"customer":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("card", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["tc-dunned-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.subscribe.outputs.period_end".into(),
+        wf_pointer(&response.1, "/current_period/end"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/0/payment_status == \"errored\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-invoice-declined", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-invoice-declined.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$expr":"steps.first-invoice-declined.outputs.id"}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-retry-planned", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-retry-planned.outputs.next_attempt".into(),
+        wf_pointer(&response.1, "/next_payment_attempt_at"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$expr":"steps.first-retry-planned.outputs.next_attempt"},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-retry", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-retry-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$expr":"steps.first-invoice-declined.outputs.id"}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/payment_status == \"errored\""},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":2}]],"text":"$response.body#/payment_attempt_count == 2"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("second-retry-planned", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.second-retry-planned.outputs.next_attempt".into(),
+        wf_pointer(&response.1, "/next_payment_attempt_at"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$expr":"steps.second-retry-planned.outputs.next_attempt"},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("second-retry", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("second-retry-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$expr":"steps.first-invoice-declined.outputs.id"}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":3}]],"text":"$response.body#/payments/length == 3"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":3}]],"text":"$response.body#/payment_attempt_count == 3"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("last-retry-planned", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.last-retry-planned.outputs.next_attempt".into(),
+        wf_pointer(&response.1, "/next_payment_attempt_at"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$expr":"steps.last-retry-planned.outputs.next_attempt"},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("last-retry", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("last-retry-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$expr":"steps.first-invoice-declined.outputs.id"}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/payment_status == \"errored\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":0}]],"text":"$response.body#/amount_paid == 0"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":2500}]],"text":"$response.body#/amount_due == 2500"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":4}]],"text":"$response.body#/payments/length == 4"},{"any":[[{"op":"==","pointer":"/payments/3/status","subject":"body","value":"failed"}]],"text":"$response.body#/payments/3/status == \"failed\""},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":4}]],"text":"$response.body#/payment_attempt_count == 4"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"exhausted"}]],"text":"$response.body#/dunning_status == \"exhausted\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retries-exhausted", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("kept", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_customer(Some(wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        )))
+                        .maybe_payment_status(Some(wf_typed(
+                            wf_resolve(r#"["errored"]"#, &ctx),
+                            false,
+                        ))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("left-due", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// A declined invoice's automatic collection is turned off mid-dunning while the customer sorts out its card: the planned retry passes without a charge; turned back on with a new card, the invoice is charged at once.
+#[tokio::test]
+async fn clock_card_dunning_paused() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"name":"Workspace"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["tc-paused-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"name":"Paused Co"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_cards";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"customer":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("card", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["tc-paused-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new().maybe_subscription(Some(
+                        wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/0/payment_status == \"errored\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("declined", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.declined.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.declined.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retry-planned", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.retry-planned.outputs.next_attempt".into(),
+        wf_pointer(&response.1, "/next_payment_attempt_at"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .update(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.declined.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::UpdateInvoice>(
+                        wf_resolve(r#"{"auto_collection":false}"#, &ctx),
+                        false,
+                    ),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":false}]],"text":"$response.body#/auto_collection == false"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \"paused\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paused", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(
+                    r#"{"to":{"$expr":"steps.retry-planned.outputs.next_attempt"},"wait":false}"#,
+                    &ctx,
+                )),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retry-day", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retry-day-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.declined.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/payment_status == \"errored\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":2500}]],"text":"$response.body#/amount_due == 2500"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \"paused\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("not-charged", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_cards";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"customer":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("new-card", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .update(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.declined.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::UpdateInvoice>(
+                        wf_resolve(r#"{"auto_collection":true}"#, &ctx),
+                        false,
+                    ),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":true}]],"text":"$response.body#/auto_collection == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("resumed", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.declined.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/amount_paid == 2500"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payments/1/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/1/status == \"settled\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("charged", reason, attempt, 2000, 30).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["tc-paused-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("active", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// A new version of a plan is rolled out to its live subscription: from its next renewal, and the one after, it is billed the new price.
+#[tokio::test]
+async fn clock_price_rollout() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"name":"Workspace"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.plan.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(
+                            r#"{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"name":"Rollout Co"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["tc-rollout-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.subscribe.outputs.period_end".into(),
+        wf_pointer(&response.1, "/current_period/end"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-invoice", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-invoice.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    ctx.insert(
+        "steps.first-invoice.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/0/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().draft().update(&wf_typed::<String>(wf_resolve(r#"{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::PlanDraft>(wf_resolve(r#"{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"30","type":"flat"},"option":"*"}],"product":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}],"currency":"USD"}"#, &ctx), false)).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/version/number","subject":"body","value":2}]],"text":"$response.body#/version/number == 2"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("dearer-version", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(
+                            r#"{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish-v2", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.rollouts().create(wf_typed::<meteroid_rs::models::CreateRollout>(wf_resolve(r#"{"kind":"version_move","name":{"$concat":["Starter v2 ",{"$expr":"inputs.run"}]},"settings":{"notice_days":0,"notify":false},"source_plan":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::RolloutsCreateOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \"draft\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("rollout", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.rollout.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .rollouts()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.rollout.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/counts/total","subject":"body","value":1}]],"text":"$response.body#/counts/total == 1"},{"any":[[{"op":"==","pointer":"/counts/preparing","subject":"body","value":0}]],"text":"$response.body#/counts/preparing == 0"},{"any":[[{"op":"==","pointer":"/counts/ready","subject":"body","value":1}]],"text":"$response.body#/counts/ready == 1"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("prepared", reason, attempt, 2000, 30).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.prepared.outputs.revision".into(),
+        wf_pointer(&response.1, "/revision"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .rollouts()
+                .list_subscriptions(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.rollout.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::RolloutsListSubscriptionsOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"ready"}]],"text":"$response.body#/data/0/status == \"ready\""},{"any":[[{"op":"==","pointer":"/data/0/price_change/before_amount","subject":"body","value":2500}]],"text":"$response.body#/data/0/price_change/before_amount == 2500"},{"any":[[{"op":"==","pointer":"/data/0/price_change/after_amount","subject":"body","value":3000}]],"text":"$response.body#/data/0/price_change/after_amount == 3000"},{"any":[[{"op":"==","pointer":"/data/0/price_change/effective_date","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/0/price_change/effective_date == $steps.subscribe.outputs.period_end"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("proposal", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .rollouts()
+                .schedule(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.rollout.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::ScheduleRollout>(
+                        wf_resolve(
+                            r#"{"revision":{"$expr":"steps.prepared.outputs.revision"}}"#,
+                            &ctx,
+                        ),
+                        false,
+                    ),
+                    meteroid_rs::api::RolloutsScheduleOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["tc-rollout-schedule-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"scheduled"}]],"text":"$response.body#/status == \"scheduled\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("schedule", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .rollouts()
+                .list_subscription_price_changes(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/after_amount","subject":"body","value":3000}]],"text":"$response.body#/data/0/after_amount == 3000"},{"any":[[{"op":"==","pointer":"/data/0/effective_date","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/0/effective_date == $steps.subscribe.outputs.period_end"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("written", reason, attempt, 2000, 30).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":3000}]],"text":"$response.body#/total == 3000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("upcoming", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.upcoming.outputs.finalized_on".into(),
+        wf_pointer(&response.1, "/finalized_on"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":3000}]],"text":"$response.body#/data/1/total == 3000"},{"any":[[{"op":"==","pointer":"/data/1/period_start","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/1/period_start == $steps.subscribe.outputs.period_end"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-renewal", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-renewal.outputs.id".into(),
+        wf_pointer(&response.1, "/data/1/id"),
+    );
+    ctx.insert(
+        "steps.first-renewal.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/1/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":3000}]],"text":"$response.body#/total == 3000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("upcoming-again", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.upcoming-again.outputs.finalized_on".into(),
+        wf_pointer(&response.1, "/finalized_on"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$concat":[{"$expr":"steps.upcoming-again.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews-again", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews-again-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/total","subject":"body","value":3000}]],"text":"$response.body#/data/2/total == 3000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("second-renewal", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.second-renewal.outputs.id".into(),
+        wf_pointer(&response.1, "/data/2/id"),
+    );
+    ctx.insert(
+        "steps.second-renewal.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/2/due_date"),
+    );
+}
+
+/// A 50% coupon for one month discounts the first invoice only; the renewal is billed in full.
+#[tokio::test]
+async fn clock_coupon_ends() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"name":"Workspace"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"20","type":"flat"},"option":"*"}],"product":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.plan.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.coupons().create(wf_typed::<meteroid_rs::models::CreateCoupon>(wf_resolve(r#"{"code":{"$concat":["TCHALF-",{"$expr":"inputs.run"}]},"description":"Half price, first month","discount":{"percent":"50","type":"percentage"},"duration":{"months":1,"type":"months"}}"#, &ctx), false), meteroid_rs::api::CouponsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("coupon", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"name":"Coupon Co"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"coupons":[{"$concat":["TCHALF-",{"$expr":"inputs.run"}]}],"customer":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["tc-coupon-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.subscribe.outputs.period_end".into(),
+        wf_pointer(&response.1, "/current_period/end"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1000}]],"text":"$response.body#/data/0/total == 1000"},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":2000}]],"text":"$response.body#/data/0/subtotal == 2000"},{"any":[[{"op":"==","pointer":"/data/0/discount","subject":"body","value":1000}]],"text":"$response.body#/data/0/discount == 1000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => {
+                    wf_retry("first-invoice-discounted", reason, attempt, 2000, 15).await
+                }
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-invoice-discounted.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    ctx.insert(
+        "steps.first-invoice-discounted.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/0/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2000}]],"text":"$response.body#/total == 2000"},{"any":[[{"op":"==","pointer":"/discount","subject":"body","value":0}]],"text":"$response.body#/discount == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("upcoming-in-full", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.upcoming-in-full.outputs.finalized_on".into(),
+        wf_pointer(&response.1, "/finalized_on"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$concat":[{"$expr":"steps.upcoming-in-full.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2000}]],"text":"$response.body#/data/1/total == 2000"},{"any":[[{"op":"==","pointer":"/data/1/subtotal","subject":"body","value":2000}]],"text":"$response.body#/data/1/subtotal == 2000"},{"any":[[{"op":"==","pointer":"/data/1/discount","subject":"body","value":0}]],"text":"$response.body#/data/1/discount == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renewal-in-full", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.renewal-in-full.outputs.id".into(),
+        wf_pointer(&response.1, "/data/1/id"),
+    );
+    ctx.insert(
+        "steps.renewal-in-full.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/1/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/coupons/0/applied_count","subject":"body","value":1}]],"text":"$response.body#/coupons/0/applied_count == 1"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("coupon-over", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// Two seats added in the first period are billed at once, then on every renewal.
+#[tokio::test]
+async fn clock_seats_renew_at_new_count() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"name":"Seats"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.managed_quantities().create(wf_typed::<meteroid_rs::models::CreateManagedQuantity>(wf_resolve(r#"{"code":"tc_seats","name":"Seats","on_decrease":"at_period_end","on_increase":"immediately"}"#, &ctx), false), meteroid_rs::api::ManagedQuantitiesCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}],[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 201 || $statusCode == 409"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("seats-quantity", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"seats","prices":[{"cadence":"monthly","currency":"USD","model":{"type":"per_unit","unit_price":"10"},"option":"*"}],"product":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"quantity":{"quantity":"tc_seats","type":"managed"}}],"currency":"USD"},"name":"Team"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["tc-seats-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"name":"Seats Clock Co"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"quantities":{"tc_seats":"3"}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["tc-seats-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.subscribe.outputs.period_end".into(),
+        wf_pointer(&response.1, "/current_period/end"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":3000}]],"text":"$response.body#/data/0/total == 3000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-invoice", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-invoice.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    ctx.insert(
+        "steps.first-invoice.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/0/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .quantities()
+                .update(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["tc-seats-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    &wf_typed::<String>(wf_resolve(r#""tc_seats""#, &ctx), true),
+                    wf_typed::<meteroid_rs::models::ChangeQuantity>(
+                        wf_resolve(r#"{"delta":"+2"}"#, &ctx),
+                        false,
+                    ),
+                    meteroid_rs::api::SubscriptionsQuantitiesUpdateOptions::new(wf_field(
+                        |o: &meteroid_rs::api::SubscriptionsQuantitiesUpdateOptions| {
+                            &o.idempotency_key
+                        },
+                        wf_resolve(
+                            r#"{"$concat":["tc-seats-add-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"applied"}]],"text":"$response.body#/status == \"applied\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("add-seats", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2000}]],"text":"$response.body#/data/1/total == 2000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("seats-invoiced", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.seats-invoiced.outputs.id".into(),
+        wf_pointer(&response.1, "/data/1/id"),
+    );
+    ctx.insert(
+        "steps.seats-invoiced.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/1/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["tc-seats-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":5000}]],"text":"$response.body#/total == 5000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("upcoming", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.upcoming.outputs.finalized_on".into(),
+        wf_pointer(&response.1, "/finalized_on"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renews-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/total","subject":"body","value":5000}]],"text":"$response.body#/data/2/total == 5000"},{"any":[[{"op":"==","pointer":"/data/2/period_start","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/2/period_start == $steps.subscribe.outputs.period_end"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("renewal-at-five", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.renewal-at-five.outputs.id".into(),
+        wf_pointer(&response.1, "/data/2/id"),
+    );
+    ctx.insert(
+        "steps.renewal-at-five.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/2/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["tc-seats-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":5000}]],"text":"$response.body#/total == 5000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("next-at-five", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.next-at-five.outputs.finalized_on".into(),
+        wf_pointer(&response.1, "/finalized_on"),
+    );
+}
+
+/// Cancelled at the period's end, a plan with usage bills the period's usage on a final invoice, no renewal fee, and nothing after.
+#[tokio::test]
+async fn clock_cancellation_final_invoice() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["tc-final-fee-",{"$expr":"inputs.run"}]},"name":"Platform"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("fee", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["tc-final-api-",{"$expr":"inputs.run"}]},"name":"API calls"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"count","code":{"$concat":["tc-final-calls-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"name":"API calls"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("metric", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-final-fee-",{"$expr":"inputs.run"}]}},{"prices":[{"cadence":"monthly","currency":"USD","model":{"type":"per_unit","unit_price":"0.5"},"option":"*"}],"product":{"$concat":["tc-final-api-",{"$expr":"inputs.run"}]},"quantity":{"metric":{"$concat":["tc-final-calls-",{"$expr":"inputs.run"}]},"type":"metered"}}],"currency":"USD"},"name":"Platform"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["tc-final-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"name":"Final Co"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-final-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["tc-final-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    ctx.insert(
+        "steps.subscribe.outputs.period_end".into(),
+        wf_pointer(&response.1, "/current_period/end"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("first-invoice", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.first-invoice.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    ctx.insert(
+        "steps.first-invoice.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/0/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f1-",{"$expr":"inputs.run"}]}},{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f2-",{"$expr":"inputs.run"}]}},{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f3-",{"$expr":"inputs.run"}]}},{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f4-",{"$expr":"inputs.run"}]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("events", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .usage()
+                .retrieve_for_subscription(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::UsageRetrieveForSubscriptionOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"4"}]],"text":"$response.body#/metrics/0/quantity == \"4\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("metered", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .cancel(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["tc-final-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::CancelSubscription>(
+                        wf_resolve(
+                            r#"{"reason":"Moving in-house","when":{"type":"period_end"}}"#,
+                            &ctx,
+                        ),
+                        false,
+                    ),
+                    meteroid_rs::api::SubscriptionsCancelOptions::new(wf_field(
+                        |o: &meteroid_rs::api::SubscriptionsCancelOptions| &o.idempotency_key,
+                        wf_resolve(
+                            r#"{"$concat":["tc-final-cancel-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"scheduled"}]],"text":"$response.body#/status == \"scheduled\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("cancel", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["tc-final-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":200}]],"text":"$response.body#/total == 200"},{"any":[[{"op":"==","pointer":"/change","subject":"body","value":"ends"}]],"text":"$response.body#/change == \"ends\""},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":1}]],"text":"$response.body#/lines/length == 1"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("final-upcoming", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.final-upcoming.outputs.finalized_on".into(),
+        wf_pointer(&response.1, "/finalized_on"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"to":{"$concat":[{"$expr":"steps.final-upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("period-ends", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("period-ends-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["tc-final-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"cancelled"}]],"text":"$response.body#/status == \"cancelled\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("cancelled", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_subscription(Some(wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_order(Some(wf_typed(wf_resolve(r#""asc""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":200}]],"text":"$response.body#/data/1/total == 200"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/data/1/period_end","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/1/period_end == $steps.subscribe.outputs.period_end"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("final-invoice", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.final-invoice.outputs.id".into(),
+        wf_pointer(&response.1, "/data/1/id"),
+    );
+    ctx.insert(
+        "steps.final-invoice.outputs.due_date".into(),
+        wf_pointer(&response.1, "/data/1/due_date"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["tc-final-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"subscription_ended"}]],"text":"$response.body#/code == \"subscription_ended\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("nothing-after", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// Under a dunning policy of one retry 2 days after a decline, then the subscription cancelled: the retry fails, the retries are exhausted, and the subscription is cancelled, its invoice still due.
+#[tokio::test]
+async fn clock_card_retries_cancel_subscription() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/dunning-policy";
+            let response = wf_http_call(
+                "PATCH",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(
+                    r#"{"retries":[{"delay_days":2}],"when_exhausted":"cancel_subscription"}"#,
+                    &ctx,
+                )),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/customized","subject":"body","value":true}]],"text":"$response.body#/customized == true"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":1}]],"text":"$response.body#/retries/length == 1"},{"any":[[{"op":"==","pointer":"/retries/0/delay_days","subject":"body","value":2}]],"text":"$response.body#/retries/0/delay_days == 2"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"cancel_subscription"}]],"text":"$response.body#/when_exhausted == \"cancel_subscription\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("policy", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"name":"Workspace"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(
+                            r#"{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}"#,
+                            &ctx,
+                        ),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"currency":"USD","external_id":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"name":"Lapsed Co"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_cards";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"customer":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("card", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["tc-dunning-cancel-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new().maybe_subscription(Some(
+                        wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/0/payment_status == \"errored\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("declined", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.declined.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.declined.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retry-planned", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.retry-planned.outputs.next_attempt".into(),
+        wf_pointer(&response.1, "/next_payment_attempt_at"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock/advance";
+            let response = wf_http_call(
+                "POST",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(
+                    r#"{"to":{"$expr":"steps.retry-planned.outputs.next_attempt"},"wait":false}"#,
+                    &ctx,
+                )),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retry-day", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/test_clock";
+            let response = wf_http_call("GET", &path, &[], &[], None).await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("retry-day-settled", reason, attempt, 10000, 90).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.declined.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":2}]],"text":"$response.body#/payment_attempt_count == 2"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"exhausted"}]],"text":"$response.body#/dunning_status == \"exhausted\""},{"any":[[{"op":"\u003e","pointer":"/amount_due","subject":"body","value":0}]],"text":"$response.body#/amount_due \u003e 0"},{"any":[[{"op":"\u003c","pointer":"/amount_due","subject":"body","value":2500}]],"text":"$response.body#/amount_due \u003c 2500"},{"any":[[{"op":"==","pointer":"/credit_notes/length","subject":"body","value":1}]],"text":"$response.body#/credit_notes/length == 1"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("exhausted", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(
+                        r#"{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}"#,
+                        &ctx,
+                    ),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"cancelled"}]],"text":"$response.body#/status == \"cancelled\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("cancelled", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let path = "/api/v2/dunning-policy";
+            let response = wf_http_call(
+                "PATCH",
+                &path,
+                &[],
+                &[],
+                Some(wf_resolve(r#"{"retries":[{"delay_days":3},{"delay_days":5},{"delay_days":7}],"when_exhausted":"none"}"#, &ctx)),
+            )
+            .await;
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":3}]],"text":"$response.body#/retries/length == 3"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"none"}]],"text":"$response.body#/when_exhausted == \"none\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("default-policy-back", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
 /// A 12-month deal ramps: three months at a launch seat price with a 10-seat floor and a first month at half price, then list, then a switch to Scale from month six (needs a license).
 #[tokio::test]
 async fn contract_ramp_licensed() {
@@ -32729,6 +39456,1023 @@ async fn signup_needs_a_journey_licensed() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("not-created", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// A German customer billed at 19% VAT, its rate printed on the invoice and the upcoming one; a credit note gives the tax back with the price.
+#[tokio::test]
+async fn vat_at_the_customer_rate() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"name":"Analytics"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"100","type":"flat"},"option":"*"}],"product":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Business"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["eu-vat-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"billing_address":{"city":"Berlin","country":"DE","line1":"Unter den Linden 1","postal_code":"10117"},"currency":"USD","external_id":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"name":"Spree Analytics GmbH","tax":{"custom_rates":[{"name":"VAT","rate":"19","tax_code":"DE-VAT-19"}],"vat_number":"DE811907980"}}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/billing_address/country","subject":"body","value":"DE"}]],"text":"$response.body#/billing_address/country == \"DE\""},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"taxable"}]],"text":"$response.body#/tax/status == \"taxable\""},{"any":[[{"op":"==","pointer":"/tax/custom_rates/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/tax/custom_rates/0/rate == \"19\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["eu-vat-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new().maybe_subscription(Some(
+                        wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":10000}]],"text":"$response.body#/data/0/subtotal == 10000"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":1900}]],"text":"$response.body#/data/0/tax == 1900"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":11900}]],"text":"$response.body#/data/0/total == 11900"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":11900}]],"text":"$response.body#/data/0/amount_due == 11900"},{"any":[[{"op":"==","pointer":"/data/0/taxes/length","subject":"body","value":1}]],"text":"$response.body#/data/0/taxes/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/name","subject":"body","value":"VAT"}]],"text":"$response.body#/data/0/taxes/0/name == \"VAT\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/data/0/taxes/0/rate == \"19\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/reference","subject":"body","value":"DE-VAT-19"}]],"text":"$response.body#/data/0/taxes/0/reference == \"DE-VAT-19\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/taxable_amount","subject":"body","value":10000}]],"text":"$response.body#/data/0/taxes/0/taxable_amount == 10000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/amount","subject":"body","value":1900}]],"text":"$response.body#/data/0/taxes/0/amount == 1900"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("invoice", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.invoice.outputs.id".into(),
+        wf_pointer(&response.1, "/data/0/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .retrieve(&wf_typed::<String>(
+                    wf_resolve(r#"{"$expr":"steps.invoice.outputs.id"}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/lines/0/amount","subject":"body","value":10000}]],"text":"$response.body#/lines/0/amount == 10000"},{"any":[[{"op":"==","pointer":"/lines/0/tax_rate","subject":"body","value":"19"}]],"text":"$response.body#/lines/0/tax_rate == \"19\""},{"any":[[{"op":"==","pointer":"/lines/0/tax","subject":"body","value":1900}]],"text":"$response.body#/lines/0/tax == 1900"},{"any":[[{"op":"==","pointer":"/customer_details/billing_address/country","subject":"body","value":"DE"}]],"text":"$response.body#/customer_details/billing_address/country == \"DE\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("line-taxed", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["eu-vat-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":1900}]],"text":"$response.body#/tax == 1900"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":11900}]],"text":"$response.body#/total == 11900"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("next-month", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .mark_paid(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.invoice.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    wf_typed::<meteroid_rs::models::MarkPaid>(
+                        wf_resolve(
+                            r#"{"reference":{"$concat":["SEPA-",{"$expr":"inputs.run"}]}}"#,
+                            &ctx,
+                        ),
+                        false,
+                    ),
+                    meteroid_rs::api::InvoicesMarkPaidOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["eu-vat-paid-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":11900}]],"text":"$response.body#/amount_paid == 11900"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("paid", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.credit_notes().create(wf_typed::<meteroid_rs::models::IssueCreditNote>(wf_resolve(r#"{"invoice":{"$expr":"steps.invoice.outputs.id"},"reason":"Service outage","type":"credit_to_balance"}"#, &ctx), false), meteroid_rs::api::CreditNotesCreateOptions::new(wf_field(|o: &meteroid_rs::api::CreditNotesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["eu-vat-note-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"\u003c","pointer":"/subtotal","subject":"body","value":0}]],"text":"$response.body#/subtotal \u003c 0"},{"any":[[{"op":"\u003c","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax \u003c 0"},{"any":[[{"op":"==","pointer":"/credited","subject":"body","value":11900}]],"text":"$response.body#/credited == 11900"},{"any":[[{"op":"==","pointer":"/taxes/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/taxes/0/rate == \"19\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("credit", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// A French business with a VAT number is invoiced without VAT, the reverse charge printed.
+#[tokio::test]
+async fn eu_reverse_charge() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"name":"Analytics"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"100","type":"flat"},"option":"*"}],"product":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Business"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["eu-rc-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"billing_address":{"city":"Paris","country":"FR","line1":"1 rue de Rivoli","postal_code":"75001"},"currency":"USD","external_id":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"name":"Rivoli Data SAS","tax":{"status":"reverse_charge","vat_number":"FR40303265045"}}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"reverse_charge"}]],"text":"$response.body#/tax/status == \"reverse_charge\""},{"any":[[{"op":"==","pointer":"/tax/vat_number","subject":"body","value":"FR40303265045"}]],"text":"$response.body#/tax/vat_number == \"FR40303265045\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["eu-rc-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new().maybe_subscription(Some(
+                        wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":10000}]],"text":"$response.body#/data/0/subtotal == 10000"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":0}]],"text":"$response.body#/data/0/tax == 0"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":10000}]],"text":"$response.body#/data/0/total == 10000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/length","subject":"body","value":1}]],"text":"$response.body#/data/0/taxes/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/exemption","subject":"body","value":"reverse_charge"}]],"text":"$response.body#/data/0/taxes/0/exemption == \"reverse_charge\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/taxable_amount","subject":"body","value":10000}]],"text":"$response.body#/data/0/taxes/0/taxable_amount == 10000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/amount","subject":"body","value":0}]],"text":"$response.body#/data/0/taxes/0/amount == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("invoice", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.invoices().create(wf_typed::<meteroid_rs::models::CreateInvoice>(wf_resolve(r#"{"customer":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"lines":[{"name":"Onboarding","quantity":"1","tax_rate":"20","unit_price":"300"}],"status":"finalized"}"#, &ctx), false), meteroid_rs::api::InvoicesCreateOptions::new(wf_field(|o: &meteroid_rs::api::InvoicesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["eu-rc-invoice-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/subtotal","subject":"body","value":30000}]],"text":"$response.body#/subtotal == 30000"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":30000}]],"text":"$response.body#/total == 30000"},{"any":[[{"op":"==","pointer":"/lines/0/tax","subject":"body","value":0}]],"text":"$response.body#/lines/0/tax == 0"},{"any":[[{"op":"==","pointer":"/taxes/0/exemption","subject":"body","value":"reverse_charge"}]],"text":"$response.body#/taxes/0/exemption == \"reverse_charge\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("one-off-invoice", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// An exempt association is invoiced without tax, its legal mention printed, on its subscription's invoices and on one written by hand.
+#[tokio::test]
+async fn tax_exempt_association() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"name":"Analytics"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"20","type":"flat"},"option":"*"}],"product":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Nonprofit"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["eu-ex-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"billing_address":{"city":"Hamburg","country":"DE"},"currency":"USD","external_id":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"name":"Hilfswerk e.V.","tax":{"exemption_reason":"Steuerbefreit nach § 4 Nr. 22 UStG","status":"exempt"}}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"exempt"}]],"text":"$response.body#/tax/status == \"exempt\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["eu-ex-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new().maybe_subscription(Some(
+                        wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":0}]],"text":"$response.body#/data/0/tax == 0"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2000}]],"text":"$response.body#/data/0/total == 2000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/exemption","subject":"body","value":"tax_exempt"}]],"text":"$response.body#/data/0/taxes/0/exemption == \"tax_exempt\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/exemption_reason","subject":"body","value":"Steuerbefreit nach § 4 Nr. 22 UStG"}]],"text":"$response.body#/data/0/taxes/0/exemption_reason == \"Steuerbefreit nach § 4 Nr. 22 UStG\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscription-invoice", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.invoices().create(wf_typed::<meteroid_rs::models::CreateInvoice>(wf_resolve(r#"{"customer":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"lines":[{"name":"Workshop","quantity":"1","unit_price":"300"}],"status":"finalized"}"#, &ctx), false), meteroid_rs::api::InvoicesCreateOptions::new(wf_field(|o: &meteroid_rs::api::InvoicesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["eu-ex-invoice-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":30000}]],"text":"$response.body#/total == 30000"},{"any":[[{"op":"==","pointer":"/taxes/0/exemption","subject":"body","value":"tax_exempt"}]],"text":"$response.body#/taxes/0/exemption == \"tax_exempt\""},{"any":[[{"op":"==","pointer":"/taxes/0/exemption_reason","subject":"body","value":"Steuerbefreit nach § 4 Nr. 22 UStG"}]],"text":"$response.body#/taxes/0/exemption_reason == \"Steuerbefreit nach § 4 Nr. 22 UStG\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("one-off-invoice", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// A workshop drafted for a customer taxed at 20%; before it is issued, the customer proves it is exempt: the draft, refreshed, is taxed by its new status, its lines kept as written.
+#[tokio::test]
+async fn one_off_draft_retaxed() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"billing_address":{"city":"Dresden","country":"DE"},"currency":"USD","external_id":{"$concat":["eu-rf-",{"$expr":"inputs.run"}]},"name":"Kulturverein Elbe"}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"taxable"}]],"text":"$response.body#/tax/status == \"taxable\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.invoices().create(wf_typed::<meteroid_rs::models::CreateInvoice>(wf_resolve(r#"{"customer":{"$concat":["eu-rf-",{"$expr":"inputs.run"}]},"lines":[{"name":"Workshop","quantity":"1","tax_rate":"20","unit_price":"300"}],"status":"draft"}"#, &ctx), false), meteroid_rs::api::InvoicesCreateOptions::new(wf_field(|o: &meteroid_rs::api::InvoicesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["eu-rf-invoice-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \"draft\""},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":6000}]],"text":"$response.body#/tax == 6000"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":36000}]],"text":"$response.body#/total == 36000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("draft", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.draft.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().update(&wf_typed::<String>(wf_resolve(r#"{"$concat":["eu-rf-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::UpdateCustomer>(wf_resolve(r#"{"tax":{"custom_rates":[],"exemption_reason":"Steuerbefreit nach § 4 Nr. 22 UStG","status":"exempt"}}"#, &ctx), false)).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"exempt"}]],"text":"$response.body#/tax/status == \"exempt\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("exempt", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .refresh(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.draft.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::InvoicesRefreshOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["eu-rf-refresh-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \"draft\""},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":1}]],"text":"$response.body#/lines/length == 1"},{"any":[[{"op":"==","pointer":"/lines/0/name","subject":"body","value":"Workshop"}]],"text":"$response.body#/lines/0/name == \"Workshop\""},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":30000}]],"text":"$response.body#/total == 30000"},{"any":[[{"op":"==","pointer":"/taxes/0/exemption","subject":"body","value":"tax_exempt"}]],"text":"$response.body#/taxes/0/exemption == \"tax_exempt\""},{"any":[[{"op":"==","pointer":"/taxes/0/exemption_reason","subject":"body","value":"Steuerbefreit nach § 4 Nr. 22 UStG"}]],"text":"$response.body#/taxes/0/exemption_reason == \"Steuerbefreit nach § 4 Nr. 22 UStG\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("refreshed", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .finalize(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.draft.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::InvoicesFinalizeOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["eu-rf-finalize-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":30000}]],"text":"$response.body#/amount_due == 30000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("finalize", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .refresh(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$expr":"steps.draft.outputs.id"}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::InvoicesRefreshOptions::new().maybe_idempotency_key(Some(
+                        wf_typed(
+                            wf_resolve(
+                                r#"{"$concat":["eu-rf-refresh-2-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"invoice_not_draft"}]],"text":"$response.body#/code == \"invoice_not_draft\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("issued-not-refreshed", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+}
+
+/// The tenant starts billing in euros: a German customer subscribes to a plan priced in EUR, and is invoiced in EUR at its VAT rate, by subscription and by hand.
+#[tokio::test]
+async fn billed_in_euros() {
+    let Some(client) = wf_client() else {
+        return;
+    };
+    let _serial = WF_SERIAL.lock().await;
+    let mut ctx = Context::new();
+    ctx.insert("inputs.run".into(), wf_unique("run").into());
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .tenant_api()
+                .retrieve()
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"USD"}]],"text":"$response.body#/currency == \"USD\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("tenant", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .tenant_api()
+                .update(wf_typed::<meteroid_rs::models::UpdateTenant>(
+                    wf_resolve(r#"{"available_currencies":["USD","EUR"]}"#, &ctx),
+                    false,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"USD"}]],"text":"$response.body#/currency == \"USD\""},{"any":[[{"op":"==","pointer":"/available_currencies/length","subject":"body","value":2}]],"text":"$response.body#/available_currencies/length == 2"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("currencies", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.products().create(wf_typed::<meteroid_rs::models::CreateProduct>(wf_resolve(r#"{"code":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"name":"Analytics"}"#, &ctx), false), meteroid_rs::api::ProductsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("product", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.plans().create(wf_typed::<meteroid_rs::models::CreatePlan>(wf_resolve(r#"{"code":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"EUR","model":{"price":"89","type":"flat"},"option":"*"}],"product":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}}],"currency":"EUR"},"name":"Business Europe"}"#, &ctx), false), meteroid_rs::api::PlansCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("plan", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .plans()
+                .draft()
+                .publish(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::PlansDraftPublishOptions::new(),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/version/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/version/currency == \"EUR\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("publish", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.customers().create(wf_typed::<meteroid_rs::models::CreateCustomer>(wf_resolve(r#"{"billing_address":{"city":"München","country":"DE","line1":"Marienplatz 8","postal_code":"80331"},"currency":"EUR","external_id":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"name":"Isar Logistik GmbH","tax":{"custom_rates":[{"name":"VAT","rate":"19","tax_code":"DE-VAT-19"}],"vat_number":"DE129273398"}}"#, &ctx), false), meteroid_rs::api::CustomersCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \"EUR\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("customer", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["eu-eur-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \"EUR\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":8900}]],"text":"$response.body#/mrr/amount == 8900"},{"any":[[{"op":"==","pointer":"/mrr/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/mrr/currency == \"EUR\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new().maybe_subscription(Some(
+                        wf_typed(
+                            wf_resolve(r#"{"$expr":"steps.subscribe.outputs.id"}"#, &ctx),
+                            true,
+                        ),
+                    )),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/data/0/currency == \"EUR\""},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":8900}]],"text":"$response.body#/data/0/subtotal == 8900"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":1691}]],"text":"$response.body#/data/0/tax == 1691"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":10591}]],"text":"$response.body#/data/0/total == 10591"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":10591}]],"text":"$response.body#/data/0/amount_due == 10591"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/data/0/taxes/0/rate == \"19\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("invoice", reason, attempt, 2000, 15).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .subscriptions()
+                .retrieve_upcoming_invoice(&wf_typed::<String>(
+                    wf_resolve(r#"{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}"#, &ctx),
+                    true,
+                ))
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, data) = r.into_parts();
+                    (status.as_u16(), headers, Some(data))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \"EUR\""},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":10591}]],"text":"$response.body#/total == 10591"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("next-month", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.invoices().create(wf_typed::<meteroid_rs::models::CreateInvoice>(wf_resolve(r#"{"currency":"EUR","customer":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"lines":[{"name":"Training day","quantity":"1","unit_price":"450"}],"status":"finalized"}"#, &ctx), false), meteroid_rs::api::InvoicesCreateOptions::new(wf_field(|o: &meteroid_rs::api::InvoicesCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["eu-eur-invoice-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \"EUR\""},{"any":[[{"op":"==","pointer":"/subtotal","subject":"body","value":45000}]],"text":"$response.body#/subtotal == 45000"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":8550}]],"text":"$response.body#/tax == 8550"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":53550}]],"text":"$response.body#/total == 53550"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("one-off-invoice", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client
+                .invoices()
+                .list(
+                    meteroid_rs::api::InvoicesListOptions::new()
+                        .maybe_customer(Some(wf_typed(
+                            wf_resolve(r#"{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}"#, &ctx),
+                            true,
+                        )))
+                        .maybe_currency(Some(wf_typed(wf_resolve(r#""EUR""#, &ctx), true))),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("eur-invoices", reason, attempt, 0, 0).await,
             }
         }
     };

@@ -5,6 +5,11 @@ use super::invoice_line_input::InvoiceLineInput;
 /// purchase order and due date while it is a draft.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct UpdateInvoice {
+    /// A draft's or an unpaid issued invoice's. `false`: no automatic charge is made, neither its
+    /// first nor a retry; set back to `true`, its next attempt is planned as the dunning policy
+    /// would have.
+    pub auto_collection: Option<Option<bool>>,
+
     /// Merged into the invoice's: a key sent `null` is removed. Validated against the tenant's
     /// invoice custom property definitions.
     pub custom_properties: Option<Option<std::collections::HashMap<String, serde_json::Value>>>,
@@ -32,6 +37,7 @@ impl UpdateInvoice {
     #[must_use]
     pub fn new() -> Self {
         Self {
+            auto_collection: None,
             custom_properties: None,
             due_date: None,
             lines: None,
@@ -39,6 +45,20 @@ impl UpdateInvoice {
             purchase_order: None,
             extra: serde_json::Map::new(),
         }
+    }
+
+    /// Sets `auto_collection`.
+    #[must_use]
+    pub fn auto_collection(mut self, auto_collection: impl Into<bool>) -> Self {
+        self.auto_collection = Some(Some(auto_collection.into()));
+        self
+    }
+
+    /// Sends `auto_collection` as `null`, clearing it.
+    #[must_use]
+    pub fn clear_auto_collection(mut self) -> Self {
+        self.auto_collection = Some(None);
+        self
     }
 
     /// Sets `custom_properties`.
@@ -118,18 +138,20 @@ impl UpdateInvoice {
 impl crate::models::codec::Decode for UpdateInvoice {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.nullable("custom_properties")?;
-        let field_1 = fields.nullable("due_date")?;
-        let field_2 = fields.nullable("lines")?;
-        let field_3 = fields.nullable("memo")?;
-        let field_4 = fields.nullable("purchase_order")?;
+        let field_0 = fields.nullable("auto_collection")?;
+        let field_1 = fields.nullable("custom_properties")?;
+        let field_2 = fields.nullable("due_date")?;
+        let field_3 = fields.nullable("lines")?;
+        let field_4 = fields.nullable("memo")?;
+        let field_5 = fields.nullable("purchase_order")?;
         let rest = fields.rest()?;
         Ok(Self {
-            custom_properties: field_0,
-            due_date: field_1,
-            lines: field_2,
-            memo: field_3,
-            purchase_order: field_4,
+            auto_collection: field_0,
+            custom_properties: field_1,
+            due_date: field_2,
+            lines: field_3,
+            memo: field_4,
+            purchase_order: field_5,
             extra: rest,
         })
     }
@@ -140,6 +162,7 @@ impl crate::models::codec::Encode for UpdateInvoice {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
+        crate::models::codec::put_some(out, "auto_collection", &self.auto_collection)?;
         crate::models::codec::put_some(out, "custom_properties", &self.custom_properties)?;
         crate::models::codec::put_some(out, "due_date", &self.due_date)?;
         crate::models::codec::put_some(out, "lines", &self.lines)?;

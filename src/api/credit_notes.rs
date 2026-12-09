@@ -208,6 +208,78 @@ impl CreditNotesCreateOptions {
     }
 }
 
+/// Query and header parameters of [`CreditNotes::finalize`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreditNotesFinalizeOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl CreditNotesFinalizeOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
+/// Query and header parameters of [`CreditNotes::void`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreditNotesVoidOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl CreditNotesVoidOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
 /// The credit notes API, from the client's
 /// [`credit_notes`](crate::api::Meteroid::credit_notes).
 #[derive(Clone)]
@@ -308,7 +380,9 @@ impl CreditNotes {
     /// Credits a finalized invoice, by line (`lines`, each by its id on the invoice) or in full, as
     /// the dashboard does: the credit goes back as `type` says (to the customer's
     /// balance, refunded, or the invoice's debt cancelled), its tax reversed as it was charged.
-    /// Finalized at once unless `status: draft`. An `Idempotency-Key` is required: a retry never
+    /// Finalized at once unless `status: draft`. A refund note gives its money back as it is issued
+    /// when `refund` says how: through the payment provider, or recorded as refunded outside
+    /// Meteroid; its `refund_status` follows. An `Idempotency-Key` is required: a retry never
     /// credits twice.
     ///
     /// `POST /api/v2/credit-notes`.
@@ -367,6 +441,30 @@ impl CreditNotes {
             .json(&self.cfg)
     }
 
+    /// Finalize a draft credit note
+    ///
+    /// Issues it now: numbered and dated, its credit applied as its `type` says (to the customer's
+    /// balance, refunded, or the invoice's debt cancelled), as the dashboard issues a draft.
+    ///
+    /// `POST /api/v2/credit-notes/{id}/finalize`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn finalize(
+        &self,
+        id: &str,
+        options: impl Into<Option<CreditNotesFinalizeOptions>>,
+    ) -> crate::api::Call<crate::models::CreditNote> {
+        let CreditNotesFinalizeOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/credit-notes/{id}/finalize")
+            .with_path_param("id", id)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_options(&self.options)
+            .json(&self.cfg)
+    }
+
     /// Download a credit note's PDF
     ///
     /// `404` until it is generated, shortly after the note is finalized: see `files.pdf`.
@@ -381,6 +479,32 @@ impl CreditNotes {
             .with_path_param("id", id)
             .with_options(&self.options)
             .binary(&self.cfg)
+    }
+
+    /// Void a credit note
+    ///
+    /// Cancels a finalized credit note: the credit it returned to the customer's balance is taken
+    /// back and its invoice owes again what the note credited. A `credit_note.voided` webhook follows.
+    /// Refused for the note of a voided invoice, and for one whose money was refunded or whose
+    /// cancelled debt was carried to a later invoice.
+    ///
+    /// `POST /api/v2/credit-notes/{id}/void`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn void(
+        &self,
+        id: &str,
+        options: impl Into<Option<CreditNotesVoidOptions>>,
+    ) -> crate::api::Call<crate::models::CreditNote> {
+        let CreditNotesVoidOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/credit-notes/{id}/void")
+            .with_path_param("id", id)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_options(&self.options)
+            .json(&self.cfg)
     }
 
     /// Download a credit note's e-invoice

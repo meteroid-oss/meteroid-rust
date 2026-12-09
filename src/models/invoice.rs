@@ -2,10 +2,10 @@
 use super::{
     credit_note_ref::CreditNoteRef, customer_ref::CustomerRef, document_coupon::DocumentCoupon,
     document_customer::DocumentCustomer, document_files::DocumentFiles,
-    document_line::DocumentLine, document_tax::DocumentTax, e_invoicing_status::EInvoicingStatus,
-    invoice_id::InvoiceId, invoice_payment::InvoicePayment, invoice_ref::InvoiceRef,
-    invoice_status::InvoiceStatus, invoice_type::InvoiceType, payment_status::PaymentStatus,
-    subscription_ref::SubscriptionRef,
+    document_line::DocumentLine, document_tax::DocumentTax, dunning_status::DunningStatus,
+    e_invoicing_status::EInvoicingStatus, invoice_id::InvoiceId, invoice_payment::InvoicePayment,
+    invoice_ref::InvoiceRef, invoice_status::InvoiceStatus, invoice_type::InvoiceType,
+    payment_status::PaymentStatus, subscription_ref::SubscriptionRef,
 };
 
 /// An invoice, its amounts in minor units of its currency. Lists carry what the invoice itself
@@ -21,6 +21,10 @@ pub struct Invoice {
 
     /// Paid credit drawn on it, after tax.
     pub applied_credits: i64,
+
+    /// Whether it is charged automatically to its subscription's payment method, first and on
+    /// each retry; `false`: never, until set back (`dunning_status: paused` while it is due).
+    pub auto_collection: bool,
 
     /// Debts carried in from earlier invoices, less a debt it carried to a later one.
     pub carried_balance: i64,
@@ -62,6 +66,10 @@ pub struct Invoice {
     /// whose due date is computed when it is issued.
     pub due_date: Option<chrono::NaiveDate>,
 
+    /// Where the automatic charge's retries stand; read on a single invoice, absent from lists
+    /// and outside dunning (no automatic charge failed and none is paused, or nothing is due).
+    pub dunning_status: Option<DunningStatus>,
+
     /// Whether the structured e-invoice was produced; none when e-invoicing was off.
     pub einvoicing_status: Option<EInvoicingStatus>,
 
@@ -89,12 +97,20 @@ pub struct Invoice {
     /// Days it is due after it is issued.
     pub net_terms: i32,
 
+    /// When the automatic charge is retried next, as the dunning policy plans it; absent once
+    /// none is planned.
+    pub next_payment_attempt_at: Option<chrono::DateTime<chrono::Utc>>,
+
     /// Its number as printed, from the invoicing entity's sequence when it is finalized; absent
     /// until then, and on an invoice closed or voided without being finalized.
     pub number: Option<String>,
 
     /// When it was paid in full.
     pub paid_at: Option<chrono::DateTime<chrono::Utc>>,
+
+    /// The automatic charges that failed so far (the customer's own attempts are not counted);
+    /// read on a single invoice, absent from lists.
+    pub payment_attempt_count: Option<i32>,
 
     /// What is paid of it.
     pub payment_status: PaymentStatus,
@@ -162,6 +178,7 @@ impl Invoice {
         amount_due: i64,
         amount_paid: i64,
         applied_credits: i64,
+        auto_collection: bool,
         carried_balance: i64,
         coupons: Vec<DocumentCoupon>,
         created_at: chrono::DateTime<chrono::Utc>,
@@ -190,6 +207,7 @@ impl Invoice {
             amount_due,
             amount_paid,
             applied_credits,
+            auto_collection,
             carried_balance,
             consolidated_into: None,
             corrected_by: None,
@@ -203,6 +221,7 @@ impl Invoice {
             customer_details,
             discount,
             due_date: None,
+            dunning_status: None,
             einvoicing_status: None,
             files,
             finalized_at: None,
@@ -212,8 +231,10 @@ impl Invoice {
             marked_uncollectible_at: None,
             memo: None,
             net_terms,
+            next_payment_attempt_at: None,
             number: None,
             paid_at: None,
+            payment_attempt_count: None,
             payment_status: payment_status.into(),
             payments: None,
             period_end: None,
@@ -242,93 +263,101 @@ impl crate::models::codec::Decode for Invoice {
         let field_0 = fields.required("amount_due")?;
         let field_1 = fields.required("amount_paid")?;
         let field_2 = fields.required("applied_credits")?;
-        let field_3 = fields.required("carried_balance")?;
-        let field_4 = fields.optional("consolidated_into")?;
-        let field_5 = fields.optional("corrected_by")?;
-        let field_6 = fields.optional("corrects")?;
-        let field_7 = fields.required("coupons")?;
-        let field_8 = fields.required("created_at")?;
-        let field_9 = fields.optional("credit_notes")?;
-        let field_10 = fields.required("currency")?;
-        let field_11 = fields.required("custom_properties")?;
-        let field_12 = fields.required("customer")?;
-        let field_13 = fields.required("customer_details")?;
-        let field_14 = fields.required("discount")?;
-        let field_15 = fields.optional("due_date")?;
-        let field_16 = fields.optional("einvoicing_status")?;
-        let field_17 = fields.required("files")?;
-        let field_18 = fields.optional("finalized_at")?;
-        let field_19 = fields.required("id")?;
-        let field_20 = fields.required("invoice_date")?;
-        let field_21 = fields.optional("lines")?;
-        let field_22 = fields.optional("marked_uncollectible_at")?;
-        let field_23 = fields.optional("memo")?;
-        let field_24 = fields.required("net_terms")?;
-        let field_25 = fields.optional("number")?;
-        let field_26 = fields.optional("paid_at")?;
-        let field_27 = fields.required("payment_status")?;
-        let field_28 = fields.optional("payments")?;
-        let field_29 = fields.optional("period_end")?;
-        let field_30 = fields.required("period_start")?;
-        let field_31 = fields.required("promotional_credits")?;
-        let field_32 = fields.optional("purchase_order")?;
-        let field_33 = fields.optional("reference")?;
-        let field_34 = fields.required("status")?;
-        let field_35 = fields.optional("subscription")?;
-        let field_36 = fields.required("subtotal")?;
-        let field_37 = fields.required("tax")?;
-        let field_38 = fields.required("tax_inclusive")?;
-        let field_39 = fields.required("taxes")?;
-        let field_40 = fields.required("total")?;
-        let field_41 = fields.required("type")?;
-        let field_42 = fields.required("updated_at")?;
-        let field_43 = fields.optional("voided_at")?;
+        let field_3 = fields.required("auto_collection")?;
+        let field_4 = fields.required("carried_balance")?;
+        let field_5 = fields.optional("consolidated_into")?;
+        let field_6 = fields.optional("corrected_by")?;
+        let field_7 = fields.optional("corrects")?;
+        let field_8 = fields.required("coupons")?;
+        let field_9 = fields.required("created_at")?;
+        let field_10 = fields.optional("credit_notes")?;
+        let field_11 = fields.required("currency")?;
+        let field_12 = fields.required("custom_properties")?;
+        let field_13 = fields.required("customer")?;
+        let field_14 = fields.required("customer_details")?;
+        let field_15 = fields.required("discount")?;
+        let field_16 = fields.optional("due_date")?;
+        let field_17 = fields.optional("dunning_status")?;
+        let field_18 = fields.optional("einvoicing_status")?;
+        let field_19 = fields.required("files")?;
+        let field_20 = fields.optional("finalized_at")?;
+        let field_21 = fields.required("id")?;
+        let field_22 = fields.required("invoice_date")?;
+        let field_23 = fields.optional("lines")?;
+        let field_24 = fields.optional("marked_uncollectible_at")?;
+        let field_25 = fields.optional("memo")?;
+        let field_26 = fields.required("net_terms")?;
+        let field_27 = fields.optional("next_payment_attempt_at")?;
+        let field_28 = fields.optional("number")?;
+        let field_29 = fields.optional("paid_at")?;
+        let field_30 = fields.optional("payment_attempt_count")?;
+        let field_31 = fields.required("payment_status")?;
+        let field_32 = fields.optional("payments")?;
+        let field_33 = fields.optional("period_end")?;
+        let field_34 = fields.required("period_start")?;
+        let field_35 = fields.required("promotional_credits")?;
+        let field_36 = fields.optional("purchase_order")?;
+        let field_37 = fields.optional("reference")?;
+        let field_38 = fields.required("status")?;
+        let field_39 = fields.optional("subscription")?;
+        let field_40 = fields.required("subtotal")?;
+        let field_41 = fields.required("tax")?;
+        let field_42 = fields.required("tax_inclusive")?;
+        let field_43 = fields.required("taxes")?;
+        let field_44 = fields.required("total")?;
+        let field_45 = fields.required("type")?;
+        let field_46 = fields.required("updated_at")?;
+        let field_47 = fields.optional("voided_at")?;
         let rest = fields.rest()?;
         Ok(Self {
             amount_due: field_0,
             amount_paid: field_1,
             applied_credits: field_2,
-            carried_balance: field_3,
-            consolidated_into: field_4,
-            corrected_by: field_5,
-            corrects: field_6,
-            coupons: field_7,
-            created_at: field_8,
-            credit_notes: field_9,
-            currency: field_10,
-            custom_properties: field_11,
-            customer: field_12,
-            customer_details: field_13,
-            discount: field_14,
-            due_date: field_15,
-            einvoicing_status: field_16,
-            files: field_17,
-            finalized_at: field_18,
-            id: field_19,
-            invoice_date: field_20,
-            lines: field_21,
-            marked_uncollectible_at: field_22,
-            memo: field_23,
-            net_terms: field_24,
-            number: field_25,
-            paid_at: field_26,
-            payment_status: field_27,
-            payments: field_28,
-            period_end: field_29,
-            period_start: field_30,
-            promotional_credits: field_31,
-            purchase_order: field_32,
-            reference: field_33,
-            status: field_34,
-            subscription: field_35,
-            subtotal: field_36,
-            tax: field_37,
-            tax_inclusive: field_38,
-            taxes: field_39,
-            total: field_40,
-            r#type: field_41,
-            updated_at: field_42,
-            voided_at: field_43,
+            auto_collection: field_3,
+            carried_balance: field_4,
+            consolidated_into: field_5,
+            corrected_by: field_6,
+            corrects: field_7,
+            coupons: field_8,
+            created_at: field_9,
+            credit_notes: field_10,
+            currency: field_11,
+            custom_properties: field_12,
+            customer: field_13,
+            customer_details: field_14,
+            discount: field_15,
+            due_date: field_16,
+            dunning_status: field_17,
+            einvoicing_status: field_18,
+            files: field_19,
+            finalized_at: field_20,
+            id: field_21,
+            invoice_date: field_22,
+            lines: field_23,
+            marked_uncollectible_at: field_24,
+            memo: field_25,
+            net_terms: field_26,
+            next_payment_attempt_at: field_27,
+            number: field_28,
+            paid_at: field_29,
+            payment_attempt_count: field_30,
+            payment_status: field_31,
+            payments: field_32,
+            period_end: field_33,
+            period_start: field_34,
+            promotional_credits: field_35,
+            purchase_order: field_36,
+            reference: field_37,
+            status: field_38,
+            subscription: field_39,
+            subtotal: field_40,
+            tax: field_41,
+            tax_inclusive: field_42,
+            taxes: field_43,
+            total: field_44,
+            r#type: field_45,
+            updated_at: field_46,
+            voided_at: field_47,
             extra: rest,
         })
     }
@@ -342,6 +371,7 @@ impl crate::models::codec::Encode for Invoice {
         out.put("amount_due", &self.amount_due)?;
         out.put("amount_paid", &self.amount_paid)?;
         out.put("applied_credits", &self.applied_credits)?;
+        out.put("auto_collection", &self.auto_collection)?;
         out.put("carried_balance", &self.carried_balance)?;
         crate::models::codec::put_some(out, "consolidated_into", &self.consolidated_into)?;
         crate::models::codec::put_some(out, "corrected_by", &self.corrected_by)?;
@@ -355,6 +385,7 @@ impl crate::models::codec::Encode for Invoice {
         out.put("customer_details", &self.customer_details)?;
         out.put("discount", &self.discount)?;
         crate::models::codec::put_some(out, "due_date", &self.due_date)?;
+        crate::models::codec::put_some(out, "dunning_status", &self.dunning_status)?;
         crate::models::codec::put_some(out, "einvoicing_status", &self.einvoicing_status)?;
         out.put("files", &self.files)?;
         crate::models::codec::put_some(out, "finalized_at", &self.finalized_at)?;
@@ -368,8 +399,14 @@ impl crate::models::codec::Encode for Invoice {
         )?;
         crate::models::codec::put_some(out, "memo", &self.memo)?;
         out.put("net_terms", &self.net_terms)?;
+        crate::models::codec::put_some(
+            out,
+            "next_payment_attempt_at",
+            &self.next_payment_attempt_at,
+        )?;
         crate::models::codec::put_some(out, "number", &self.number)?;
         crate::models::codec::put_some(out, "paid_at", &self.paid_at)?;
+        crate::models::codec::put_some(out, "payment_attempt_count", &self.payment_attempt_count)?;
         out.put("payment_status", &self.payment_status)?;
         crate::models::codec::put_some(out, "payments", &self.payments)?;
         crate::models::codec::put_some(out, "period_end", &self.period_end)?;
