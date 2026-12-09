@@ -1,5 +1,8 @@
 // this file is @generated
-use super::{after_trial::AfterTrial, card_price::CardPrice, plan_ref::PlanRef};
+use super::{
+    after_trial::AfterTrial, card_price::CardPrice, custom_card_price::CustomCardPrice,
+    plan_ref::PlanRef,
+};
 
 /// A plan of the ladder as its card reads.
 #[derive(Clone, Debug, PartialEq)]
@@ -22,6 +25,10 @@ pub struct PricingCard {
     /// purchase is attributed to its campaign. Absent on a sales-led card (see `contact_url`), or
     /// while the product family has no sign-up URL.
     pub cta_url: Option<String>,
+
+    /// The price as the operator wrote it, to show in place of `price` (and of "Custom pricing"
+    /// when the price is hidden).
+    pub custom_price: Option<CustomCardPrice>,
 
     /// Its price is 0 with no other item: nothing to pay.
     pub free: bool,
@@ -84,6 +91,7 @@ impl PricingCard {
             contact_url: None,
             cta_label: None,
             cta_url: None,
+            custom_price: None,
             free,
             hide_price,
             highlights,
@@ -109,38 +117,40 @@ impl crate::models::codec::Decode for PricingCard {
         let field_1 = fields.optional("contact_url")?;
         let field_2 = fields.optional("cta_label")?;
         let field_3 = fields.optional("cta_url")?;
-        let field_4 = fields.required("free")?;
-        let field_5 = fields.required("hide_price")?;
-        let field_6 = fields.required("highlights")?;
-        let field_7 = fields.optional("includes_plan_name")?;
-        let field_8 = fields.required("name")?;
-        let field_9 = fields.optional("option_note")?;
-        let field_10 = fields.required("options")?;
-        let field_11 = fields.required("plan")?;
-        let field_12 = fields.required("popular")?;
-        let field_13 = fields.optional("price")?;
-        let field_14 = fields.required("sales_led")?;
-        let field_15 = fields.optional("tagline")?;
-        let field_16 = fields.optional("trial_days")?;
+        let field_4 = fields.optional("custom_price")?;
+        let field_5 = fields.required("free")?;
+        let field_6 = fields.required("hide_price")?;
+        let field_7 = fields.required("highlights")?;
+        let field_8 = fields.optional("includes_plan_name")?;
+        let field_9 = fields.required("name")?;
+        let field_10 = fields.optional("option_note")?;
+        let field_11 = fields.required("options")?;
+        let field_12 = fields.required("plan")?;
+        let field_13 = fields.required("popular")?;
+        let field_14 = fields.optional("price")?;
+        let field_15 = fields.required("sales_led")?;
+        let field_16 = fields.optional("tagline")?;
+        let field_17 = fields.optional("trial_days")?;
         let rest = fields.rest()?;
         Ok(Self {
             after_trial: field_0,
             contact_url: field_1,
             cta_label: field_2,
             cta_url: field_3,
-            free: field_4,
-            hide_price: field_5,
-            highlights: field_6,
-            includes_plan_name: field_7,
-            name: field_8,
-            option_note: field_9,
-            options: field_10,
-            plan: field_11,
-            popular: field_12,
-            price: field_13,
-            sales_led: field_14,
-            tagline: field_15,
-            trial_days: field_16,
+            custom_price: field_4,
+            free: field_5,
+            hide_price: field_6,
+            highlights: field_7,
+            includes_plan_name: field_8,
+            name: field_9,
+            option_note: field_10,
+            options: field_11,
+            plan: field_12,
+            popular: field_13,
+            price: field_14,
+            sales_led: field_15,
+            tagline: field_16,
+            trial_days: field_17,
             extra: rest,
         })
     }
@@ -155,6 +165,7 @@ impl crate::models::codec::Encode for PricingCard {
         crate::models::codec::put_some(out, "contact_url", &self.contact_url)?;
         crate::models::codec::put_some(out, "cta_label", &self.cta_label)?;
         crate::models::codec::put_some(out, "cta_url", &self.cta_url)?;
+        crate::models::codec::put_some(out, "custom_price", &self.custom_price)?;
         out.put("free", &self.free)?;
         out.put("hide_price", &self.hide_price)?;
         out.put("highlights", &self.highlights)?;

@@ -85,6 +85,7 @@ mod subscriptions_plan_change;
 mod subscriptions_quantities;
 mod subscriptions_schedule;
 mod subscriptions_trial;
+mod tenant_api;
 mod usage;
 mod usage_costs_api;
 mod usage_events;
@@ -126,7 +127,10 @@ pub use self::{
         Coupons, CouponsArchiveOptions, CouponsCreateOptions, CouponsDisableOptions,
         CouponsEnableOptions, CouponsListOptions, CouponsUnarchiveOptions,
     },
-    credit_notes::{CreditNotes, CreditNotesCreateOptions, CreditNotesListOptions},
+    credit_notes::{
+        CreditNotes, CreditNotesCreateOptions, CreditNotesFinalizeOptions, CreditNotesListOptions,
+        CreditNotesVoidOptions,
+    },
     credit_units::{
         CreditUnits, CreditUnitsArchiveOptions, CreditUnitsCreateOptions, CreditUnitsListOptions,
         CreditUnitsUnarchiveOptions,
@@ -253,6 +257,7 @@ pub use self::{
     subscriptions_trial::{
         SubscriptionsTrial, SubscriptionsTrialEndOptions, SubscriptionsTrialExtendOptions,
     },
+    tenant_api::TenantApi,
     usage::{
         Usage, UsageRetrieveForCustomerOptions, UsageRetrieveForSubscriptionOptions,
         UsageRetrieveSummaryOptions, UsageRetrieveUnattributedOptions,

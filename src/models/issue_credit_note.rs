@@ -1,6 +1,7 @@
 // this file is @generated
 use super::{
     credit_note_type::CreditNoteType, credited_line::CreditedLine, issued_status::IssuedStatus,
+    refund_input::RefundInput,
 };
 
 /// A credit note an operator issues against a finalized invoice.
@@ -27,6 +28,11 @@ pub struct IssueCreditNote {
     /// Why it is issued.
     pub reason: Option<Option<String>>,
 
+    /// With `type: refund` and `status: finalized`: the note's `refunded` amount given back as
+    /// it is issued. Without it, no money moves (`refund_status: not_started`) until it is
+    /// refunded from the dashboard.
+    pub refund: Option<Option<RefundInput>>,
+
     /// `finalized` by default.
     pub status: Option<IssuedStatus>,
 
@@ -49,6 +55,7 @@ impl IssueCreditNote {
             lines: None,
             memo: None,
             reason: None,
+            refund: None,
             status: None,
             r#type: None,
             extra: serde_json::Map::new(),
@@ -114,6 +121,20 @@ impl IssueCreditNote {
         self
     }
 
+    /// Sets `refund`.
+    #[must_use]
+    pub fn refund(mut self, refund: impl Into<RefundInput>) -> Self {
+        self.refund = Some(Some(refund.into()));
+        self
+    }
+
+    /// Sends `refund` as `null`, clearing it.
+    #[must_use]
+    pub fn clear_refund(mut self) -> Self {
+        self.refund = Some(None);
+        self
+    }
+
     /// Sets `status`.
     #[must_use]
     pub fn status(mut self, status: impl Into<IssuedStatus>) -> Self {
@@ -138,8 +159,9 @@ impl crate::models::codec::Decode for IssueCreditNote {
         let field_3 = fields.optional("lines")?;
         let field_4 = fields.nullable("memo")?;
         let field_5 = fields.nullable("reason")?;
-        let field_6 = fields.optional("status")?;
-        let field_7 = fields.optional("type")?;
+        let field_6 = fields.nullable("refund")?;
+        let field_7 = fields.optional("status")?;
+        let field_8 = fields.optional("type")?;
         let rest = fields.rest()?;
         Ok(Self {
             correction: field_0,
@@ -148,8 +170,9 @@ impl crate::models::codec::Decode for IssueCreditNote {
             lines: field_3,
             memo: field_4,
             reason: field_5,
-            status: field_6,
-            r#type: field_7,
+            refund: field_6,
+            status: field_7,
+            r#type: field_8,
             extra: rest,
         })
     }
@@ -166,6 +189,7 @@ impl crate::models::codec::Encode for IssueCreditNote {
         crate::models::codec::put_some(out, "lines", &self.lines)?;
         crate::models::codec::put_some(out, "memo", &self.memo)?;
         crate::models::codec::put_some(out, "reason", &self.reason)?;
+        crate::models::codec::put_some(out, "refund", &self.refund)?;
         crate::models::codec::put_some(out, "status", &self.status)?;
         crate::models::codec::put_some(out, "type", &self.r#type)?;
         crate::models::codec::flatten(out, &self.extra)

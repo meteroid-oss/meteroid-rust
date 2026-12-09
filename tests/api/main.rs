@@ -52,6 +52,7 @@ mod subscriptions_plan_change;
 mod subscriptions_quantities;
 mod subscriptions_schedule;
 mod subscriptions_trial;
+mod tenant_api;
 mod usage;
 mod webhooks_deliveries;
 mod webhooks_endpoints;
