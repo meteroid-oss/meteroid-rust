@@ -217,6 +217,7 @@ in [`src/models`](src/models), and the options structs next to their resource.
 | --- | --- | --- |
 | `client.customers().payment_methods().list(id_or_external_id: &str, options: impl Into<Option<CustomersPaymentMethodsListOptions>>) -> PageCall<PaymentMethodList, PaymentMethod>` | `GET /api/v2/customers/{id_or_external_id}/payment-methods` | [`PaymentMethodList`](src/models/payment_method_list.rs) page of [`PaymentMethod`](src/models/payment_method.rs) |
 | `client.customers().payment_methods().retrieve(id_or_external_id: &str, id: &str) -> Call<PaymentMethod>` | `GET /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | [`PaymentMethod`](src/models/payment_method.rs) |
+| `client.customers().payment_methods().delete(id_or_external_id: &str, id: &str) -> Call<()>` | `DELETE /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | nothing |
 
 ## Entitlements
 

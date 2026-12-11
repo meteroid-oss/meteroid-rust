@@ -23,6 +23,10 @@ pub struct CreateMetric {
     /// Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out.
     pub code: Option<Option<String>>,
 
+    /// Its usage is an amount of money in the subscription's currency: in whole units, or in
+    /// cents with a unit conversion factor of 100. Required to bill it as a percentage.
+    pub counts_money: Option<bool>,
+
     pub description: Option<Option<String>>,
 
     /// The code the usage events it reads carry, immutable; `code` when left out. Several metrics
@@ -67,6 +71,7 @@ impl CreateMetric {
             attributed_to: None,
             breakdown_by: None,
             code: None,
+            counts_money: None,
             description: None,
             event_code: None,
             family: None,
@@ -134,6 +139,13 @@ impl CreateMetric {
     #[must_use]
     pub fn clear_code(mut self) -> Self {
         self.code = Some(None);
+        self
+    }
+
+    /// Sets `counts_money`.
+    #[must_use]
+    pub fn counts_money(mut self, counts_money: impl Into<bool>) -> Self {
+        self.counts_money = Some(counts_money.into());
         self
     }
 
@@ -265,16 +277,17 @@ impl crate::models::codec::Decode for CreateMetric {
         let field_2 = fields.nullable("attributed_to")?;
         let field_3 = fields.nullable("breakdown_by")?;
         let field_4 = fields.nullable("code")?;
-        let field_5 = fields.nullable("description")?;
-        let field_6 = fields.nullable("event_code")?;
-        let field_7 = fields.nullable("family")?;
-        let field_8 = fields.optional("filters")?;
-        let field_9 = fields.nullable("group_by")?;
-        let field_10 = fields.required("name")?;
-        let field_11 = fields.nullable("product")?;
-        let field_12 = fields.nullable("unit_conversion")?;
-        let field_13 = fields.nullable("unit_plural")?;
-        let field_14 = fields.nullable("unit_singular")?;
+        let field_5 = fields.optional("counts_money")?;
+        let field_6 = fields.nullable("description")?;
+        let field_7 = fields.nullable("event_code")?;
+        let field_8 = fields.nullable("family")?;
+        let field_9 = fields.optional("filters")?;
+        let field_10 = fields.nullable("group_by")?;
+        let field_11 = fields.required("name")?;
+        let field_12 = fields.nullable("product")?;
+        let field_13 = fields.nullable("unit_conversion")?;
+        let field_14 = fields.nullable("unit_plural")?;
+        let field_15 = fields.nullable("unit_singular")?;
         let rest = fields.rest()?;
         Ok(Self {
             aggregation: field_0,
@@ -282,16 +295,17 @@ impl crate::models::codec::Decode for CreateMetric {
             attributed_to: field_2,
             breakdown_by: field_3,
             code: field_4,
-            description: field_5,
-            event_code: field_6,
-            family: field_7,
-            filters: field_8,
-            group_by: field_9,
-            name: field_10,
-            product: field_11,
-            unit_conversion: field_12,
-            unit_plural: field_13,
-            unit_singular: field_14,
+            counts_money: field_5,
+            description: field_6,
+            event_code: field_7,
+            family: field_8,
+            filters: field_9,
+            group_by: field_10,
+            name: field_11,
+            product: field_12,
+            unit_conversion: field_13,
+            unit_plural: field_14,
+            unit_singular: field_15,
             extra: rest,
         })
     }
@@ -307,6 +321,7 @@ impl crate::models::codec::Encode for CreateMetric {
         crate::models::codec::put_some(out, "attributed_to", &self.attributed_to)?;
         crate::models::codec::put_some(out, "breakdown_by", &self.breakdown_by)?;
         crate::models::codec::put_some(out, "code", &self.code)?;
+        crate::models::codec::put_some(out, "counts_money", &self.counts_money)?;
         crate::models::codec::put_some(out, "description", &self.description)?;
         crate::models::codec::put_some(out, "event_code", &self.event_code)?;
         crate::models::codec::put_some(out, "family", &self.family)?;

@@ -12,6 +12,9 @@ pub struct UpdateMetric {
     /// (`403`) when usage breakdowns are not in the organization's plan.
     pub breakdown_by: Option<Option<String>>,
 
+    /// Refused while a percentage or a price from events bills the metric.
+    pub counts_money: Option<Option<bool>>,
+
     pub description: Option<Option<String>>,
 
     /// Replaces every filter; `[]` removes them.
@@ -39,6 +42,7 @@ impl UpdateMetric {
         Self {
             attributed_to: None,
             breakdown_by: None,
+            counts_money: None,
             description: None,
             filters: None,
             name: None,
@@ -74,6 +78,20 @@ impl UpdateMetric {
     #[must_use]
     pub fn clear_breakdown_by(mut self) -> Self {
         self.breakdown_by = Some(None);
+        self
+    }
+
+    /// Sets `counts_money`.
+    #[must_use]
+    pub fn counts_money(mut self, counts_money: impl Into<bool>) -> Self {
+        self.counts_money = Some(Some(counts_money.into()));
+        self
+    }
+
+    /// Sends `counts_money` as `null`, clearing it.
+    #[must_use]
+    pub fn clear_counts_money(mut self) -> Self {
+        self.counts_money = Some(None);
         self
     }
 
@@ -167,22 +185,24 @@ impl crate::models::codec::Decode for UpdateMetric {
         let mut fields = crate::models::codec::Fields::new(object);
         let field_0 = fields.nullable("attributed_to")?;
         let field_1 = fields.nullable("breakdown_by")?;
-        let field_2 = fields.nullable("description")?;
-        let field_3 = fields.nullable("filters")?;
-        let field_4 = fields.nullable("name")?;
-        let field_5 = fields.nullable("unit_conversion")?;
-        let field_6 = fields.nullable("unit_plural")?;
-        let field_7 = fields.nullable("unit_singular")?;
+        let field_2 = fields.nullable("counts_money")?;
+        let field_3 = fields.nullable("description")?;
+        let field_4 = fields.nullable("filters")?;
+        let field_5 = fields.nullable("name")?;
+        let field_6 = fields.nullable("unit_conversion")?;
+        let field_7 = fields.nullable("unit_plural")?;
+        let field_8 = fields.nullable("unit_singular")?;
         let rest = fields.rest()?;
         Ok(Self {
             attributed_to: field_0,
             breakdown_by: field_1,
-            description: field_2,
-            filters: field_3,
-            name: field_4,
-            unit_conversion: field_5,
-            unit_plural: field_6,
-            unit_singular: field_7,
+            counts_money: field_2,
+            description: field_3,
+            filters: field_4,
+            name: field_5,
+            unit_conversion: field_6,
+            unit_plural: field_7,
+            unit_singular: field_8,
             extra: rest,
         })
     }
@@ -195,6 +215,7 @@ impl crate::models::codec::Encode for UpdateMetric {
     ) -> Result<(), crate::models::codec::Stop> {
         crate::models::codec::put_some(out, "attributed_to", &self.attributed_to)?;
         crate::models::codec::put_some(out, "breakdown_by", &self.breakdown_by)?;
+        crate::models::codec::put_some(out, "counts_money", &self.counts_money)?;
         crate::models::codec::put_some(out, "description", &self.description)?;
         crate::models::codec::put_some(out, "filters", &self.filters)?;
         crate::models::codec::put_some(out, "name", &self.name)?;

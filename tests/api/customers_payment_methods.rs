@@ -38,3 +38,18 @@ async fn retrieve() {
         ["GET /api/v2/customers/id_or_external_id/payment-methods/id"]
     );
 }
+
+#[tokio::test]
+async fn delete() {
+    let (client, requests) = mock(204, None, r#""#);
+    client
+        .customers()
+        .payment_methods()
+        .delete("id_or_external_id", "id")
+        .await
+        .unwrap();
+    assert_eq!(
+        *requests.lock().unwrap(),
+        ["DELETE /api/v2/customers/id_or_external_id/payment-methods/id"]
+    );
+}
