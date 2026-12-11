@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.1.0](https://github.com/meteroid-oss/meteroid-rust/compare/v2.0.0...v2.1.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#48](https://github.com/meteroid-oss/meteroid-rust/issues/48))
+* **api:** `POST webhook:metric.archived`: added the new required request property `data/counts_money`
+* **api:** `POST webhook:metric.created`: added the new required request property `data/counts_money`
+* **api:** `POST webhook:metric.updated`: added the new required request property `data/counts_money`
+
+### Features
+
+* **api:** `POST webhook:metric.archived`: added the new required request property `data/counts_money` ([ccd7bd2](https://github.com/meteroid-oss/meteroid-rust/commit/ccd7bd223f2c80e2c57d29b23e4c222688c916f4))
+* **api:** `POST webhook:metric.created`: added the new required request property `data/counts_money` ([ccd7bd2](https://github.com/meteroid-oss/meteroid-rust/commit/ccd7bd223f2c80e2c57d29b23e4c222688c916f4))
+* **api:** `POST webhook:metric.updated`: added the new required request property `data/counts_money` ([ccd7bd2](https://github.com/meteroid-oss/meteroid-rust/commit/ccd7bd223f2c80e2c57d29b23e4c222688c916f4))
+* **api:** add `DELETE /api/v2/customers/{id_or_external_id}/payment-methods/{id}` ([ccd7bd2](https://github.com/meteroid-oss/meteroid-rust/commit/ccd7bd223f2c80e2c57d29b23e4c222688c916f4))
+* **api:** update `DELETE /api/v2/plans/{id_or_code}/draft/term`, `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}`, `GET /api/v2/coupons`, `GET /api/v2/coupons/{id_or_code}`, `GET /api/v2/metrics` and 112 more ([ccd7bd2](https://github.com/meteroid-oss/meteroid-rust/commit/ccd7bd223f2c80e2c57d29b23e4c222688c916f4))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#48](https://github.com/meteroid-oss/meteroid-rust/issues/48)) ([ccd7bd2](https://github.com/meteroid-oss/meteroid-rust/commit/ccd7bd223f2c80e2c57d29b23e4c222688c916f4))
+
 ## [2.0.0](https://github.com/meteroid-oss/meteroid-rust/compare/v1.1.0...v2.0.0) (2026-12-09)
 
 
