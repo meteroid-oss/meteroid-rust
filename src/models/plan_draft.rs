@@ -40,8 +40,8 @@ pub struct PlanDraft {
     /// One "Standard" option when left out; 20 at most.
     pub options: Option<Vec<OptionInput>>,
 
-    /// Taken and ignored, so a version read is written back as is: written with
-    /// `PUT …/draft/phases`, and kept from the version the draft replaces.
+    /// Taken and ignored, so a version read is written back as is: kept from the version the
+    /// draft replaces.
     pub phases: Option<Option<Vec<PlanPhase>>>,
 
     /// The version's own, read-only: taken and ignored, so a version read is written back as is.
@@ -50,8 +50,8 @@ pub struct PlanDraft {
     /// Its prices include tax; `false` when left out.
     pub tax_inclusive: Option<bool>,
 
-    /// Taken and ignored, so a version read is written back as is: written with
-    /// `PUT …/draft/term`, and kept from the version the draft replaces.
+    /// Taken and ignored, so a version read is written back as is: kept from the version the
+    /// draft replaces.
     pub term: Option<Option<QuoteTerm>>,
 
     /// Properties this version of the SDK does not know, sent back as received.

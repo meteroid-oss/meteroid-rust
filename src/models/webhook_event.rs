@@ -24,6 +24,7 @@ use super::{
     invoice_accounting_pdf_generated_event::InvoiceAccountingPdfGeneratedEvent,
     invoice_closed_event::InvoiceClosedEvent, invoice_consolidated_event::InvoiceConsolidatedEvent,
     invoice_created_event::InvoiceCreatedEvent, invoice_deleted_event::InvoiceDeletedEvent,
+    invoice_finalize_failed_event::InvoiceFinalizeFailedEvent,
     invoice_finalized_event::InvoiceFinalizedEvent, invoice_paid_event::InvoicePaidEvent,
     invoice_voided_event::InvoiceVoidedEvent, metric_archived_event::MetricArchivedEvent,
     metric_created_event::MetricCreatedEvent, metric_updated_event::MetricUpdatedEvent,
@@ -101,6 +102,7 @@ pub enum WebhookEvent {
     InvoiceConsolidated(InvoiceConsolidatedEvent),
     InvoiceCreated(InvoiceCreatedEvent),
     InvoiceDeleted(InvoiceDeletedEvent),
+    InvoiceFinalizeFailed(InvoiceFinalizeFailedEvent),
     InvoiceFinalized(InvoiceFinalizedEvent),
     InvoicePaid(InvoicePaidEvent),
     InvoiceVoided(InvoiceVoidedEvent),
@@ -197,6 +199,7 @@ impl WebhookEvent {
             Self::InvoiceConsolidated(_) => Some("invoice.consolidated"),
             Self::InvoiceCreated(_) => Some("invoice.created"),
             Self::InvoiceDeleted(_) => Some("invoice.deleted"),
+            Self::InvoiceFinalizeFailed(_) => Some("invoice.finalize_failed"),
             Self::InvoiceFinalized(_) => Some("invoice.finalized"),
             Self::InvoicePaid(_) => Some("invoice.paid"),
             Self::InvoiceVoided(_) => Some("invoice.voided"),
@@ -431,6 +434,12 @@ impl From<InvoiceCreatedEvent> for WebhookEvent {
 impl From<InvoiceDeletedEvent> for WebhookEvent {
     fn from(value: InvoiceDeletedEvent) -> Self {
         Self::InvoiceDeleted(value)
+    }
+}
+
+impl From<InvoiceFinalizeFailedEvent> for WebhookEvent {
+    fn from(value: InvoiceFinalizeFailedEvent) -> Self {
+        Self::InvoiceFinalizeFailed(value)
     }
 }
 
@@ -860,6 +869,9 @@ impl Serialize for WebhookEvent {
             Self::InvoiceDeleted(value) => {
                 codec::internally_tagged(serializer, "type", "invoice.deleted", value)
             }
+            Self::InvoiceFinalizeFailed(value) => {
+                codec::internally_tagged(serializer, "type", "invoice.finalize_failed", value)
+            }
             Self::InvoiceFinalized(value) => {
                 codec::internally_tagged(serializer, "type", "invoice.finalized", value)
             }
@@ -1088,6 +1100,7 @@ impl<'de> Deserialize<'de> for WebhookEvent {
             "invoice.consolidated" => Self::InvoiceConsolidated(codec::from_value(value)?),
             "invoice.created" => Self::InvoiceCreated(codec::from_value(value)?),
             "invoice.deleted" => Self::InvoiceDeleted(codec::from_value(value)?),
+            "invoice.finalize_failed" => Self::InvoiceFinalizeFailed(codec::from_value(value)?),
             "invoice.finalized" => Self::InvoiceFinalized(codec::from_value(value)?),
             "invoice.paid" => Self::InvoicePaid(codec::from_value(value)?),
             "invoice.voided" => Self::InvoiceVoided(codec::from_value(value)?),

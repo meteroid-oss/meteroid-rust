@@ -1,9 +1,15 @@
 // this file is @generated
-use super::{attributed_to::AttributedTo, filter::Filter, unit_conversion::UnitConversion};
+use super::{
+    amounts_in::AmountsIn, attributed_to::AttributedTo, filter::Filter,
+    metric_measure::MetricMeasure, unit_conversion::UnitConversion,
+};
 
 /// A merge patch. The code, event code, aggregation, group, family and product never change.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct UpdateMetric {
+    /// For a metric of money only; sent alone, the metric stays one of money.
+    pub amounts_in: Option<Option<AmountsIn>>,
+
     /// Applies to the periods not yet finalized: their draft invoices are recomputed. Fixed
     /// once a subscription for a resource has invoiced the metric, refused while one is live.
     pub attributed_to: Option<Option<AttributedTo>>,
@@ -12,13 +18,13 @@ pub struct UpdateMetric {
     /// (`403`) when usage breakdowns are not in the organization's plan.
     pub breakdown_by: Option<Option<String>>,
 
-    /// Refused while a percentage or a price from events bills the metric.
-    pub counts_money: Option<Option<bool>>,
-
     pub description: Option<Option<String>>,
 
     /// Replaces every filter; `[]` removes them.
     pub filters: Option<Option<Vec<Filter>>>,
+
+    /// Applies to the periods not yet finalized, as `unit_conversion` does.
+    pub measures: Option<Option<MetricMeasure>>,
 
     pub name: Option<Option<String>>,
 
@@ -40,17 +46,32 @@ impl UpdateMetric {
     #[must_use]
     pub fn new() -> Self {
         Self {
+            amounts_in: None,
             attributed_to: None,
             breakdown_by: None,
-            counts_money: None,
             description: None,
             filters: None,
+            measures: None,
             name: None,
             unit_conversion: None,
             unit_plural: None,
             unit_singular: None,
             extra: serde_json::Map::new(),
         }
+    }
+
+    /// Sets `amounts_in`.
+    #[must_use]
+    pub fn amounts_in(mut self, amounts_in: impl Into<AmountsIn>) -> Self {
+        self.amounts_in = Some(Some(amounts_in.into()));
+        self
+    }
+
+    /// Sends `amounts_in` as `null`, clearing it.
+    #[must_use]
+    pub fn clear_amounts_in(mut self) -> Self {
+        self.amounts_in = Some(None);
+        self
     }
 
     /// Sets `attributed_to`.
@@ -81,20 +102,6 @@ impl UpdateMetric {
         self
     }
 
-    /// Sets `counts_money`.
-    #[must_use]
-    pub fn counts_money(mut self, counts_money: impl Into<bool>) -> Self {
-        self.counts_money = Some(Some(counts_money.into()));
-        self
-    }
-
-    /// Sends `counts_money` as `null`, clearing it.
-    #[must_use]
-    pub fn clear_counts_money(mut self) -> Self {
-        self.counts_money = Some(None);
-        self
-    }
-
     /// Sets `description`.
     #[must_use]
     pub fn description(mut self, description: impl Into<String>) -> Self {
@@ -120,6 +127,20 @@ impl UpdateMetric {
     #[must_use]
     pub fn clear_filters(mut self) -> Self {
         self.filters = Some(None);
+        self
+    }
+
+    /// Sets `measures`.
+    #[must_use]
+    pub fn measures(mut self, measures: impl Into<MetricMeasure>) -> Self {
+        self.measures = Some(Some(measures.into()));
+        self
+    }
+
+    /// Sends `measures` as `null`, clearing it.
+    #[must_use]
+    pub fn clear_measures(mut self) -> Self {
+        self.measures = Some(None);
         self
     }
 
@@ -183,26 +204,28 @@ impl UpdateMetric {
 impl crate::models::codec::Decode for UpdateMetric {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.nullable("attributed_to")?;
-        let field_1 = fields.nullable("breakdown_by")?;
-        let field_2 = fields.nullable("counts_money")?;
+        let field_0 = fields.nullable("amounts_in")?;
+        let field_1 = fields.nullable("attributed_to")?;
+        let field_2 = fields.nullable("breakdown_by")?;
         let field_3 = fields.nullable("description")?;
         let field_4 = fields.nullable("filters")?;
-        let field_5 = fields.nullable("name")?;
-        let field_6 = fields.nullable("unit_conversion")?;
-        let field_7 = fields.nullable("unit_plural")?;
-        let field_8 = fields.nullable("unit_singular")?;
+        let field_5 = fields.nullable("measures")?;
+        let field_6 = fields.nullable("name")?;
+        let field_7 = fields.nullable("unit_conversion")?;
+        let field_8 = fields.nullable("unit_plural")?;
+        let field_9 = fields.nullable("unit_singular")?;
         let rest = fields.rest()?;
         Ok(Self {
-            attributed_to: field_0,
-            breakdown_by: field_1,
-            counts_money: field_2,
+            amounts_in: field_0,
+            attributed_to: field_1,
+            breakdown_by: field_2,
             description: field_3,
             filters: field_4,
-            name: field_5,
-            unit_conversion: field_6,
-            unit_plural: field_7,
-            unit_singular: field_8,
+            measures: field_5,
+            name: field_6,
+            unit_conversion: field_7,
+            unit_plural: field_8,
+            unit_singular: field_9,
             extra: rest,
         })
     }
@@ -213,11 +236,12 @@ impl crate::models::codec::Encode for UpdateMetric {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
+        crate::models::codec::put_some(out, "amounts_in", &self.amounts_in)?;
         crate::models::codec::put_some(out, "attributed_to", &self.attributed_to)?;
         crate::models::codec::put_some(out, "breakdown_by", &self.breakdown_by)?;
-        crate::models::codec::put_some(out, "counts_money", &self.counts_money)?;
         crate::models::codec::put_some(out, "description", &self.description)?;
         crate::models::codec::put_some(out, "filters", &self.filters)?;
+        crate::models::codec::put_some(out, "measures", &self.measures)?;
         crate::models::codec::put_some(out, "name", &self.name)?;
         crate::models::codec::put_some(out, "unit_conversion", &self.unit_conversion)?;
         crate::models::codec::put_some(out, "unit_plural", &self.unit_plural)?;

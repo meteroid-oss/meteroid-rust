@@ -1,6 +1,6 @@
 // this file is @generated
 
-/// A spend limit whose usage charges reached its amount (Enterprise edition).
+/// A spend limit whose usage charges reached its amount.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct SpendLimitReached {

@@ -436,6 +436,12 @@ impl Subscriptions {
         super::SubscriptionsCoupons::new(self.cfg.clone()).with_options(self.options.clone())
     }
 
+    /// The end term early API, with the options of this one.
+    #[must_use]
+    pub fn end_term_early(&self) -> super::SubscriptionsEndTermEarly {
+        super::SubscriptionsEndTermEarly::new(self.cfg.clone()).with_options(self.options.clone())
+    }
+
     /// The levels API, with the options of this one.
     #[must_use]
     pub fn levels(&self) -> super::SubscriptionsLevels {
@@ -649,7 +655,7 @@ impl Subscriptions {
     /// later, not after the subscription's end). An immediate cancellation answers the final invoice
     /// and its credit note. A new cancellation replaces a scheduled one; `POST …/cancel/revoke`
     /// revokes it. An ended subscription is refused (`409`). Dated before the day its contract term
-    /// lets it end, a lock-in refuses it (`409`) unless `end_term_early` gives the reason; a term
+    /// lets it end, a lock-in refuses it (`409`); a term
     /// with an early-termination fee bills it on the final invoice and keeps the period billed in
     /// advance.
     ///
@@ -684,7 +690,7 @@ impl Subscriptions {
     /// in advance after it, each as the facts with the ending laid over them price it. One that
     /// cannot be priced is left out and named in `missing` (`incomplete: true`). A cancellation
     /// ending its contract term early reads what that bills (`early_termination`), its fee and the
-    /// milestones it bills on the final invoice; with `end_term_early`, as the operator ends it.
+    /// milestones it bills on the final invoice.
     ///
     /// `POST /api/v2/subscriptions/{id_or_external_id}/cancel/preview`.
     ///
