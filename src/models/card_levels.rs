@@ -5,6 +5,10 @@ use super::{card_level::CardLevel, levels_more::LevelsMore};
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct CardLevels {
+    /// Its metric counts money: a level is an amount in the page's currency, its overage rate a
+    /// share of the amount past it.
+    pub counts_money: bool,
+
     /// By the usage they include, smallest first.
     pub levels: Vec<CardLevel>,
 
@@ -31,8 +35,9 @@ pub struct CardLevels {
 impl CardLevels {
     /// Creates a value from its required fields.
     #[must_use]
-    pub fn new(levels: Vec<CardLevel>, name: impl Into<String>) -> Self {
+    pub fn new(counts_money: bool, levels: Vec<CardLevel>, name: impl Into<String>) -> Self {
         Self {
+            counts_money,
             levels,
             metric_name: None,
             more: None,
@@ -47,20 +52,22 @@ impl CardLevels {
 impl crate::models::codec::Decode for CardLevels {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.required("levels")?;
-        let field_1 = fields.optional("metric_name")?;
-        let field_2 = fields.optional("more")?;
-        let field_3 = fields.required("name")?;
-        let field_4 = fields.optional("unit_plural")?;
-        let field_5 = fields.optional("unit_singular")?;
+        let field_0 = fields.required("counts_money")?;
+        let field_1 = fields.required("levels")?;
+        let field_2 = fields.optional("metric_name")?;
+        let field_3 = fields.optional("more")?;
+        let field_4 = fields.required("name")?;
+        let field_5 = fields.optional("unit_plural")?;
+        let field_6 = fields.optional("unit_singular")?;
         let rest = fields.rest()?;
         Ok(Self {
-            levels: field_0,
-            metric_name: field_1,
-            more: field_2,
-            name: field_3,
-            unit_plural: field_4,
-            unit_singular: field_5,
+            counts_money: field_0,
+            levels: field_1,
+            metric_name: field_2,
+            more: field_3,
+            name: field_4,
+            unit_plural: field_5,
+            unit_singular: field_6,
             extra: rest,
         })
     }
@@ -71,6 +78,7 @@ impl crate::models::codec::Encode for CardLevels {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
+        out.put("counts_money", &self.counts_money)?;
         out.put("levels", &self.levels)?;
         crate::models::codec::put_some(out, "metric_name", &self.metric_name)?;
         crate::models::codec::put_some(out, "more", &self.more)?;

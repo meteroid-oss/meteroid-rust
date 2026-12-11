@@ -129,7 +129,7 @@ impl CustomersPaymentMethods {
     /// List a customer's payment methods
     ///
     /// The instruments the customer saved and has not removed, newest first unless `order=asc`,
-    /// paged by cursor. Read only: a customer adds one through checkout or the portal.
+    /// paged by cursor. A customer adds one through checkout or the portal.
     ///
     /// `GET /api/v2/customers/{id_or_external_id}/payment-methods`, a page at a time: awaiting the call gives the first
     /// [`Page`](crate::api::Page), [`items`](crate::api::PageCall::items) every
@@ -183,5 +183,27 @@ impl CustomersPaymentMethods {
         .with_path_param("id", id)
         .with_options(&self.options)
         .json(&self.cfg)
+    }
+
+    /// Remove a customer's payment method
+    ///
+    /// Detaches it at the payment provider, which can no longer charge it. When it was the default,
+    /// the customer's newest usable method becomes the default. A subscription it paid falls back to
+    /// the customer's other methods, or to dunning when none is left. Removing it again is a no-op.
+    ///
+    /// `DELETE /api/v2/customers/{id_or_external_id}/payment-methods/{id}`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn delete(&self, id_or_external_id: &str, id: &str) -> crate::api::Call<()> {
+        crate::request::Request::new(
+            http::Method::DELETE,
+            "/api/v2/customers/{id_or_external_id}/payment-methods/{id}",
+        )
+        .with_path_param("id_or_external_id", id_or_external_id)
+        .with_path_param("id", id)
+        .with_options(&self.options)
+        .empty(&self.cfg)
     }
 }

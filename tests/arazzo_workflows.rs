@@ -17662,7 +17662,7 @@ async fn processing_fees_backbilled() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"name":"Card volume","unit_plural":"dollars","unit_singular":"dollar"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"name":"Card volume","unit_plural":"dollars","unit_singular":"dollar"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
@@ -18005,7 +18005,7 @@ async fn negotiated_rates() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-ent-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-ent-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
@@ -18640,7 +18640,7 @@ async fn disputed_fee_credit_note() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-invoiced-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_invoice_paid_",{"$expr":"inputs.run"}]},"name":"Invoiced volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-invoiced-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_invoice_paid_",{"$expr":"inputs.run"}]},"name":"Invoiced volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
@@ -20659,7 +20659,7 @@ async fn negotiated_rate_estimate_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-est-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-est-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
