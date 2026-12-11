@@ -6,7 +6,7 @@ async fn list() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"data":[{"archived":false,"consecutive_failures":2147483647,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":true,"event_types":["plan.published"],"headers":[{"name":"sample","sensitive":true,"set":true}],"id":"webhook_endpoint_id_39","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}],"has_more":true,"next_cursor":"sample"}"#,
+        r#"{"data":[{"archived":false,"consecutive_failures":2147483647,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":true,"event_types":["payment.reinstated"],"headers":[{"name":"sample","sensitive":true,"set":true}],"id":"webhook_endpoint_id_39","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}],"has_more":true,"next_cursor":"sample"}"#,
     );
     client.webhooks().endpoints().list(None).await.unwrap();
     assert_eq!(
@@ -20,7 +20,7 @@ async fn create() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample","secret":"sample"}"#,
+        r#"{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample","secret":"sample"}"#,
     );
     client
         .webhooks()
@@ -42,7 +42,7 @@ async fn retrieve() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}"#,
+        r#"{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}"#,
     );
     client.webhooks().endpoints().retrieve("id").await.unwrap();
     assert_eq!(
@@ -56,7 +56,7 @@ async fn update() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}"#,
+        r#"{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}"#,
     );
     client
         .webhooks()
@@ -78,7 +78,7 @@ async fn archive() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["wallet.auto_top_up_cap_reached"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}"#,
+        r#"{"archived":true,"consecutive_failures":123456789,"created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"event_types":["invoice.finalize_failed"],"headers":[{"name":"sample","sensitive":false,"set":false}],"id":"webhook_endpoint_id_1","max_in_flight":-2147483648,"needs_setup":false,"url":"sample"}"#,
     );
     client
         .webhooks()

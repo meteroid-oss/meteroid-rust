@@ -46,6 +46,7 @@ pub mod alert_triggered_event_data;
 pub mod amend_event;
 pub mod amend_subscription;
 pub mod amendment_summary;
+pub mod amounts_in;
 pub mod api_token_id;
 pub mod app_count;
 pub mod app_count_explain;
@@ -292,7 +293,7 @@ pub mod e_invoicing_status;
 pub mod early_termination;
 pub mod edition;
 pub mod electronic_address;
-pub mod end_term_early;
+pub mod end_term_early_input;
 pub mod entitlement;
 pub mod entitlement_alert_event_data;
 pub mod entitlement_check;
@@ -375,6 +376,9 @@ pub mod invoice_closed_event;
 pub mod invoice_consolidated_event;
 pub mod invoice_created_event;
 pub mod invoice_deleted_event;
+pub mod invoice_finalize_failed_event;
+pub mod invoice_finalize_failed_event_data;
+pub mod invoice_finalize_failure_reason;
 pub mod invoice_finalized_event;
 pub mod invoice_id;
 pub mod invoice_line_input;
@@ -443,6 +447,7 @@ pub mod metric_archived_event;
 pub mod metric_created_event;
 pub mod metric_fee_estimate;
 pub mod metric_list;
+pub mod metric_measure;
 pub mod metric_ref;
 pub mod metric_updated_event;
 pub mod metric_usage;
@@ -966,11 +971,11 @@ pub use self::{
     alert_period::AlertPeriod, alert_triggered_event::AlertTriggeredEvent,
     alert_triggered_event_data::AlertTriggeredEventData, amend_event::AmendEvent,
     amend_subscription::AmendSubscription, amendment_summary::AmendmentSummary,
-    api_token_id::ApiTokenId, app_count::AppCount, app_count_explain::AppCountExplain,
-    applied_coupon::AppliedCoupon, applied_coupon_id::AppliedCouponId,
-    applied_coupon_status::AppliedCouponStatus, applies_to::AppliesTo, apply_offer::ApplyOffer,
-    at_limit::AtLimit, at_zero::AtZero, attributed_to::AttributedTo,
-    attribution_preview::AttributionPreview, auto_top_up::AutoTopUp,
+    amounts_in::AmountsIn, api_token_id::ApiTokenId, app_count::AppCount,
+    app_count_explain::AppCountExplain, applied_coupon::AppliedCoupon,
+    applied_coupon_id::AppliedCouponId, applied_coupon_status::AppliedCouponStatus,
+    applies_to::AppliesTo, apply_offer::ApplyOffer, at_limit::AtLimit, at_zero::AtZero,
+    attributed_to::AttributedTo, attribution_preview::AttributionPreview, auto_top_up::AutoTopUp,
     auto_top_up_cap_reached_event_data::AutoTopUpCapReachedEventData,
     auto_top_up_consent_changed_event_data::AutoTopUpConsentChangedEventData,
     auto_top_up_failed_event_data::AutoTopUpFailedEventData, auto_top_up_input::AutoTopUpInput,
@@ -1083,11 +1088,11 @@ pub use self::{
     document_type::DocumentType, dunning_status::DunningStatus, duplicate_quote::DuplicateQuote,
     duration_input::DurationInput, duration_model::DurationModel, dynamic_model::DynamicModel,
     e_invoicing_status::EInvoicingStatus, early_termination::EarlyTermination, edition::Edition,
-    electronic_address::ElectronicAddress, end_term_early::EndTermEarly, entitlement::Entitlement,
-    entitlement_alert_event_data::EntitlementAlertEventData, entitlement_check::EntitlementCheck,
-    entitlement_effect::EntitlementEffect, entitlement_history::EntitlementHistory,
-    entitlement_id::EntitlementId, entitlement_input::EntitlementInput,
-    entitlement_level::EntitlementLevel,
+    electronic_address::ElectronicAddress, end_term_early_input::EndTermEarlyInput,
+    entitlement::Entitlement, entitlement_alert_event_data::EntitlementAlertEventData,
+    entitlement_check::EntitlementCheck, entitlement_effect::EntitlementEffect,
+    entitlement_history::EntitlementHistory, entitlement_id::EntitlementId,
+    entitlement_input::EntitlementInput, entitlement_level::EntitlementLevel,
     entitlement_limit_reached_event::EntitlementLimitReachedEvent,
     entitlement_override_ended_event::EntitlementOverrideEndedEvent,
     entitlement_override_ending_soon_event::EntitlementOverrideEndingSoonEvent,
@@ -1121,6 +1126,9 @@ pub use self::{
     invoice::Invoice, invoice_accounting_pdf_generated_event::InvoiceAccountingPdfGeneratedEvent,
     invoice_closed_event::InvoiceClosedEvent, invoice_consolidated_event::InvoiceConsolidatedEvent,
     invoice_created_event::InvoiceCreatedEvent, invoice_deleted_event::InvoiceDeletedEvent,
+    invoice_finalize_failed_event::InvoiceFinalizeFailedEvent,
+    invoice_finalize_failed_event_data::InvoiceFinalizeFailedEventData,
+    invoice_finalize_failure_reason::InvoiceFinalizeFailureReason,
     invoice_finalized_event::InvoiceFinalizedEvent, invoice_id::InvoiceId,
     invoice_line_input::InvoiceLineInput, invoice_list::InvoiceList,
     invoice_paid_event::InvoicePaidEvent, invoice_payment::InvoicePayment,
@@ -1148,12 +1156,13 @@ pub use self::{
     me_license::MeLicense, me_organization::MeOrganization, me_tenant::MeTenant,
     metered_quantity::MeteredQuantity, metric::Metric, metric_archived_event::MetricArchivedEvent,
     metric_created_event::MetricCreatedEvent, metric_fee_estimate::MetricFeeEstimate,
-    metric_list::MetricList, metric_ref::MetricRef, metric_updated_event::MetricUpdatedEvent,
-    metric_usage::MetricUsage, minimum::Minimum, minimum_of_the_plan::MinimumOfThePlan,
-    money::Money, months_duration::MonthsDuration, named_offer::NamedOffer, named_ref::NamedRef,
-    never_reset::NeverReset, new_invoice_status::NewInvoiceStatus,
-    next_invoice_change::NextInvoiceChange, no_minimum::NoMinimum, no_offer::NoOffer,
-    no_trial::NoTrial, notice_waiver_input::NoticeWaiverInput, notify_customer::NotifyCustomer,
+    metric_list::MetricList, metric_measure::MetricMeasure, metric_ref::MetricRef,
+    metric_updated_event::MetricUpdatedEvent, metric_usage::MetricUsage, minimum::Minimum,
+    minimum_of_the_plan::MinimumOfThePlan, money::Money, months_duration::MonthsDuration,
+    named_offer::NamedOffer, named_ref::NamedRef, never_reset::NeverReset,
+    new_invoice_status::NewInvoiceStatus, next_invoice_change::NextInvoiceChange,
+    no_minimum::NoMinimum, no_offer::NoOffer, no_trial::NoTrial,
+    notice_waiver_input::NoticeWaiverInput, notify_customer::NotifyCustomer,
     number_value::NumberValue, o_auth_app::OAuthApp, o_auth_app_id::OAuthAppId,
     o_auth_app_list::OAuthAppList, o_auth_app_secret::OAuthAppSecret, off_value::OffValue,
     offer::Offer, offer_add_on_grant::OfferAddOnGrant,

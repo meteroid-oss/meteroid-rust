@@ -1,17 +1,10 @@
 // this file is @generated
-use super::{end_term_early::EndTermEarly, when::When};
+use super::when::When;
 
 /// A cancellation of the subscription.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CancelSubscription {
-    /// Ends the contract term early: a cancellation dated before the first day its term lets
-    /// the subscription end, which a lock-in (`at_term_end`) refuses without it (`409`).
-    /// Recorded with its reason on the subscription's activity. Refused when the term lets the
-    /// subscription end then (`422`).
-    pub end_term_early: Option<Option<EndTermEarly>>,
-
-    /// Why it is cancelled, kept with the cancellation; blank reads as none (`end_term_early`'s
-    /// reason then).
+    /// Why it is cancelled, kept with the cancellation; blank reads as none.
     pub reason: Option<Option<String>>,
 
     /// Required: `immediate`, `period_end` or `date` (today or later, not after the
@@ -27,25 +20,10 @@ impl CancelSubscription {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            end_term_early: None,
             reason: None,
             when: None,
             extra: serde_json::Map::new(),
         }
-    }
-
-    /// Sets `end_term_early`.
-    #[must_use]
-    pub fn end_term_early(mut self, end_term_early: impl Into<EndTermEarly>) -> Self {
-        self.end_term_early = Some(Some(end_term_early.into()));
-        self
-    }
-
-    /// Sends `end_term_early` as `null`, clearing it.
-    #[must_use]
-    pub fn clear_end_term_early(mut self) -> Self {
-        self.end_term_early = Some(None);
-        self
     }
 
     /// Sets `reason`.
@@ -80,14 +58,12 @@ impl CancelSubscription {
 impl crate::models::codec::Decode for CancelSubscription {
     fn decode(object: crate::models::codec::Object) -> Result<Self, serde_json::Error> {
         let mut fields = crate::models::codec::Fields::new(object);
-        let field_0 = fields.nullable("end_term_early")?;
-        let field_1 = fields.nullable("reason")?;
-        let field_2 = fields.nullable("when")?;
+        let field_0 = fields.nullable("reason")?;
+        let field_1 = fields.nullable("when")?;
         let rest = fields.rest()?;
         Ok(Self {
-            end_term_early: field_0,
-            reason: field_1,
-            when: field_2,
+            reason: field_0,
+            when: field_1,
             extra: rest,
         })
     }
@@ -98,7 +74,6 @@ impl crate::models::codec::Encode for CancelSubscription {
         &self,
         out: &mut dyn crate::models::codec::Out,
     ) -> Result<(), crate::models::codec::Stop> {
-        crate::models::codec::put_some(out, "end_term_early", &self.end_term_early)?;
         crate::models::codec::put_some(out, "reason", &self.reason)?;
         crate::models::codec::put_some(out, "when", &self.when)?;
         crate::models::codec::flatten(out, &self.extra)

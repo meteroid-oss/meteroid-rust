@@ -1,7 +1,7 @@
 // this file is @generated
 use super::{
-    aggregation::Aggregation, attributed_to::AttributedTo, filter::Filter,
-    unit_conversion::UnitConversion,
+    aggregation::Aggregation, amounts_in::AmountsIn, attributed_to::AttributedTo, filter::Filter,
+    metric_measure::MetricMeasure, unit_conversion::UnitConversion,
 };
 
 /// A metric to create.
@@ -13,6 +13,10 @@ pub struct CreateMetric {
     /// The event property aggregated; required but for a count.
     pub aggregation_key: Option<Option<String>>,
 
+    /// For a metric of money only: `whole_units` when left out. A metric of money takes no
+    /// `unit_conversion`.
+    pub amounts_in: Option<Option<AmountsIn>>,
+
     /// The customer's own subscriptions when left out.
     pub attributed_to: Option<Option<AttributedTo>>,
 
@@ -22,10 +26,6 @@ pub struct CreateMetric {
 
     /// Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out.
     pub code: Option<Option<String>>,
-
-    /// Its usage is an amount of money in the subscription's currency: in whole units, or in
-    /// cents with a unit conversion factor of 100. Required to bill it as a percentage.
-    pub counts_money: Option<bool>,
 
     pub description: Option<Option<String>>,
 
@@ -42,6 +42,9 @@ pub struct CreateMetric {
     /// The event property whose values are billed as lines of their own, each priced alone.
     /// Immutable.
     pub group_by: Option<Option<String>>,
+
+    /// `quantity` when left out.
+    pub measures: Option<Option<MetricMeasure>>,
 
     pub name: String,
 
@@ -68,15 +71,16 @@ impl CreateMetric {
         Self {
             aggregation: aggregation.into(),
             aggregation_key: None,
+            amounts_in: None,
             attributed_to: None,
             breakdown_by: None,
             code: None,
-            counts_money: None,
             description: None,
             event_code: None,
             family: None,
             filters: None,
             group_by: None,
+            measures: None,
             name: name.into(),
             product: None,
             unit_conversion: None,
@@ -97,6 +101,20 @@ impl CreateMetric {
     #[must_use]
     pub fn clear_aggregation_key(mut self) -> Self {
         self.aggregation_key = Some(None);
+        self
+    }
+
+    /// Sets `amounts_in`.
+    #[must_use]
+    pub fn amounts_in(mut self, amounts_in: impl Into<AmountsIn>) -> Self {
+        self.amounts_in = Some(Some(amounts_in.into()));
+        self
+    }
+
+    /// Sends `amounts_in` as `null`, clearing it.
+    #[must_use]
+    pub fn clear_amounts_in(mut self) -> Self {
+        self.amounts_in = Some(None);
         self
     }
 
@@ -139,13 +157,6 @@ impl CreateMetric {
     #[must_use]
     pub fn clear_code(mut self) -> Self {
         self.code = Some(None);
-        self
-    }
-
-    /// Sets `counts_money`.
-    #[must_use]
-    pub fn counts_money(mut self, counts_money: impl Into<bool>) -> Self {
-        self.counts_money = Some(counts_money.into());
         self
     }
 
@@ -212,6 +223,20 @@ impl CreateMetric {
         self
     }
 
+    /// Sets `measures`.
+    #[must_use]
+    pub fn measures(mut self, measures: impl Into<MetricMeasure>) -> Self {
+        self.measures = Some(Some(measures.into()));
+        self
+    }
+
+    /// Sends `measures` as `null`, clearing it.
+    #[must_use]
+    pub fn clear_measures(mut self) -> Self {
+        self.measures = Some(None);
+        self
+    }
+
     /// Sets `product`.
     #[must_use]
     pub fn product(mut self, product: impl Into<String>) -> Self {
@@ -274,38 +299,40 @@ impl crate::models::codec::Decode for CreateMetric {
         let mut fields = crate::models::codec::Fields::new(object);
         let field_0 = fields.required("aggregation")?;
         let field_1 = fields.nullable("aggregation_key")?;
-        let field_2 = fields.nullable("attributed_to")?;
-        let field_3 = fields.nullable("breakdown_by")?;
-        let field_4 = fields.nullable("code")?;
-        let field_5 = fields.optional("counts_money")?;
+        let field_2 = fields.nullable("amounts_in")?;
+        let field_3 = fields.nullable("attributed_to")?;
+        let field_4 = fields.nullable("breakdown_by")?;
+        let field_5 = fields.nullable("code")?;
         let field_6 = fields.nullable("description")?;
         let field_7 = fields.nullable("event_code")?;
         let field_8 = fields.nullable("family")?;
         let field_9 = fields.optional("filters")?;
         let field_10 = fields.nullable("group_by")?;
-        let field_11 = fields.required("name")?;
-        let field_12 = fields.nullable("product")?;
-        let field_13 = fields.nullable("unit_conversion")?;
-        let field_14 = fields.nullable("unit_plural")?;
-        let field_15 = fields.nullable("unit_singular")?;
+        let field_11 = fields.nullable("measures")?;
+        let field_12 = fields.required("name")?;
+        let field_13 = fields.nullable("product")?;
+        let field_14 = fields.nullable("unit_conversion")?;
+        let field_15 = fields.nullable("unit_plural")?;
+        let field_16 = fields.nullable("unit_singular")?;
         let rest = fields.rest()?;
         Ok(Self {
             aggregation: field_0,
             aggregation_key: field_1,
-            attributed_to: field_2,
-            breakdown_by: field_3,
-            code: field_4,
-            counts_money: field_5,
+            amounts_in: field_2,
+            attributed_to: field_3,
+            breakdown_by: field_4,
+            code: field_5,
             description: field_6,
             event_code: field_7,
             family: field_8,
             filters: field_9,
             group_by: field_10,
-            name: field_11,
-            product: field_12,
-            unit_conversion: field_13,
-            unit_plural: field_14,
-            unit_singular: field_15,
+            measures: field_11,
+            name: field_12,
+            product: field_13,
+            unit_conversion: field_14,
+            unit_plural: field_15,
+            unit_singular: field_16,
             extra: rest,
         })
     }
@@ -318,15 +345,16 @@ impl crate::models::codec::Encode for CreateMetric {
     ) -> Result<(), crate::models::codec::Stop> {
         out.put("aggregation", &self.aggregation)?;
         crate::models::codec::put_some(out, "aggregation_key", &self.aggregation_key)?;
+        crate::models::codec::put_some(out, "amounts_in", &self.amounts_in)?;
         crate::models::codec::put_some(out, "attributed_to", &self.attributed_to)?;
         crate::models::codec::put_some(out, "breakdown_by", &self.breakdown_by)?;
         crate::models::codec::put_some(out, "code", &self.code)?;
-        crate::models::codec::put_some(out, "counts_money", &self.counts_money)?;
         crate::models::codec::put_some(out, "description", &self.description)?;
         crate::models::codec::put_some(out, "event_code", &self.event_code)?;
         crate::models::codec::put_some(out, "family", &self.family)?;
         crate::models::codec::put_some(out, "filters", &self.filters)?;
         crate::models::codec::put_some(out, "group_by", &self.group_by)?;
+        crate::models::codec::put_some(out, "measures", &self.measures)?;
         out.put("name", &self.name)?;
         crate::models::codec::put_some(out, "product", &self.product)?;
         crate::models::codec::put_some(out, "unit_conversion", &self.unit_conversion)?;

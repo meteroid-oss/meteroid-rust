@@ -71,6 +71,10 @@ pub struct DocumentLine {
     /// `quantity`. Absent as `quantity` is.
     pub unit_price: Option<rust_decimal::Decimal>,
 
+    /// `unit_price` is a rate of `quantity`, an amount of money: `0.029` bills 2.9% of it.
+    /// Present on such a line only.
+    pub unit_price_is_rate: Option<bool>,
+
     /// Properties this version of the SDK does not know, sent back as received.
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -112,6 +116,7 @@ impl DocumentLine {
             taxable_amount,
             total,
             unit_price: None,
+            unit_price_is_rate: None,
             extra: serde_json::Map::new(),
         }
     }
@@ -140,6 +145,7 @@ impl crate::models::codec::Decode for DocumentLine {
         let field_17 = fields.required("taxable_amount")?;
         let field_18 = fields.required("total")?;
         let field_19 = fields.optional("unit_price")?;
+        let field_20 = fields.optional("unit_price_is_rate")?;
         let rest = fields.rest()?;
         Ok(Self {
             amount: field_0,
@@ -162,6 +168,7 @@ impl crate::models::codec::Decode for DocumentLine {
             taxable_amount: field_17,
             total: field_18,
             unit_price: field_19,
+            unit_price_is_rate: field_20,
             extra: rest,
         })
     }
@@ -192,6 +199,7 @@ impl crate::models::codec::Encode for DocumentLine {
         out.put("taxable_amount", &self.taxable_amount)?;
         out.put("total", &self.total)?;
         crate::models::codec::put_some(out, "unit_price", &self.unit_price)?;
+        crate::models::codec::put_some(out, "unit_price_is_rate", &self.unit_price_is_rate)?;
         crate::models::codec::flatten(out, &self.extra)
     }
 }

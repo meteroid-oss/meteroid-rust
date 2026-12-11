@@ -79,6 +79,7 @@ mod spend_limits;
 mod subscriptions;
 mod subscriptions_amendments;
 mod subscriptions_coupons;
+mod subscriptions_end_term_early;
 mod subscriptions_levels;
 mod subscriptions_phases;
 mod subscriptions_plan_change;
@@ -246,6 +247,9 @@ pub use self::{
     subscriptions_amendments::{SubscriptionsAmendments, SubscriptionsAmendmentsCreateOptions},
     subscriptions_coupons::{
         SubscriptionsCoupons, SubscriptionsCouponsEndOptions, SubscriptionsCouponsRedeemOptions,
+    },
+    subscriptions_end_term_early::{
+        SubscriptionsEndTermEarly, SubscriptionsEndTermEarlyCreateOptions,
     },
     subscriptions_levels::{SubscriptionsLevels, SubscriptionsLevelsUpdateOptions},
     subscriptions_phases::{

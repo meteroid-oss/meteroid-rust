@@ -51,7 +51,7 @@ pub struct CreateCustomer {
     pub shipping_address: Option<Option<ShippingAddress>>,
 
     /// On creation only: subscribes the customer to a product family's sign-up plan, both
-    /// written or neither. Needs the portal self-service feature, and a restricted key the
+    /// written or neither, where sign-up plans are available. A restricted key needs the
     /// subscriptions write permission as well.
     pub signup: Option<Option<SignupInput>>,
 
