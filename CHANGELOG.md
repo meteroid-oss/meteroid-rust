@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/meteroid-oss/meteroid-rust/compare/v2.2.0...v2.3.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#52](https://github.com/meteroid-oss/meteroid-rust/issues/52)) ([d8fec99](https://github.com/meteroid-oss/meteroid-rust/commit/d8fec998c3f4028ca6af53d8ff5ca522a7fe1071))
+
 ## [2.2.0](https://github.com/meteroid-oss/meteroid-rust/compare/v2.1.0...v2.2.0) (2026-12-11)
 
 
