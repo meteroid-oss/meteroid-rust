@@ -8185,7 +8185,23 @@ async fn llm_usage_drawn_from_credit() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-usage-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-u4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":4}]],"text":"$response.body#/accepted == 4"}]"#,
@@ -8242,22 +8258,6 @@ async fn llm_usage_drawn_from_credit() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("usage", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["llm-usage-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-usage-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -8555,7 +8555,23 @@ async fn llm_credit_runs_out() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-zero-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-zero-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_zero_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-z4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -8612,22 +8628,6 @@ async fn llm_credit_runs_out() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("usage", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["llm-zero-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-zero-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-zero-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -8951,7 +8951,23 @@ async fn llm_account_closed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-close-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-close-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_close_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-c4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -9008,22 +9024,6 @@ async fn llm_account_closed() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("usage", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["llm-close-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-close-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-close-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -9443,7 +9443,23 @@ async fn llm_enterprise_rate_card() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"charges":{"override":[{"charge":{"$concat":["llm-ent-api-",{"$expr":"inputs.run"}]},"price":{"multiplier":"0.8","overrides":[{"key":["atlas-small","output"],"unit_price":"10"}],"rate_card":{"$concat":["llm-models-",{"$expr":"inputs.run"}]},"type":"rate_card"}}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-ent-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-ent-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/charges/0/prices/0/model/multiplier","subject":"body","value":"0.8"}]],"text":"$response.body#/charges/0/prices/0/model/multiplier == \"0.8\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_ent_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-e4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -9500,22 +9516,6 @@ async fn llm_enterprise_rate_card() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("usage", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"charges":{"override":[{"charge":{"$concat":["llm-ent-api-",{"$expr":"inputs.run"}]},"price":{"multiplier":"0.8","overrides":[{"key":["atlas-small","output"],"unit_price":"10"}],"rate_card":{"$concat":["llm-models-",{"$expr":"inputs.run"}]},"type":"rate_card"}}]},"customer":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["llm-ent-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-ent-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-ent-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/charges/0/prices/0/model/multiplier","subject":"body","value":"0.8"}]],"text":"$response.body#/charges/0/prices/0/model/multiplier == \"0.8\""}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -9775,7 +9775,27 @@ async fn llm_team_included_credits() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-team-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-team-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":10000}]],"text":"$response.body#/mrr/amount == 10000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_team_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-t4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -9835,26 +9855,6 @@ async fn llm_team_included_credits() {
             }
         }
     };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["llm-team-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-team-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-team-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":10000}]],"text":"$response.body#/mrr/amount == 10000"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
-            }
-        }
-    };
-    ctx.insert(
-        "steps.subscribe.outputs.id".into(),
-        wf_pointer(&response.1, "/id"),
-    );
     let response = {
         let mut attempt = 0;
         loop {
@@ -10215,7 +10215,23 @@ async fn llm_spend_limit_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-cap-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-cap-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s1-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-large","tokens":100000}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s2-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-large","tokens":20000}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s3-",{"$expr":"inputs.run"}]},"properties":{"direction":"input","model":"atlas-small","tokens":500000}},{"code":{"$concat":["llm_cap_completion_",{"$expr":"inputs.run"}]},"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["llm-s4-",{"$expr":"inputs.run"}]},"properties":{"direction":"output","model":"atlas-small","tokens":100000}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -10272,22 +10288,6 @@ async fn llm_spend_limit_licensed() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("usage", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["llm-cap-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["llm-cap-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["llm-cap-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -10999,7 +10999,27 @@ async fn dwh_capacity_drawdown() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false,"net_terms":30,"purchase_order":{"$concat":["PO-",{"$expr":"inputs.run"}]}},"option":"annual","plan":{"$concat":["dwh-capacity-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["dwh-cap-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/plan/option","subject":"body","value":"annual"}]],"text":"$response.body#/plan/option == \"annual\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":20833}]],"text":"$response.body#/mrr/amount == 20833"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"}},{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"}},{"code":{"$concat":["dwh_cap_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-cap3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -11059,26 +11079,6 @@ async fn dwh_capacity_drawdown() {
             }
         }
     };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["dwh-cap-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false,"net_terms":30,"purchase_order":{"$concat":["PO-",{"$expr":"inputs.run"}]}},"option":"annual","plan":{"$concat":["dwh-capacity-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["dwh-cap-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/plan/option","subject":"body","value":"annual"}]],"text":"$response.body#/plan/option == \"annual\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":20833}]],"text":"$response.body#/mrr/amount == 20833"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
-            }
-        }
-    };
-    ctx.insert(
-        "steps.subscribe.outputs.id".into(),
-        wf_pointer(&response.1, "/id"),
-    );
     let response = {
         let mut attempt = 0;
         loop {
@@ -11520,7 +11520,27 @@ async fn dwh_capacity_overage() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov1-",{"$expr":"inputs.run"}]},"properties":{"hours":125,"size":"l","warehouse":"backfill"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov2-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov3-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov4-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["dwh-over-capacity-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["dwh-over-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.subscribe.outputs.id".into(),
+        wf_pointer(&response.1, "/id"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov1-",{"$expr":"inputs.run"}]},"properties":{"hours":125,"size":"l","warehouse":"backfill"}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov2-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov3-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"}},{"code":{"$concat":["dwh_over_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-ov4-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -11580,26 +11600,6 @@ async fn dwh_capacity_overage() {
             }
         }
     };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["dwh-over-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["dwh-over-capacity-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["dwh-over-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
-            }
-        }
-    };
-    ctx.insert(
-        "steps.subscribe.outputs.id".into(),
-        wf_pointer(&response.1, "/id"),
-    );
     let response = {
         let mut attempt = 0;
         loop {
@@ -12121,7 +12121,23 @@ async fn dwh_prepaid_credits_at_contract_price() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["dwh-pre-on-demand-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["dwh-pre-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"}},{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"}},{"code":{"$concat":["dwh_pre_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-pre3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -12178,22 +12194,6 @@ async fn dwh_prepaid_credits_at_contract_price() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("usage", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["dwh-pre-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["dwh-pre-on-demand-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["dwh-pre-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -12542,7 +12542,23 @@ async fn dwh_upgrade_to_capacity() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}},{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:01Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["dwh-up-on-demand-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["dwh-up-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up1-",{"$expr":"inputs.run"}]},"properties":{"hours":10,"size":"xs","warehouse":"etl"}},{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up2-",{"$expr":"inputs.run"}]},"properties":{"hours":5,"size":"m","warehouse":"bi"}},{"code":{"$concat":["dwh_up_query_",{"$expr":"inputs.run"}]},"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["dwh-up3-",{"$expr":"inputs.run"}]},"properties":{"hours":2.5,"size":"l","warehouse":"ml"}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -12599,22 +12615,6 @@ async fn dwh_upgrade_to_capacity() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("usage", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["dwh-up-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["dwh-up-on-demand-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["dwh-up-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -15975,15 +15975,31 @@ async fn obs_host_pricing() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-1-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":8},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:05:00Z"]}},{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-2-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":12},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:10:00Z"]}},{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-3-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":10},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:15:00Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-1-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":8}},{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-2-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":12}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":3}]],"text":"$response.body#/accepted == 3"}]"#,
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":2}]],"text":"$response.body#/accepted == 2"}]"#,
                 &ctx,
             );
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("ingest", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["obs_hp_hosts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-hp-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-hp-3-",{"$expr":"inputs.run"}]},"properties":{"env":"prod","hosts":10}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":1}]],"text":"$response.body#/accepted == 1"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("ingest-last", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -17278,6 +17294,10 @@ async fn obs_event_corrections() {
         "inputs.today".into(),
         wf_input("METEROID_TEST_INPUT_TODAY", true),
     );
+    ctx.insert(
+        "inputs.tomorrow".into(),
+        wf_input("METEROID_TEST_INPUT_TOMORROW", true),
+    );
     let response = {
         let mut attempt = 0;
         loop {
@@ -17396,7 +17416,7 @@ async fn obs_event_corrections() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-1-",{"$expr":"inputs.run"}]},"properties":{"gb":300,"service":"api"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:01:00Z"]}},{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-2-",{"$expr":"inputs.run"}]},"properties":{"gb":200,"service":"web"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:02:00Z"]}},{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-3-",{"$expr":"inputs.run"}]},"properties":{"gb":500,"service":"worker"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:03:00Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-1-",{"$expr":"inputs.run"}]},"properties":{"gb":300,"service":"api"}},{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-2-",{"$expr":"inputs.run"}]},"properties":{"gb":200,"service":"web"}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -17405,6 +17425,22 @@ async fn obs_event_corrections() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("ingest", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["obs_ec_logs_",{"$expr":"inputs.run"}]},"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["obs-ec-3-",{"$expr":"inputs.run"}]},"properties":{"gb":500,"service":"worker"}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("ingest-worker", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -17477,7 +17513,61 @@ async fn obs_event_corrections() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().amend(&wf_typed::<String>(wf_resolve(r#"{"$concat":["obs-ec-3-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::AmendEvent>(wf_resolve(r#"{"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"properties":{"gb":50,"service":"worker"},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:03:00Z"]}}"#, &ctx), false), meteroid_rs::api::EventsAmendOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["obs-ec-amend-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client
+                .usage()
+                .events()
+                .list_for_customer(
+                    &wf_typed::<String>(
+                        wf_resolve(r#"{"$concat":["obs-ec-",{"$expr":"inputs.run"}]}"#, &ctx),
+                        true,
+                    ),
+                    meteroid_rs::api::UsageEventsListForCustomerOptions::new(
+                        wf_field(
+                            |o: &meteroid_rs::api::UsageEventsListForCustomerOptions| &o.metric,
+                            wf_resolve(
+                                r#"{"$concat":["obs-ec-logs-",{"$expr":"inputs.run"}]}"#,
+                                &ctx,
+                            ),
+                            true,
+                        ),
+                        wf_field(
+                            |o: &meteroid_rs::api::UsageEventsListForCustomerOptions| &o.from,
+                            wf_resolve(r#"{"$expr":"inputs.today"}"#, &ctx),
+                            true,
+                        ),
+                        wf_field(
+                            |o: &meteroid_rs::api::UsageEventsListForCustomerOptions| &o.to,
+                            wf_resolve(r#"{"$expr":"inputs.tomorrow"}"#, &ctx),
+                            true,
+                        ),
+                    ),
+                )
+                .with_response()
+                .await
+                .map(|r| {
+                    let (status, headers, page) = r.into_parts();
+                    (status.as_u16(), headers, Some(page.into_inner()))
+                });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/properties/service","subject":"body","value":"worker"}]],"text":"$response.body#/data/2/properties/service == \"worker\""}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("worker-batch", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    ctx.insert(
+        "steps.worker-batch.outputs.timestamp".into(),
+        wf_pointer(&response.1, "/data/2/timestamp"),
+    );
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().amend(&wf_typed::<String>(wf_resolve(r#"{"$concat":["obs-ec-3-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::AmendEvent>(wf_resolve(r#"{"customer":{"$concat":["obs-ec-",{"$expr":"inputs.run"}]},"properties":{"gb":50,"service":"worker"},"timestamp":{"$expr":"steps.worker-batch.outputs.timestamp"}}"#, &ctx), false), meteroid_rs::api::EventsAmendOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["obs-ec-amend-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}]"#,
@@ -17662,7 +17752,7 @@ async fn processing_fees_backbilled() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"name":"Card volume","unit_plural":"dollars","unit_singular":"dollar"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"measures":"money","name":"Card volume","unit_plural":"dollars","unit_singular":"dollar"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
@@ -17973,7 +18063,7 @@ async fn processing_fees_backbilled() {
                 });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":2}]],"text":"$response.body#/lines/length == 2"},{"any":[[{"op":"==","pointer":"/subtotal","subject":"body","value":1250}]],"text":"$response.body#/subtotal == 1250"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/lines/0/name","subject":"body","value":"Card processing"}]],"text":"$response.body#/lines/0/name == \"Card processing\""},{"any":[[{"op":"==","pointer":"/lines/0/billing","subject":"body","value":"usage"}]],"text":"$response.body#/lines/0/billing == \"usage\""},{"any":[[{"op":"==","pointer":"/lines/0/quantity","subject":"body","value":"400"}]],"text":"$response.body#/lines/0/quantity == \"400\""},{"any":[[{"op":"==","pointer":"/lines/0/unit_price","subject":"body","value":"0.029"}]],"text":"$response.body#/lines/0/unit_price == \"0.029\""},{"any":[[{"op":"==","pointer":"/lines/0/amount","subject":"body","value":1160}]],"text":"$response.body#/lines/0/amount == 1160"},{"any":[[{"op":"==","pointer":"/lines/1/name","subject":"body","value":"Transaction fee"}]],"text":"$response.body#/lines/1/name == \"Transaction fee\""},{"any":[[{"op":"==","pointer":"/lines/1/quantity","subject":"body","value":"3"}]],"text":"$response.body#/lines/1/quantity == \"3\""},{"any":[[{"op":"==","pointer":"/lines/1/unit_price","subject":"body","value":"0.3"}]],"text":"$response.body#/lines/1/unit_price == \"0.3\""},{"any":[[{"op":"==","pointer":"/lines/1/amount","subject":"body","value":90}]],"text":"$response.body#/lines/1/amount == 90"}]"#,
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":2}]],"text":"$response.body#/lines/length == 2"},{"any":[[{"op":"==","pointer":"/subtotal","subject":"body","value":1250}]],"text":"$response.body#/subtotal == 1250"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/lines/0/name","subject":"body","value":"Card processing"}]],"text":"$response.body#/lines/0/name == \"Card processing\""},{"any":[[{"op":"==","pointer":"/lines/0/billing","subject":"body","value":"usage"}]],"text":"$response.body#/lines/0/billing == \"usage\""},{"any":[[{"op":"==","pointer":"/lines/0/quantity","subject":"body","value":"400"}]],"text":"$response.body#/lines/0/quantity == \"400\""},{"any":[[{"op":"==","pointer":"/lines/0/unit_price","subject":"body","value":"0.029"}]],"text":"$response.body#/lines/0/unit_price == \"0.029\""},{"any":[[{"op":"==","pointer":"/lines/0/unit_price_is_rate","subject":"body","value":true}]],"text":"$response.body#/lines/0/unit_price_is_rate == true"},{"any":[[{"op":"==","pointer":"/lines/0/amount","subject":"body","value":1160}]],"text":"$response.body#/lines/0/amount == 1160"},{"any":[[{"op":"==","pointer":"/lines/1/name","subject":"body","value":"Transaction fee"}]],"text":"$response.body#/lines/1/name == \"Transaction fee\""},{"any":[[{"op":"==","pointer":"/lines/1/quantity","subject":"body","value":"3"}]],"text":"$response.body#/lines/1/quantity == \"3\""},{"any":[[{"op":"==","pointer":"/lines/1/unit_price","subject":"body","value":"0.3"}]],"text":"$response.body#/lines/1/unit_price == \"0.3\""},{"any":[[{"op":"==","pointer":"/lines/1/amount","subject":"body","value":90}]],"text":"$response.body#/lines/1/amount == 90"}]"#,
                 &ctx,
             );
             match wf_failure(&response, &criteria) {
@@ -18005,7 +18095,7 @@ async fn negotiated_rates() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-ent-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","amounts_in":"minor_units","code":{"$concat":["pay-ent-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"measures":"money","name":"Card volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
@@ -18135,7 +18225,7 @@ async fn negotiated_rates() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"allow_backfilling":true,"events":[{"code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-ent-1-",{"$expr":"inputs.run"}]},"properties":{"amount":4000},"timestamp":{"$concat":[{"$expr":"inputs.months_ago_2"},"T09:00:00Z"]}},{"code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-ent-2-",{"$expr":"inputs.run"}]},"properties":{"amount":6000},"timestamp":{"$concat":[{"$expr":"inputs.months_ago_2"},"T15:00:00Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"allow_backfilling":true,"events":[{"code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-ent-1-",{"$expr":"inputs.run"}]},"properties":{"amount":400000},"timestamp":{"$concat":[{"$expr":"inputs.months_ago_2"},"T09:00:00Z"]}},{"code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-ent-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-ent-2-",{"$expr":"inputs.run"}]},"properties":{"amount":600000},"timestamp":{"$concat":[{"$expr":"inputs.months_ago_2"},"T15:00:00Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/accepted","subject":"body","value":2}]],"text":"$response.body#/accepted == 2"}]"#,
@@ -18186,7 +18276,7 @@ async fn negotiated_rates() {
                 });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"10000"}]],"text":"$response.body#/metrics/0/quantity == \"10000\""}]"#,
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"1000000"}]],"text":"$response.body#/metrics/0/quantity == \"1000000\""}]"#,
                 &ctx,
             );
             match wf_failure(&response, &criteria) {
@@ -18487,6 +18577,22 @@ async fn volume_tiers() {
         let mut attempt = 0;
         loop {
             attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["pay-scale-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
             let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["pay_scale_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-scale-1-",{"$expr":"inputs.run"}]},"properties":{"amount":6000}},{"code":{"$concat":["pay_scale_charge_",{"$expr":"inputs.run"}]},"customer":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["pay-scale-2-",{"$expr":"inputs.run"}]},"properties":{"amount":"7000.40"}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
@@ -18544,22 +18650,6 @@ async fn volume_tiers() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("volume-metered", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["pay-scale-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["pay-scale-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -18640,7 +18730,7 @@ async fn disputed_fee_credit_note() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-invoiced-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_invoice_paid_",{"$expr":"inputs.run"}]},"name":"Invoiced volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-invoiced-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_invoice_paid_",{"$expr":"inputs.run"}]},"measures":"money","name":"Invoiced volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
@@ -20659,7 +20749,7 @@ async fn negotiated_rate_estimate_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-est-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.metrics().create(wf_typed::<meteroid_rs::models::CreateMetric>(wf_resolve(r#"{"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-est-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"measures":"money","name":"Card volume"}"#, &ctx), false), meteroid_rs::api::MetricsCreateOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}]"#,
@@ -23255,7 +23345,7 @@ async fn usage_events_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["comm_ev_sms_",{"$expr":"inputs.run"}]},"customer":{"$concat":["comm-ev-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["comm-ev-us-",{"$expr":"inputs.run"}]},"properties":{"country":"US","segments":1000},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:00:00Z"]}},{"code":{"$concat":["comm_ev_sms_",{"$expr":"inputs.run"}]},"customer":{"$concat":["comm-ev-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["comm-ev-mx-",{"$expr":"inputs.run"}]},"properties":{"country":"MX","segments":20},"timestamp":{"$concat":[{"$expr":"inputs.today"},"T00:30:00Z"]}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["comm_ev_sms_",{"$expr":"inputs.run"}]},"customer":{"$concat":["comm-ev-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["comm-ev-us-",{"$expr":"inputs.run"}]},"properties":{"country":"US","segments":1000}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
@@ -23264,6 +23354,22 @@ async fn usage_events_licensed() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("traffic", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["comm_ev_sms_",{"$expr":"inputs.run"}]},"customer":{"$concat":["comm-ev-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["comm-ev-mx-",{"$expr":"inputs.run"}]},"properties":{"country":"MX","segments":20}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("traffic-later", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -24218,6 +24324,22 @@ async fn contact_overage() {
         let mut attempt = 0;
         loop {
             attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"levels":{"email_contacts":"2500"},"plan":{"$concat":["em-ov-standard-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["em-over-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":6000}]],"text":"$response.body#/mrr/amount == 6000"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
             let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["em_ov_contacts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-over-1-",{"$expr":"inputs.run"}]},"properties":{"count":2400}},{"code":{"$concat":["em_ov_contacts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-over-2-",{"$expr":"inputs.run"}]},"properties":{"count":2800}},{"code":{"$concat":["em_ov_contacts_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-over-3-",{"$expr":"inputs.run"}]},"properties":{"count":2650}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
@@ -24275,22 +24397,6 @@ async fn contact_overage() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("usage", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["em-over-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"levels":{"email_contacts":"2500"},"plan":{"$concat":["em-ov-standard-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["em-over-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":6000}]],"text":"$response.body#/mrr/amount == 6000"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -25168,6 +25274,22 @@ async fn pay_as_you_go_sends() {
         let mut attempt = 0;
         loop {
             attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["em-occasional-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["em-occasional-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["em-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["em-occ-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
             let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["em_pg_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-occasional-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-occ-1-",{"$expr":"inputs.run"}]},"properties":{"recipients":8000}},{"code":{"$concat":["em_pg_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-occasional-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-occ-2-",{"$expr":"inputs.run"}]},"properties":{"recipients":4300}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
@@ -25228,22 +25350,6 @@ async fn pay_as_you_go_sends() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("usage", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["em-occasional-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["em-occasional-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["em-payg-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["em-occ-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -25395,6 +25501,22 @@ async fn send_cost_estimate_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
+            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["em-planner-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["em-planner-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["em-est-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["em-plan-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let response = wf_sdk_result(result);
+            let criteria = wf_resolve(
+                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]"#,
+                &ctx,
+            );
+            match wf_failure(&response, &criteria) {
+                None => break response,
+                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
+            }
+        }
+    };
+    let response = {
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
             let result = client.events().ingest(wf_typed::<meteroid_rs::models::IngestEvents>(wf_resolve(r#"{"events":[{"code":{"$concat":["em_es_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-planner-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-plan-1-",{"$expr":"inputs.run"}]},"properties":{"recipients":8000}},{"code":{"$concat":["em_es_campaign_sent_",{"$expr":"inputs.run"}]},"customer":{"$concat":["em-planner-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["em-plan-2-",{"$expr":"inputs.run"}]},"properties":{"recipients":4300}}]}"#, &ctx), false), meteroid_rs::api::EventsIngestOptions::new()).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
@@ -25455,22 +25577,6 @@ async fn send_cost_estimate_licensed() {
             match wf_failure(&response, &criteria) {
                 None => break response,
                 Some(reason) => wf_retry("usage", reason, attempt, 2000, 15).await,
-            }
-        }
-    };
-    let response = {
-        let mut attempt = 0;
-        loop {
-            attempt += 1;
-            let result = client.subscriptions().create(wf_typed::<meteroid_rs::models::CreateSubscription>(wf_resolve(r#"{"customer":{"$concat":["em-planner-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["em-planner-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["em-est-",{"$expr":"inputs.run"}]}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCreateOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCreateOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["em-plan-sub-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
-            let response = wf_sdk_result(result);
-            let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":0}]],"text":"$response.body#/mrr/amount == 0"}]"#,
-                &ctx,
-            );
-            match wf_failure(&response, &criteria) {
-                None => break response,
-                Some(reason) => wf_retry("subscribe", reason, attempt, 0, 0).await,
             }
         }
     };
@@ -38238,7 +38344,7 @@ async fn contract_lock_in_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.subscriptions().preview_cancellation(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-lock-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::CancelSubscription>(wf_resolve(r#"{"end_term_early":{"reason":"Customer acquired by a competitor","waive_charges":true},"when":{"type":"immediate"}}"#, &ctx), false)).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().end_term_early().preview(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-lock-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::EndTermEarlyInput>(wf_resolve(r#"{"reason":"Customer acquired by a competitor","waive_charges":true,"when":{"type":"immediate"}}"#, &ctx), false)).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/early_termination/free_on","subject":"body","value":{"$expr":"steps.timeline.outputs.term_end"}}]],"text":"$response.body#/early_termination/free_on == $steps.timeline.outputs.term_end"},{"any":[[{"op":"==","pointer":"/early_termination/cancellation/type","subject":"body","value":"at_term_end"}]],"text":"$response.body#/early_termination/cancellation/type == \"at_term_end\""}]"#,
@@ -38254,7 +38360,7 @@ async fn contract_lock_in_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.subscriptions().cancel(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-lock-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::CancelSubscription>(wf_resolve(r#"{"end_term_early":{"reason":"Customer acquired by a competitor","waive_charges":true},"reason":"Budget cut","when":{"type":"immediate"}}"#, &ctx), false), meteroid_rs::api::SubscriptionsCancelOptions::new(wf_field(|o: &meteroid_rs::api::SubscriptionsCancelOptions| &o.idempotency_key, wf_resolve(r#"{"$concat":["ct-lock-end-early-",{"$expr":"inputs.run"}]}"#, &ctx), true))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().end_term_early().create(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-lock-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::EndTermEarlyInput>(wf_resolve(r#"{"reason":"Customer acquired by a competitor","waive_charges":true,"when":{"type":"immediate"}}"#, &ctx), false), meteroid_rs::api::SubscriptionsEndTermEarlyCreateOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-lock-end-early-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"applied"}]],"text":"$response.body#/status == \"applied\""}]"#,
