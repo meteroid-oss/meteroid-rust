@@ -25,16 +25,18 @@ use super::{
     invoice_closed_event::InvoiceClosedEvent, invoice_consolidated_event::InvoiceConsolidatedEvent,
     invoice_created_event::InvoiceCreatedEvent, invoice_deleted_event::InvoiceDeletedEvent,
     invoice_finalize_failed_event::InvoiceFinalizeFailedEvent,
-    invoice_finalized_event::InvoiceFinalizedEvent, invoice_paid_event::InvoicePaidEvent,
-    invoice_voided_event::InvoiceVoidedEvent, metric_archived_event::MetricArchivedEvent,
-    metric_created_event::MetricCreatedEvent, metric_updated_event::MetricUpdatedEvent,
-    offer_applied_event::OfferAppliedEvent, offer_grant_ended_event::OfferGrantEndedEvent,
-    payment_failed_event::PaymentFailedEvent, payment_reinstated_event::PaymentReinstatedEvent,
-    payment_reversed_event::PaymentReversedEvent, payment_succeeded_event::PaymentSucceededEvent,
-    plan_archived_event::PlanArchivedEvent, plan_created_event::PlanCreatedEvent,
-    plan_published_event::PlanPublishedEvent, product_archived_event::ProductArchivedEvent,
-    product_created_event::ProductCreatedEvent, product_updated_event::ProductUpdatedEvent,
-    quote_accepted_event::QuoteAcceptedEvent, quote_cancelled_event::QuoteCancelledEvent,
+    invoice_finalized_event::InvoiceFinalizedEvent,
+    invoice_marked_uncollectible_event::InvoiceMarkedUncollectibleEvent,
+    invoice_paid_event::InvoicePaidEvent, invoice_voided_event::InvoiceVoidedEvent,
+    metric_archived_event::MetricArchivedEvent, metric_created_event::MetricCreatedEvent,
+    metric_updated_event::MetricUpdatedEvent, offer_applied_event::OfferAppliedEvent,
+    offer_grant_ended_event::OfferGrantEndedEvent, payment_failed_event::PaymentFailedEvent,
+    payment_reinstated_event::PaymentReinstatedEvent, payment_reversed_event::PaymentReversedEvent,
+    payment_succeeded_event::PaymentSucceededEvent, plan_archived_event::PlanArchivedEvent,
+    plan_created_event::PlanCreatedEvent, plan_published_event::PlanPublishedEvent,
+    product_archived_event::ProductArchivedEvent, product_created_event::ProductCreatedEvent,
+    product_updated_event::ProductUpdatedEvent, quote_accepted_event::QuoteAcceptedEvent,
+    quote_cancelled_event::QuoteCancelledEvent,
     quote_conversion_failed_event::QuoteConversionFailedEvent,
     quote_converted_event::QuoteConvertedEvent, quote_declined_event::QuoteDeclinedEvent,
     quote_expired_event::QuoteExpiredEvent, quote_sent_event::QuoteSentEvent,
@@ -104,6 +106,7 @@ pub enum WebhookEvent {
     InvoiceDeleted(InvoiceDeletedEvent),
     InvoiceFinalizeFailed(InvoiceFinalizeFailedEvent),
     InvoiceFinalized(InvoiceFinalizedEvent),
+    InvoiceMarkedUncollectible(InvoiceMarkedUncollectibleEvent),
     InvoicePaid(InvoicePaidEvent),
     InvoiceVoided(InvoiceVoidedEvent),
     MetricArchived(MetricArchivedEvent),
@@ -201,6 +204,7 @@ impl WebhookEvent {
             Self::InvoiceDeleted(_) => Some("invoice.deleted"),
             Self::InvoiceFinalizeFailed(_) => Some("invoice.finalize_failed"),
             Self::InvoiceFinalized(_) => Some("invoice.finalized"),
+            Self::InvoiceMarkedUncollectible(_) => Some("invoice.marked_uncollectible"),
             Self::InvoicePaid(_) => Some("invoice.paid"),
             Self::InvoiceVoided(_) => Some("invoice.voided"),
             Self::MetricArchived(_) => Some("metric.archived"),
@@ -446,6 +450,12 @@ impl From<InvoiceFinalizeFailedEvent> for WebhookEvent {
 impl From<InvoiceFinalizedEvent> for WebhookEvent {
     fn from(value: InvoiceFinalizedEvent) -> Self {
         Self::InvoiceFinalized(value)
+    }
+}
+
+impl From<InvoiceMarkedUncollectibleEvent> for WebhookEvent {
+    fn from(value: InvoiceMarkedUncollectibleEvent) -> Self {
+        Self::InvoiceMarkedUncollectible(value)
     }
 }
 
@@ -875,6 +885,9 @@ impl Serialize for WebhookEvent {
             Self::InvoiceFinalized(value) => {
                 codec::internally_tagged(serializer, "type", "invoice.finalized", value)
             }
+            Self::InvoiceMarkedUncollectible(value) => {
+                codec::internally_tagged(serializer, "type", "invoice.marked_uncollectible", value)
+            }
             Self::InvoicePaid(value) => {
                 codec::internally_tagged(serializer, "type", "invoice.paid", value)
             }
@@ -1102,6 +1115,9 @@ impl<'de> Deserialize<'de> for WebhookEvent {
             "invoice.deleted" => Self::InvoiceDeleted(codec::from_value(value)?),
             "invoice.finalize_failed" => Self::InvoiceFinalizeFailed(codec::from_value(value)?),
             "invoice.finalized" => Self::InvoiceFinalized(codec::from_value(value)?),
+            "invoice.marked_uncollectible" => {
+                Self::InvoiceMarkedUncollectible(codec::from_value(value)?)
+            }
             "invoice.paid" => Self::InvoicePaid(codec::from_value(value)?),
             "invoice.voided" => Self::InvoiceVoided(codec::from_value(value)?),
             "metric.archived" => Self::MetricArchived(codec::from_value(value)?),

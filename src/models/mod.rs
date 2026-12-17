@@ -383,6 +383,7 @@ pub mod invoice_finalized_event;
 pub mod invoice_id;
 pub mod invoice_line_input;
 pub mod invoice_list;
+pub mod invoice_marked_uncollectible_event;
 pub mod invoice_paid_event;
 pub mod invoice_payment;
 pub mod invoice_payment_link;
@@ -1131,6 +1132,7 @@ pub use self::{
     invoice_finalize_failure_reason::InvoiceFinalizeFailureReason,
     invoice_finalized_event::InvoiceFinalizedEvent, invoice_id::InvoiceId,
     invoice_line_input::InvoiceLineInput, invoice_list::InvoiceList,
+    invoice_marked_uncollectible_event::InvoiceMarkedUncollectibleEvent,
     invoice_paid_event::InvoicePaidEvent, invoice_payment::InvoicePayment,
     invoice_payment_link::InvoicePaymentLink, invoice_ref::InvoiceRef,
     invoice_status::InvoiceStatus, invoice_type::InvoiceType,
