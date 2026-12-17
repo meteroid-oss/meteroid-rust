@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.6.0](https://github.com/meteroid-oss/meteroid-rust/compare/v2.5.0...v2.6.0) (2026-12-17)
+
+
+### Features
+
+* **api:** update `POST /api/v2/customers/{id_or_external_id}/portal-token` ([a6b84ef](https://github.com/meteroid-oss/meteroid-rust/commit/a6b84ef492bae9fd8ff7f4eb6563b50df6e6734b))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#58](https://github.com/meteroid-oss/meteroid-rust/issues/58)) ([a6b84ef](https://github.com/meteroid-oss/meteroid-rust/commit/a6b84ef492bae9fd8ff7f4eb6563b50df6e6734b))
+
 ## [2.5.0](https://github.com/meteroid-oss/meteroid-rust/compare/v2.4.0...v2.5.0) (2026-12-17)
 
 
