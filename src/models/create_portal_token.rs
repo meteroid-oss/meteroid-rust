@@ -14,6 +14,12 @@ pub struct CreatePortalToken {
     /// (`{"id": …}` or `{"type": …, "key": …}`); without it, the customer only.
     pub resource: Option<Option<ResourceName>>,
 
+    /// Your page to send the customer back to after a payment provider's own page (adding a card
+    /// or a mandate, paying an invoice), with `meteroid_status=succeeded|processing|failed|canceled`.
+    /// A hint for your UI: confirm through the API or a webhook. Without it, the customer stays on
+    /// the portal.
+    pub return_url: Option<Option<String>>,
+
     /// Every scope by default; `["read"]` for a token that only reads, e.g. to gate features in
     /// a browser.
     pub scopes: Option<Option<Vec<PortalScope>>>,
@@ -30,6 +36,7 @@ impl CreatePortalToken {
             attributes: None,
             expires_in: None,
             resource: None,
+            return_url: None,
             scopes: None,
             extra: serde_json::Map::new(),
         }
@@ -73,6 +80,20 @@ impl CreatePortalToken {
         self
     }
 
+    /// Sets `return_url`.
+    #[must_use]
+    pub fn return_url(mut self, return_url: impl Into<String>) -> Self {
+        self.return_url = Some(Some(return_url.into()));
+        self
+    }
+
+    /// Sends `return_url` as `null`, clearing it.
+    #[must_use]
+    pub fn clear_return_url(mut self) -> Self {
+        self.return_url = Some(None);
+        self
+    }
+
     /// Sets `scopes`.
     #[must_use]
     pub fn scopes(mut self, scopes: impl Into<Vec<PortalScope>>) -> Self {
@@ -94,13 +115,15 @@ impl crate::models::codec::Decode for CreatePortalToken {
         let field_0 = fields.optional("attributes")?;
         let field_1 = fields.nullable("expires_in")?;
         let field_2 = fields.nullable("resource")?;
-        let field_3 = fields.nullable("scopes")?;
+        let field_3 = fields.nullable("return_url")?;
+        let field_4 = fields.nullable("scopes")?;
         let rest = fields.rest()?;
         Ok(Self {
             attributes: field_0,
             expires_in: field_1,
             resource: field_2,
-            scopes: field_3,
+            return_url: field_3,
+            scopes: field_4,
             extra: rest,
         })
     }
@@ -114,6 +137,7 @@ impl crate::models::codec::Encode for CreatePortalToken {
         crate::models::codec::put_some(out, "attributes", &self.attributes)?;
         crate::models::codec::put_some(out, "expires_in", &self.expires_in)?;
         crate::models::codec::put_some(out, "resource", &self.resource)?;
+        crate::models::codec::put_some(out, "return_url", &self.return_url)?;
         crate::models::codec::put_some(out, "scopes", &self.scopes)?;
         crate::models::codec::flatten(out, &self.extra)
     }
