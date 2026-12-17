@@ -448,12 +448,6 @@ impl Subscriptions {
         super::SubscriptionsLevels::new(self.cfg.clone()).with_options(self.options.clone())
     }
 
-    /// The phases API, with the options of this one.
-    #[must_use]
-    pub fn phases(&self) -> super::SubscriptionsPhases {
-        super::SubscriptionsPhases::new(self.cfg.clone()).with_options(self.options.clone())
-    }
-
     /// The plan change API, with the options of this one.
     #[must_use]
     pub fn plan_change(&self) -> super::SubscriptionsPlanChange {
@@ -466,10 +460,17 @@ impl Subscriptions {
         super::SubscriptionsQuantities::new(self.cfg.clone()).with_options(self.options.clone())
     }
 
-    /// The schedule API, with the options of this one.
+    /// The scheduled changes API, with the options of this one.
     #[must_use]
-    pub fn schedule(&self) -> super::SubscriptionsSchedule {
-        super::SubscriptionsSchedule::new(self.cfg.clone()).with_options(self.options.clone())
+    pub fn scheduled_changes(&self) -> super::SubscriptionsScheduledChanges {
+        super::SubscriptionsScheduledChanges::new(self.cfg.clone())
+            .with_options(self.options.clone())
+    }
+
+    /// The timeline API, with the options of this one.
+    #[must_use]
+    pub fn timeline(&self) -> super::SubscriptionsTimeline {
+        super::SubscriptionsTimeline::new(self.cfg.clone()).with_options(self.options.clone())
     }
 
     /// The trial API, with the options of this one.
@@ -715,7 +716,7 @@ impl Subscriptions {
     /// Revoke a cancellation
     ///
     /// Withdraws the cancellation waiting for its date: the subscription renews again. The same as
-    /// `DELETE …/schedule/{id}` with the cancellation's id, without reading the schedule first.
+    /// `DELETE …/scheduled-changes/{id}` with the cancellation's id, without listing them first.
     ///
     /// `POST /api/v2/subscriptions/{id_or_external_id}/cancel/revoke`.
     ///

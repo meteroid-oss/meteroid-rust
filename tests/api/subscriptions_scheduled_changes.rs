@@ -2,21 +2,21 @@
 use crate::mock;
 
 #[tokio::test]
-async fn retrieve() {
+async fn list() {
     let (client, requests) = mock(
         200,
         Some("application/json"),
-        r#"{"changes":[{"effective_date":"1999-12-31","id":"scheduled_event_id_2","initiated_by_customer":true,"type":"amendment"}]}"#,
+        r#"{"data":[{"effective_date":"1999-12-31","id":"scheduled_event_id_2","initiated_by_customer":true,"type":"amendment"}]}"#,
     );
     client
         .subscriptions()
-        .schedule()
-        .retrieve("id_or_external_id")
+        .scheduled_changes()
+        .list("id_or_external_id")
         .await
         .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["GET /api/v2/subscriptions/id_or_external_id/schedule"]
+        ["GET /api/v2/subscriptions/id_or_external_id/scheduled-changes"]
     );
 }
 
@@ -29,12 +29,12 @@ async fn revoke() {
     );
     client
         .subscriptions()
-        .schedule()
+        .scheduled_changes()
         .revoke("id_or_external_id", "id")
         .await
         .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["DELETE /api/v2/subscriptions/id_or_external_id/schedule/id"]
+        ["DELETE /api/v2/subscriptions/id_or_external_id/scheduled-changes/id"]
     );
 }

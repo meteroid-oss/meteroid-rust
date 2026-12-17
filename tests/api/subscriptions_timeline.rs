@@ -10,13 +10,13 @@ async fn retrieve() {
     );
     client
         .subscriptions()
-        .phases()
+        .timeline()
         .retrieve("id_or_external_id", None)
         .await
         .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["GET /api/v2/subscriptions/id_or_external_id/phases"]
+        ["GET /api/v2/subscriptions/id_or_external_id/timeline"]
     );
 }
 
@@ -29,7 +29,7 @@ async fn edit() {
     );
     client
         .subscriptions()
-        .phases()
+        .timeline()
         .edit(
             "id_or_external_id",
             decode::<meteroid_rs::models::TimelineEdit>(
@@ -41,7 +41,7 @@ async fn edit() {
         .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["POST /api/v2/subscriptions/id_or_external_id/phases"]
+        ["POST /api/v2/subscriptions/id_or_external_id/timeline"]
     );
 }
 
@@ -54,7 +54,7 @@ async fn preview() {
     );
     client
         .subscriptions()
-        .phases()
+        .timeline()
         .preview(
             "id_or_external_id",
             decode::<meteroid_rs::models::TimelineEdit>(
@@ -65,6 +65,6 @@ async fn preview() {
         .unwrap();
     assert_eq!(
         *requests.lock().unwrap(),
-        ["POST /api/v2/subscriptions/id_or_external_id/phases/preview"]
+        ["POST /api/v2/subscriptions/id_or_external_id/timeline/preview"]
     );
 }

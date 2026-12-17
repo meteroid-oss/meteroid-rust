@@ -744,9 +744,9 @@ pub mod rollout_total;
 pub mod rollout_track;
 pub mod rollover;
 pub mod rounding;
-pub mod schedule;
 pub mod schedule_rollout;
 pub mod scheduled_change;
+pub mod scheduled_change_list;
 pub mod scheduled_change_type;
 pub mod scheduled_event_id;
 pub mod seat_activation;
@@ -1284,12 +1284,13 @@ pub use self::{
     rollout_settings_input::RolloutSettingsInput, rollout_status::RolloutStatus,
     rollout_subscription::RolloutSubscription, rollout_subscription_list::RolloutSubscriptionList,
     rollout_subscription_status::RolloutSubscriptionStatus, rollout_total::RolloutTotal,
-    rollout_track::RolloutTrack, rollover::Rollover, rounding::Rounding, schedule::Schedule,
+    rollout_track::RolloutTrack, rollover::Rollover, rounding::Rounding,
     schedule_rollout::ScheduleRollout, scheduled_change::ScheduledChange,
-    scheduled_change_type::ScheduledChangeType, scheduled_event_id::ScheduledEventId,
-    seat_activation::SeatActivation, section_placement::SectionPlacement,
-    segment_context::SegmentContext, segment_track_event::SegmentTrackEvent, send_quote::SendQuote,
-    sent_quote::SentQuote, set_rates::SetRates, shipping_address::ShippingAddress,
+    scheduled_change_list::ScheduledChangeList, scheduled_change_type::ScheduledChangeType,
+    scheduled_event_id::ScheduledEventId, seat_activation::SeatActivation,
+    section_placement::SectionPlacement, segment_context::SegmentContext,
+    segment_track_event::SegmentTrackEvent, send_quote::SendQuote, sent_quote::SentQuote,
+    set_rates::SetRates, shipping_address::ShippingAddress,
     sign_offline_license::SignOfflineLicense, signature_level::SignatureLevel,
     signer_role::SignerRole, signing_key::SigningKey, signing_key_status::SigningKeyStatus,
     signing_keys::SigningKeys, signing_link::SigningLink, signing_role::SigningRole,
