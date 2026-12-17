@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.4.0](https://github.com/meteroid-oss/meteroid-rust/compare/v2.3.0...v2.4.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#54](https://github.com/meteroid-oss/meteroid-rust/issues/54))
+* **api:** `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}`: api path removed without deprecation
+* **api:** `GET /api/v2/subscriptions/{id_or_external_id}/phases`: api path removed without deprecation
+* **api:** `GET /api/v2/subscriptions/{id_or_external_id}/schedule`: api path removed without deprecation
+* **api:** `POST /api/v2/licenses/{id}/offline`: api path removed without deprecation
+* **api:** `POST /api/v2/subscriptions/{id_or_external_id}/phases`: api path removed without deprecation
+* **api:** `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview`: api path removed without deprecation
+
+### Features
+
+* **api:** `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}`: api path removed without deprecation ([3c9bf8c](https://github.com/meteroid-oss/meteroid-rust/commit/3c9bf8c052d52c35ef62d592d6fdcb3aeee052b6))
+* **api:** `GET /api/v2/subscriptions/{id_or_external_id}/phases`: api path removed without deprecation ([3c9bf8c](https://github.com/meteroid-oss/meteroid-rust/commit/3c9bf8c052d52c35ef62d592d6fdcb3aeee052b6))
+* **api:** `GET /api/v2/subscriptions/{id_or_external_id}/schedule`: api path removed without deprecation ([3c9bf8c](https://github.com/meteroid-oss/meteroid-rust/commit/3c9bf8c052d52c35ef62d592d6fdcb3aeee052b6))
+* **api:** `POST /api/v2/licenses/{id}/offline`: api path removed without deprecation ([3c9bf8c](https://github.com/meteroid-oss/meteroid-rust/commit/3c9bf8c052d52c35ef62d592d6fdcb3aeee052b6))
+* **api:** `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview`: api path removed without deprecation ([3c9bf8c](https://github.com/meteroid-oss/meteroid-rust/commit/3c9bf8c052d52c35ef62d592d6fdcb3aeee052b6))
+* **api:** `POST /api/v2/subscriptions/{id_or_external_id}/phases`: api path removed without deprecation ([3c9bf8c](https://github.com/meteroid-oss/meteroid-rust/commit/3c9bf8c052d52c35ef62d592d6fdcb3aeee052b6))
+* **api:** add `DELETE /api/v2/subscriptions/{id_or_external_id}/scheduled-changes/{id}`, `GET /api/v2/subscriptions/{id_or_external_id}/scheduled-changes`, `GET /api/v2/subscriptions/{id_or_external_id}/timeline`, `POST /api/v2/licenses/{id}/sign-offline`, `POST /api/v2/subscriptions/{id_or_external_id}/timeline` and 1 more ([3c9bf8c](https://github.com/meteroid-oss/meteroid-rust/commit/3c9bf8c052d52c35ef62d592d6fdcb3aeee052b6))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#54](https://github.com/meteroid-oss/meteroid-rust/issues/54)) ([3c9bf8c](https://github.com/meteroid-oss/meteroid-rust/commit/3c9bf8c052d52c35ef62d592d6fdcb3aeee052b6))
+* **api:** update the API definitions ([3c9bf8c](https://github.com/meteroid-oss/meteroid-rust/commit/3c9bf8c052d52c35ef62d592d6fdcb3aeee052b6))
+
 ## [2.3.0](https://github.com/meteroid-oss/meteroid-rust/compare/v2.2.0...v2.3.0) (2026-12-13)
 
 
