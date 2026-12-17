@@ -81,10 +81,10 @@ mod subscriptions_amendments;
 mod subscriptions_coupons;
 mod subscriptions_end_term_early;
 mod subscriptions_levels;
-mod subscriptions_phases;
 mod subscriptions_plan_change;
 mod subscriptions_quantities;
-mod subscriptions_schedule;
+mod subscriptions_scheduled_changes;
+mod subscriptions_timeline;
 mod subscriptions_trial;
 mod tenant_api;
 mod usage;
@@ -252,12 +252,13 @@ pub use self::{
         SubscriptionsEndTermEarly, SubscriptionsEndTermEarlyCreateOptions,
     },
     subscriptions_levels::{SubscriptionsLevels, SubscriptionsLevelsUpdateOptions},
-    subscriptions_phases::{
-        SubscriptionsPhases, SubscriptionsPhasesEditOptions, SubscriptionsPhasesRetrieveOptions,
-    },
     subscriptions_plan_change::{SubscriptionsPlanChange, SubscriptionsPlanChangeCreateOptions},
     subscriptions_quantities::{SubscriptionsQuantities, SubscriptionsQuantitiesUpdateOptions},
-    subscriptions_schedule::SubscriptionsSchedule,
+    subscriptions_scheduled_changes::SubscriptionsScheduledChanges,
+    subscriptions_timeline::{
+        SubscriptionsTimeline, SubscriptionsTimelineEditOptions,
+        SubscriptionsTimelineRetrieveOptions,
+    },
     subscriptions_trial::{
         SubscriptionsTrial, SubscriptionsTrialEndOptions, SubscriptionsTrialExtendOptions,
     },

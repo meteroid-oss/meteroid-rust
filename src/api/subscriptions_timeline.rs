@@ -4,15 +4,15 @@
 #[allow(unused_imports, clippy::wildcard_imports)]
 use crate::{error::Result, models::*, Configuration};
 
-/// Query and header parameters of [`SubscriptionsPhases::retrieve`].
+/// Query and header parameters of [`SubscriptionsTimeline::retrieve`].
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
-pub struct SubscriptionsPhasesRetrieveOptions {
+pub struct SubscriptionsTimelineRetrieveOptions {
     /// How far the projection reads, 1 to 60 months; 12 by default.
     pub months: Option<i32>,
 }
 
-impl SubscriptionsPhasesRetrieveOptions {
+impl SubscriptionsTimelineRetrieveOptions {
     /// Options with no parameter set.
     #[must_use]
     pub fn new() -> Self {
@@ -34,10 +34,10 @@ impl SubscriptionsPhasesRetrieveOptions {
     }
 }
 
-/// Query and header parameters of [`SubscriptionsPhases::edit`].
+/// Query and header parameters of [`SubscriptionsTimeline::edit`].
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
-pub struct SubscriptionsPhasesEditOptions {
+pub struct SubscriptionsTimelineEditOptions {
     /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
     /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
     /// - Same key, other request: `422 idempotency_key_reused`.
@@ -46,7 +46,7 @@ pub struct SubscriptionsPhasesEditOptions {
     pub idempotency_key: Option<String>,
 }
 
-impl SubscriptionsPhasesEditOptions {
+impl SubscriptionsTimelineEditOptions {
     /// Options with no parameter set.
     #[must_use]
     pub fn new() -> Self {
@@ -70,23 +70,23 @@ impl SubscriptionsPhasesEditOptions {
     }
 }
 
-/// The subscriptions phases API, from
-/// [`Subscriptions::phases`](crate::api::Subscriptions::phases).
+/// The subscriptions timeline API, from
+/// [`Subscriptions::timeline`](crate::api::Subscriptions::timeline).
 #[derive(Clone)]
-pub struct SubscriptionsPhases {
+pub struct SubscriptionsTimeline {
     cfg: std::sync::Arc<Configuration>,
     options: crate::api::RequestOptions,
 }
 
-impl std::fmt::Debug for SubscriptionsPhases {
+impl std::fmt::Debug for SubscriptionsTimeline {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SubscriptionsPhases")
+        f.debug_struct("SubscriptionsTimeline")
             .field("options", &self.options)
             .finish_non_exhaustive()
     }
 }
 
-impl SubscriptionsPhases {
+impl SubscriptionsTimeline {
     pub(super) fn new(cfg: std::sync::Arc<Configuration>) -> Self {
         Self {
             cfg,
@@ -112,7 +112,7 @@ impl SubscriptionsPhases {
     /// (the trial's end when there is one), with its label and every charge price and seat floor it
     /// stated.
     ///
-    /// `GET /api/v2/subscriptions/{id_or_external_id}/phases`.
+    /// `GET /api/v2/subscriptions/{id_or_external_id}/timeline`.
     ///
     /// # Errors
     ///
@@ -120,13 +120,13 @@ impl SubscriptionsPhases {
     pub fn retrieve(
         &self,
         id_or_external_id: &str,
-        options: impl Into<Option<SubscriptionsPhasesRetrieveOptions>>,
+        options: impl Into<Option<SubscriptionsTimelineRetrieveOptions>>,
     ) -> crate::api::Call<crate::models::Timeline> {
-        let SubscriptionsPhasesRetrieveOptions { months } = options.into().unwrap_or_default();
+        let SubscriptionsTimelineRetrieveOptions { months } = options.into().unwrap_or_default();
 
         crate::request::Request::new(
             http::Method::GET,
-            "/api/v2/subscriptions/{id_or_external_id}/phases",
+            "/api/v2/subscriptions/{id_or_external_id}/timeline",
         )
         .with_path_param("id_or_external_id", id_or_external_id)
         .with_optional_query_param("months", months)
@@ -143,7 +143,7 @@ impl SubscriptionsPhases {
     /// required: an edit adding an add-on would add it twice on a retry. Once applied, an edit whose
     /// timeline cannot be read back answers `202`.
     ///
-    /// `POST /api/v2/subscriptions/{id_or_external_id}/phases`.
+    /// `POST /api/v2/subscriptions/{id_or_external_id}/timeline`.
     ///
     /// # Errors
     ///
@@ -152,13 +152,14 @@ impl SubscriptionsPhases {
         &self,
         id_or_external_id: &str,
         timeline_edit: crate::models::TimelineEdit,
-        options: impl Into<Option<SubscriptionsPhasesEditOptions>>,
+        options: impl Into<Option<SubscriptionsTimelineEditOptions>>,
     ) -> crate::api::Call<crate::models::Timeline> {
-        let SubscriptionsPhasesEditOptions { idempotency_key } = options.into().unwrap_or_default();
+        let SubscriptionsTimelineEditOptions { idempotency_key } =
+            options.into().unwrap_or_default();
 
         crate::request::Request::new(
             http::Method::POST,
-            "/api/v2/subscriptions/{id_or_external_id}/phases",
+            "/api/v2/subscriptions/{id_or_external_id}/timeline",
         )
         .with_path_param("id_or_external_id", id_or_external_id)
         .with_optional_header_param("Idempotency-Key", idempotency_key)
@@ -174,7 +175,7 @@ impl SubscriptionsPhases {
     /// What the subscription would bill with the edit applied; nothing is written. Refused as the
     /// edit would be.
     ///
-    /// `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview`.
+    /// `POST /api/v2/subscriptions/{id_or_external_id}/timeline/preview`.
     ///
     /// # Errors
     ///
@@ -186,7 +187,7 @@ impl SubscriptionsPhases {
     ) -> crate::api::Call<crate::models::TimelinePreview> {
         crate::request::Request::new(
             http::Method::POST,
-            "/api/v2/subscriptions/{id_or_external_id}/phases/preview",
+            "/api/v2/subscriptions/{id_or_external_id}/timeline/preview",
         )
         .with_path_param("id_or_external_id", id_or_external_id)
         .with_body_param(timeline_edit)

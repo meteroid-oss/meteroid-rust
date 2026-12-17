@@ -11,7 +11,7 @@ awaited, a `Page` that dereferences to the body (`page.field`) and lists `page.i
 `AsyncRead`, `tokio::io::copy` streams it to a file. Models are
 in [`src/models`](src/models), and the options structs next to their resource.
 
-[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions end term early](#subscriptions-end-term-early) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Tenant api](#tenant-api) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions end term early](#subscriptions-end-term-early) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions scheduled changes](#subscriptions-scheduled-changes) · [Subscriptions timeline](#subscriptions-timeline) · [Subscriptions trial](#subscriptions-trial) · [Tenant api](#tenant-api) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -332,8 +332,8 @@ in [`src/models`](src/models), and the options structs next to their resource.
 | `client.licenses().create(create_license: CreateLicense, options: impl Into<Option<LicensesCreateOptions>>) -> Call<IssuedLicenseResponse>` | `POST /api/v2/licenses` | [`IssuedLicenseResponse`](src/models/issued_license_response.rs) |
 | `client.licenses().retrieve(id: &str) -> Call<License>` | `GET /api/v2/licenses/{id}` | [`License`](src/models/license.rs) |
 | `client.licenses().retrieve_activation_code(id: &str) -> Call<ActivationCode>` | `GET /api/v2/licenses/{id}/activation-code` | [`ActivationCode`](src/models/activation_code.rs) |
-| `client.licenses().sign_offline(id: &str, sign_offline_license: SignOfflineLicense, options: impl Into<Option<LicensesSignOfflineOptions>>) -> Call<OfflineLicense>` | `POST /api/v2/licenses/{id}/offline` | [`OfflineLicense`](src/models/offline_license.rs) |
 | `client.licenses().revoke(id: &str, revoke_license: RevokeLicense, options: impl Into<Option<LicensesRevokeOptions>>) -> Call<License>` | `POST /api/v2/licenses/{id}/revoke` | [`License`](src/models/license.rs) |
+| `client.licenses().sign_offline(id: &str, sign_offline_license: SignOfflineLicense, options: impl Into<Option<LicensesSignOfflineOptions>>) -> Call<OfflineLicense>` | `POST /api/v2/licenses/{id}/sign-offline` | [`OfflineLicense`](src/models/offline_license.rs) |
 | `client.licenses().list_signing_keys() -> Call<SigningKeys>` | `GET /api/v2/licensing/signing-keys` | [`SigningKeys`](src/models/signing_keys.rs) |
 
 ## Managed quantities
@@ -607,16 +607,6 @@ in [`src/models`](src/models), and the options structs next to their resource.
 | `client.subscriptions().levels().update(id_or_external_id: &str, product: &str, change_level: ChangeLevel, options: SubscriptionsLevelsUpdateOptions) -> Call<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}` | [`ChangeResult`](src/models/change_result.rs) |
 | `client.subscriptions().levels().preview(id_or_external_id: &str, product: &str, change_level: ChangeLevel) -> Call<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}/preview` | [`ChangePreview`](src/models/change_preview.rs) |
 
-### Subscriptions phases
-
-[`client.subscriptions().phases()`](src/api/subscriptions_phases.rs)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.subscriptions().phases().retrieve(id_or_external_id: &str, options: impl Into<Option<SubscriptionsPhasesRetrieveOptions>>) -> Call<Timeline>` | `GET /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](src/models/timeline.rs) |
-| `client.subscriptions().phases().edit(id_or_external_id: &str, timeline_edit: TimelineEdit, options: impl Into<Option<SubscriptionsPhasesEditOptions>>) -> Call<Timeline>` | `POST /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](src/models/timeline.rs) |
-| `client.subscriptions().phases().preview(id_or_external_id: &str, timeline_edit: TimelineEdit) -> Call<TimelinePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview` | [`TimelinePreview`](src/models/timeline_preview.rs) |
-
 ### Subscriptions plan change
 
 [`client.subscriptions().plan_change()`](src/api/subscriptions_plan_change.rs)
@@ -635,14 +625,24 @@ in [`src/models`](src/models), and the options structs next to their resource.
 | `client.subscriptions().quantities().update(id_or_external_id: &str, quantity: &str, change_quantity: ChangeQuantity, options: SubscriptionsQuantitiesUpdateOptions) -> Call<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}` | [`ChangeResult`](src/models/change_result.rs) |
 | `client.subscriptions().quantities().preview(id_or_external_id: &str, quantity: &str, change_quantity: ChangeQuantity) -> Call<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}/preview` | [`ChangePreview`](src/models/change_preview.rs) |
 
-### Subscriptions schedule
+### Subscriptions scheduled changes
 
-[`client.subscriptions().schedule()`](src/api/subscriptions_schedule.rs)
+[`client.subscriptions().scheduled_changes()`](src/api/subscriptions_scheduled_changes.rs)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.subscriptions().schedule().retrieve(id_or_external_id: &str) -> Call<Schedule>` | `GET /api/v2/subscriptions/{id_or_external_id}/schedule` | [`Schedule`](src/models/schedule.rs) |
-| `client.subscriptions().schedule().revoke(id_or_external_id: &str, id: &str) -> Call<Subscription>` | `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}` | [`Subscription`](src/models/subscription.rs) |
+| `client.subscriptions().scheduled_changes().list(id_or_external_id: &str) -> Call<ScheduledChangeList>` | `GET /api/v2/subscriptions/{id_or_external_id}/scheduled-changes` | [`ScheduledChangeList`](src/models/scheduled_change_list.rs) |
+| `client.subscriptions().scheduled_changes().revoke(id_or_external_id: &str, id: &str) -> Call<Subscription>` | `DELETE /api/v2/subscriptions/{id_or_external_id}/scheduled-changes/{id}` | [`Subscription`](src/models/subscription.rs) |
+
+### Subscriptions timeline
+
+[`client.subscriptions().timeline()`](src/api/subscriptions_timeline.rs)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions().timeline().retrieve(id_or_external_id: &str, options: impl Into<Option<SubscriptionsTimelineRetrieveOptions>>) -> Call<Timeline>` | `GET /api/v2/subscriptions/{id_or_external_id}/timeline` | [`Timeline`](src/models/timeline.rs) |
+| `client.subscriptions().timeline().edit(id_or_external_id: &str, timeline_edit: TimelineEdit, options: impl Into<Option<SubscriptionsTimelineEditOptions>>) -> Call<Timeline>` | `POST /api/v2/subscriptions/{id_or_external_id}/timeline` | [`Timeline`](src/models/timeline.rs) |
+| `client.subscriptions().timeline().preview(id_or_external_id: &str, timeline_edit: TimelineEdit) -> Call<TimelinePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/timeline/preview` | [`TimelinePreview`](src/models/timeline_preview.rs) |
 
 ### Subscriptions trial
 

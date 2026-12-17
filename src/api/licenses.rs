@@ -158,10 +158,10 @@ impl LicensesCreateOptions {
     }
 }
 
-/// Query and header parameters of [`Licenses::sign_offline`].
+/// Query and header parameters of [`Licenses::revoke`].
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
-pub struct LicensesSignOfflineOptions {
+pub struct LicensesRevokeOptions {
     /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
     /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
     /// - Same key, other request: `422 idempotency_key_reused`.
@@ -170,7 +170,7 @@ pub struct LicensesSignOfflineOptions {
     pub idempotency_key: Option<String>,
 }
 
-impl LicensesSignOfflineOptions {
+impl LicensesRevokeOptions {
     /// Options with no parameter set.
     #[must_use]
     pub fn new() -> Self {
@@ -194,10 +194,10 @@ impl LicensesSignOfflineOptions {
     }
 }
 
-/// Query and header parameters of [`Licenses::revoke`].
+/// Query and header parameters of [`Licenses::sign_offline`].
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
-pub struct LicensesRevokeOptions {
+pub struct LicensesSignOfflineOptions {
     /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
     /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
     /// - Same key, other request: `422 idempotency_key_reused`.
@@ -206,7 +206,7 @@ pub struct LicensesRevokeOptions {
     pub idempotency_key: Option<String>,
 }
 
-impl LicensesRevokeOptions {
+impl LicensesSignOfflineOptions {
     /// Options with no parameter set.
     #[must_use]
     pub fn new() -> Self {
@@ -388,36 +388,6 @@ impl Licenses {
             .json(&self.cfg)
     }
 
-    /// Sign an offline license
-    ///
-    /// Plan feature.
-    ///
-    /// A long-lived license for an air-gapped installation, signed from an existing license (to
-    /// renew an offline license before it expires, say). Given an installation id, the license is
-    /// bound to it; a license bound already is signed for its installation only. Answered this
-    /// once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
-    ///
-    /// `POST /api/v2/licenses/{id}/offline`.
-    ///
-    /// # Errors
-    ///
-    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
-    pub fn sign_offline(
-        &self,
-        id: &str,
-        sign_offline_license: crate::models::SignOfflineLicense,
-        options: impl Into<Option<LicensesSignOfflineOptions>>,
-    ) -> crate::api::Call<crate::models::OfflineLicense> {
-        let LicensesSignOfflineOptions { idempotency_key } = options.into().unwrap_or_default();
-
-        crate::request::Request::new(http::Method::POST, "/api/v2/licenses/{id}/offline")
-            .with_path_param("id", id)
-            .with_optional_header_param("Idempotency-Key", idempotency_key)
-            .with_body_param(sign_offline_license)
-            .with_options(&self.options)
-            .json(&self.cfg)
-    }
-
     /// Revoke a license
     ///
     /// Plan feature.
@@ -443,6 +413,36 @@ impl Licenses {
             .with_path_param("id", id)
             .with_optional_header_param("Idempotency-Key", idempotency_key)
             .with_body_param(revoke_license)
+            .with_options(&self.options)
+            .json(&self.cfg)
+    }
+
+    /// Sign an offline license
+    ///
+    /// Plan feature.
+    ///
+    /// A long-lived license for an air-gapped installation, signed from an existing license (to
+    /// renew an offline license before it expires, say). Given an installation id, the license is
+    /// bound to it; a license bound already is signed for its installation only. Answered this
+    /// once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
+    ///
+    /// `POST /api/v2/licenses/{id}/sign-offline`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn sign_offline(
+        &self,
+        id: &str,
+        sign_offline_license: crate::models::SignOfflineLicense,
+        options: impl Into<Option<LicensesSignOfflineOptions>>,
+    ) -> crate::api::Call<crate::models::OfflineLicense> {
+        let LicensesSignOfflineOptions { idempotency_key } = options.into().unwrap_or_default();
+
+        crate::request::Request::new(http::Method::POST, "/api/v2/licenses/{id}/sign-offline")
+            .with_path_param("id", id)
+            .with_optional_header_param("Idempotency-Key", idempotency_key)
+            .with_body_param(sign_offline_license)
             .with_options(&self.options)
             .json(&self.cfg)
     }

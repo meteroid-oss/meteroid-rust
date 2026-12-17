@@ -4622,8 +4622,8 @@ async fn collab_downgrade_revoked() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .schedule()
-                .retrieve(&wf_typed::<String>(
+                .scheduled_changes()
+                .list(&wf_typed::<String>(
                     wf_resolve(
                         r#"{"$concat":["collab-downgrade-",{"$expr":"inputs.run"}]}"#,
                         &ctx,
@@ -4638,7 +4638,7 @@ async fn collab_downgrade_revoked() {
                 });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/changes/0/type == \"plan_change\""}]"#,
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/data/0/type == \"plan_change\""}]"#,
                 &ctx,
             );
             match wf_failure(&response, &criteria) {
@@ -4683,7 +4683,7 @@ async fn collab_downgrade_revoked() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .schedule()
+                .scheduled_changes()
                 .revoke(
                     &wf_typed::<String>(
                         wf_resolve(
@@ -4720,8 +4720,8 @@ async fn collab_downgrade_revoked() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .schedule()
-                .retrieve(&wf_typed::<String>(
+                .scheduled_changes()
+                .list(&wf_typed::<String>(
                     wf_resolve(
                         r#"{"$concat":["collab-downgrade-",{"$expr":"inputs.run"}]}"#,
                         &ctx,
@@ -4736,7 +4736,7 @@ async fn collab_downgrade_revoked() {
                 });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":0}]],"text":"$response.body#/changes/length == 0"}]"#,
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length == 0"}]"#,
                 &ctx,
             );
             match wf_failure(&response, &criteria) {
@@ -6213,8 +6213,8 @@ async fn crm_negotiated_contract() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .schedule()
-                .retrieve(&wf_typed::<String>(
+                .scheduled_changes()
+                .list(&wf_typed::<String>(
                     wf_resolve(r#"{"$concat":["crm-deal-",{"$expr":"inputs.run"}]}"#, &ctx),
                     true,
                 ))
@@ -6226,7 +6226,7 @@ async fn crm_negotiated_contract() {
                 });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/changes/0/type == \"amendment\""}]"#,
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/data/0/type == \"amendment\""}]"#,
                 &ctx,
             );
             match wf_failure(&response, &criteria) {
@@ -14524,8 +14524,8 @@ async fn cloud_usage_levels() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .schedule()
-                .retrieve(&wf_typed::<String>(
+                .scheduled_changes()
+                .list(&wf_typed::<String>(
                     wf_resolve(r#"{"$concat":["cloud-lv-",{"$expr":"inputs.run"}]}"#, &ctx),
                     true,
                 ))
@@ -14537,7 +14537,7 @@ async fn cloud_usage_levels() {
                 });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/changes/0/type == \"amendment\""}]"#,
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/data/0/type == \"amendment\""}]"#,
                 &ctx,
             );
             match wf_failure(&response, &criteria) {
@@ -14552,7 +14552,7 @@ async fn cloud_usage_levels() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .schedule()
+                .scheduled_changes()
                 .revoke(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["cloud-lv-",{"$expr":"inputs.run"}]}"#, &ctx),
@@ -24134,7 +24134,7 @@ async fn contact_level_up_and_down() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .schedule()
+                .scheduled_changes()
                 .revoke(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["em-grow-",{"$expr":"inputs.run"}]}"#, &ctx),
@@ -27697,8 +27697,8 @@ async fn downgrade_then_stay() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .schedule()
-                .retrieve(&wf_typed::<String>(
+                .scheduled_changes()
+                .list(&wf_typed::<String>(
                     wf_resolve(r#"{"$concat":["cs-noah-",{"$expr":"inputs.run"}]}"#, &ctx),
                     true,
                 ))
@@ -27710,7 +27710,7 @@ async fn downgrade_then_stay() {
                 });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
-                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/changes/0/type == \"plan_change\""},{"any":[[{"op":"==","pointer":"/changes/0/id","subject":"body","value":{"$expr":"steps.to-duo.outputs.scheduled"}}]],"text":"$response.body#/changes/0/id == $steps.to-duo.outputs.scheduled"}]"#,
+                r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/data/0/type == \"plan_change\""},{"any":[[{"op":"==","pointer":"/data/0/id","subject":"body","value":{"$expr":"steps.to-duo.outputs.scheduled"}}]],"text":"$response.body#/data/0/id == $steps.to-duo.outputs.scheduled"}]"#,
                 &ctx,
             );
             match wf_failure(&response, &criteria) {
@@ -27816,7 +27816,7 @@ async fn downgrade_then_stay() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .schedule()
+                .scheduled_changes()
                 .revoke(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["cs-noah-",{"$expr":"inputs.run"}]}"#, &ctx),
@@ -32545,13 +32545,13 @@ async fn clock_term_renews_with_uplift() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["tc-uplift-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -36950,13 +36950,13 @@ async fn contract_ramp_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["ct-ramp-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -36989,13 +36989,13 @@ async fn contract_ramp_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["ct-ramp-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -37189,13 +37189,13 @@ async fn contract_trial_then_phases_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["ct-trial-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -37365,13 +37365,13 @@ async fn contract_timeline_edit_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -37402,7 +37402,7 @@ async fn contract_timeline_edit_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.subscriptions().phases().preview(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"}]}"#, &ctx), false)).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().timeline().preview(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"}]}"#, &ctx), false)).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"!=","pointer":"/projection/total","subject":"body","value":{"$expr":"steps.before.outputs.total"}}]],"text":"$response.body#/projection/total != $steps.before.outputs.total"}]"#,
@@ -37424,13 +37424,13 @@ async fn contract_timeline_edit_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -37453,7 +37453,7 @@ async fn contract_timeline_edit_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.subscriptions().phases().edit(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":false,"term_end":"2000-01-01"},"type":"set_term"}]}"#, &ctx), false), meteroid_rs::api::SubscriptionsPhasesEditOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-edit-refused-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().timeline().edit(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":false,"term_end":"2000-01-01"},"type":"set_term"}]}"#, &ctx), false), meteroid_rs::api::SubscriptionsTimelineEditOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-edit-refused-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":422}]],"text":"$statusCode == 422"}]"#,
@@ -37471,13 +37471,13 @@ async fn contract_timeline_edit_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -37500,7 +37500,7 @@ async fn contract_timeline_edit_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.subscriptions().phases().edit(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":true,"notice_days":0,"renewal_months":12,"term_end":{"$expr":"steps.before.outputs.year_end"}},"type":"set_term"}]}"#, &ctx), false), meteroid_rs::api::SubscriptionsPhasesEditOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-edit-ramp-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().timeline().edit(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":true,"notice_days":0,"renewal_months":12,"term_end":{"$expr":"steps.before.outputs.year_end"}},"type":"set_term"}]}"#, &ctx), false), meteroid_rs::api::SubscriptionsTimelineEditOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-edit-ramp-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":1}]],"text":"$response.body#/phases/length == 1"},{"any":[[{"op":"==","pointer":"/phases/0/label","subject":"body","value":"Year 1 price"}]],"text":"$response.body#/phases/0/label == \"Year 1 price\""},{"any":[[{"op":"==","pointer":"/phases/0/charges/0/price","subject":"body","value":"360"}]],"text":"$response.body#/phases/0/charges/0/price == \"360\""},{"any":[[{"op":"==","pointer":"/phases/0/start_date","subject":"body","value":{"$expr":"steps.subscribe.outputs.renewal"}}]],"text":"$response.body#/phases/0/start_date == $steps.subscribe.outputs.renewal"},{"any":[[{"op":"==","pointer":"/term/term_end","subject":"body","value":{"$expr":"steps.before.outputs.year_end"}}]],"text":"$response.body#/term/term_end == $steps.before.outputs.year_end"},{"any":[[{"op":"==","pointer":"/projection/total","subject":"body","value":{"$expr":"steps.preview.outputs.total"}}]],"text":"$response.body#/projection/total == $steps.preview.outputs.total"}]"#,
@@ -37516,7 +37516,7 @@ async fn contract_timeline_edit_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.subscriptions().phases().edit(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":true,"notice_days":0,"renewal_months":12,"term_end":{"$expr":"steps.before.outputs.year_end"}},"type":"set_term"}]}"#, &ctx), false), meteroid_rs::api::SubscriptionsPhasesEditOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-edit-ramp-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().timeline().edit(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-edit-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":true,"notice_days":0,"renewal_months":12,"term_end":{"$expr":"steps.before.outputs.year_end"}},"type":"set_term"}]}"#, &ctx), false), meteroid_rs::api::SubscriptionsTimelineEditOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-edit-ramp-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"name":"idempotent-replayed","op":"==","subject":"header","value":"true"}]],"text":"$response.header.Idempotent-Replayed == \"true\""},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":1}]],"text":"$response.body#/phases/length == 1"}]"#,
@@ -37760,13 +37760,13 @@ async fn contract_quote_ramp_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$expr":"steps.converted.outputs.subscription"}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -37977,13 +37977,13 @@ async fn contract_offer_mid_phase_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["ct-offer-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -38202,13 +38202,13 @@ async fn contract_lock_in_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["ct-lock-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -38729,13 +38729,13 @@ async fn contract_opt_out_notice_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["ct-notice-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
@@ -38762,7 +38762,7 @@ async fn contract_opt_out_notice_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.subscriptions().phases().edit(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-notice-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"term":{"auto_renew":false,"term_end":{"$expr":"steps.timeline.outputs.term_end"}},"type":"set_term"}]}"#, &ctx), false), meteroid_rs::api::SubscriptionsPhasesEditOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-notice-late-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().timeline().edit(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-notice-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"term":{"auto_renew":false,"term_end":{"$expr":"steps.timeline.outputs.term_end"}},"type":"set_term"}]}"#, &ctx), false), meteroid_rs::api::SubscriptionsTimelineEditOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-notice-late-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}]"#,
@@ -38778,7 +38778,7 @@ async fn contract_opt_out_notice_licensed() {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let result = client.subscriptions().phases().edit(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-notice-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"term":{"auto_renew":false,"term_end":{"$expr":"steps.timeline.outputs.term_end"}},"type":"set_term","waive_notice":{"reason":"Agreed with the account owner on the renewal call"}}]}"#, &ctx), false), meteroid_rs::api::SubscriptionsPhasesEditOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-notice-waived-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
+            let result = client.subscriptions().timeline().edit(&wf_typed::<String>(wf_resolve(r#"{"$concat":["ct-notice-",{"$expr":"inputs.run"}]}"#, &ctx), true), wf_typed::<meteroid_rs::models::TimelineEdit>(wf_resolve(r#"{"ops":[{"term":{"auto_renew":false,"term_end":{"$expr":"steps.timeline.outputs.term_end"}},"type":"set_term","waive_notice":{"reason":"Agreed with the account owner on the renewal call"}}]}"#, &ctx), false), meteroid_rs::api::SubscriptionsTimelineEditOptions::new().maybe_idempotency_key(Some(wf_typed(wf_resolve(r#"{"$concat":["ct-notice-waived-",{"$expr":"inputs.run"}]}"#, &ctx), true)))).with_response().await.map(|r| { let (status, headers, data) = r.into_parts(); (status.as_u16(), headers, Some(data)) });
             let response = wf_sdk_result(result);
             let criteria = wf_resolve(
                 r#"[{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/term/auto_renew","subject":"body","value":false}]],"text":"$response.body#/term/auto_renew == false"}]"#,
@@ -38974,13 +38974,13 @@ async fn contract_plan_template_licensed() {
             attempt += 1;
             let result = client
                 .subscriptions()
-                .phases()
+                .timeline()
                 .retrieve(
                     &wf_typed::<String>(
                         wf_resolve(r#"{"$concat":["ct-tpl-",{"$expr":"inputs.run"}]}"#, &ctx),
                         true,
                     ),
-                    meteroid_rs::api::SubscriptionsPhasesRetrieveOptions::new(),
+                    meteroid_rs::api::SubscriptionsTimelineRetrieveOptions::new(),
                 )
                 .with_response()
                 .await
