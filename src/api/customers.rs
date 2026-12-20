@@ -247,6 +247,42 @@ impl CustomersArchiveOptions {
     }
 }
 
+/// Query and header parameters of [`Customers::create_payment_method_setup`].
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CustomersCreatePaymentMethodSetupOptions {
+    /// Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+    /// - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+    /// - Same key, other request: `422 idempotency_key_reused`.
+    /// - First still running: `409 idempotency_request_in_progress`.
+    /// - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+    pub idempotency_key: Option<String>,
+}
+
+impl CustomersCreatePaymentMethodSetupOptions {
+    /// Options with no parameter set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: None,
+        }
+    }
+
+    /// Sets the `Idempotency-Key` header parameter.
+    #[must_use]
+    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+        self.idempotency_key = Some(idempotency_key.into());
+        self
+    }
+
+    /// Sets the `Idempotency-Key` header parameter, or unsets it with `None`.
+    #[must_use]
+    pub fn maybe_idempotency_key(mut self, idempotency_key: Option<String>) -> Self {
+        self.idempotency_key = idempotency_key;
+        self
+    }
+}
+
 /// Query and header parameters of [`Customers::create_portal_token`].
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
@@ -509,6 +545,59 @@ impl Customers {
         )
         .with_path_param("id_or_external_id", id_or_external_id)
         .with_optional_header_param("Idempotency-Key", idempotency_key)
+        .with_options(&self.options)
+        .json(&self.cfg)
+    }
+
+    /// List a customer's payment method options
+    ///
+    /// The payment methods the customer may set up with `POST …/payment-method-setups`, per the
+    /// providers of their invoicing entity.
+    ///
+    /// `GET /api/v2/customers/{id_or_external_id}/payment-method-options`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 429, 500, 503).
+    pub fn list_payment_method_options(
+        &self,
+        id_or_external_id: &str,
+    ) -> crate::api::Call<crate::models::PaymentMethodOptionList> {
+        crate::request::Request::new(
+            http::Method::GET,
+            "/api/v2/customers/{id_or_external_id}/payment-method-options",
+        )
+        .with_path_param("id_or_external_id", id_or_external_id)
+        .with_options(&self.options)
+        .json(&self.cfg)
+    }
+
+    /// Start a payment method set-up
+    ///
+    /// The page to send the customer's browser to, to add a card or a direct debit mandate from your
+    /// own UI. They come back to `return_url`.
+    ///
+    /// `POST /api/v2/customers/{id_or_external_id}/payment-method-setups`.
+    ///
+    /// # Errors
+    ///
+    /// An API error's body is [`Problem`](crate::models::Problem) (400, 401, 403, 404, 409, 422, 429, 500, 503).
+    pub fn create_payment_method_setup(
+        &self,
+        id_or_external_id: &str,
+        payment_method_setup_input: crate::models::PaymentMethodSetupInput,
+        options: impl Into<Option<CustomersCreatePaymentMethodSetupOptions>>,
+    ) -> crate::api::Call<crate::models::PaymentMethodSetup> {
+        let CustomersCreatePaymentMethodSetupOptions { idempotency_key } =
+            options.into().unwrap_or_default();
+
+        crate::request::Request::new(
+            http::Method::POST,
+            "/api/v2/customers/{id_or_external_id}/payment-method-setups",
+        )
+        .with_path_param("id_or_external_id", id_or_external_id)
+        .with_optional_header_param("Idempotency-Key", idempotency_key)
+        .with_body_param(payment_method_setup_input)
         .with_options(&self.options)
         .json(&self.cfg)
     }

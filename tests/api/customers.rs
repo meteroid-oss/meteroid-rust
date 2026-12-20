@@ -85,6 +85,48 @@ async fn archive() {
 }
 
 #[tokio::test]
+async fn list_payment_method_options() {
+    let (client, requests) = mock(
+        200,
+        Some("application/json"),
+        r#"{"data":[{"available":false,"type":"direct_debit"}]}"#,
+    );
+    client
+        .customers()
+        .list_payment_method_options("id_or_external_id")
+        .await
+        .unwrap();
+    assert_eq!(
+        *requests.lock().unwrap(),
+        ["GET /api/v2/customers/id_or_external_id/payment-method-options"]
+    );
+}
+
+#[tokio::test]
+async fn create_payment_method_setup() {
+    let (client, requests) = mock(
+        200,
+        Some("application/json"),
+        r#"{"type":"direct_debit","url":"sample"}"#,
+    );
+    client
+        .customers()
+        .create_payment_method_setup(
+            "id_or_external_id",
+            decode::<meteroid_rs::models::PaymentMethodSetupInput>(
+                r#"{"return_url":"sample","type":"card"}"#,
+            ),
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        *requests.lock().unwrap(),
+        ["POST /api/v2/customers/id_or_external_id/payment-method-setups"]
+    );
+}
+
+#[tokio::test]
 async fn create_portal_token() {
     let (client, requests) = mock(
         200,

@@ -17,7 +17,7 @@ pub struct CreatePortalToken {
     /// Your page to send the customer back to after a payment provider's own page (adding a card
     /// or a mandate, paying an invoice), with `meteroid_status=succeeded|processing|failed|canceled`.
     /// A hint for your UI: confirm through the API or a webhook. Without it, the customer stays on
-    /// the portal.
+    /// the portal. An embedded portal ignores it: its tab closes and the embed reports the outcome.
     pub return_url: Option<Option<String>>,
 
     /// Every scope by default; `["read"]` for a token that only reads, e.g. to gate features in

@@ -527,6 +527,11 @@ pub mod payment_event_data;
 pub mod payment_failed_event;
 pub mod payment_method;
 pub mod payment_method_list;
+pub mod payment_method_option;
+pub mod payment_method_option_list;
+pub mod payment_method_setup;
+pub mod payment_method_setup_input;
+pub mod payment_method_setup_type;
 pub mod payment_method_type;
 pub mod payment_methods;
 pub mod payment_reinstated_event;
@@ -1191,7 +1196,10 @@ pub use self::{
     owner_type::OwnerType, package_model::PackageModel, page_option::PageOption,
     payment_card::PaymentCard, payment_event_data::PaymentEventData,
     payment_failed_event::PaymentFailedEvent, payment_method::PaymentMethod,
-    payment_method_list::PaymentMethodList, payment_method_type::PaymentMethodType,
+    payment_method_list::PaymentMethodList, payment_method_option::PaymentMethodOption,
+    payment_method_option_list::PaymentMethodOptionList, payment_method_setup::PaymentMethodSetup,
+    payment_method_setup_input::PaymentMethodSetupInput,
+    payment_method_setup_type::PaymentMethodSetupType, payment_method_type::PaymentMethodType,
     payment_methods::PaymentMethods, payment_reinstated_event::PaymentReinstatedEvent,
     payment_reversed_event::PaymentReversedEvent, payment_state::PaymentState,
     payment_status::PaymentStatus, payment_succeeded_event::PaymentSucceededEvent,
