@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.7.0](https://github.com/meteroid-oss/meteroid-rust/compare/v2.6.0...v2.7.0) (2026-12-20)
+
+
+### Features
+
+* **api:** add `GET /api/v2/customers/{id_or_external_id}/payment-method-options`, `POST /api/v2/customers/{id_or_external_id}/payment-method-setups` ([0e07bf8](https://github.com/meteroid-oss/meteroid-rust/commit/0e07bf82ccb94a787e622d9d37f94718765dab41))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#60](https://github.com/meteroid-oss/meteroid-rust/issues/60)) ([0e07bf8](https://github.com/meteroid-oss/meteroid-rust/commit/0e07bf82ccb94a787e622d9d37f94718765dab41))
+
 ## [2.6.0](https://github.com/meteroid-oss/meteroid-rust/compare/v2.5.0...v2.6.0) (2026-12-17)
 
 
