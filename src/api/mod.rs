@@ -146,7 +146,8 @@ pub use self::{
     },
     customers::{
         Customers, CustomersArchiveOptions, CustomersCreateOptions,
-        CustomersCreatePortalTokenOptions, CustomersListOptions, CustomersUnarchiveOptions,
+        CustomersCreatePaymentMethodSetupOptions, CustomersCreatePortalTokenOptions,
+        CustomersListOptions, CustomersUnarchiveOptions,
     },
     customers_payment_methods::{CustomersPaymentMethods, CustomersPaymentMethodsListOptions},
     entitlements::{
